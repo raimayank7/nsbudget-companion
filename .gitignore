@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.nsbudget
+*.nsbkey
+__pycache__/

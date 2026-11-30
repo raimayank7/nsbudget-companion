@@ -1,0 +1,47 @@
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import type { Plugin } from 'vite';
+
+/* Every library packed into the app. Their licences must be given to people with the app. */
+const LIBRARIES = ['react', 'react-dom', 'scheduler', 'dexie', 'qr'];
+
+function licences(): string {
+  const parts = ['This app uses these open-source libraries. Thank you to the people who make them.'];
+  for (const name of LIBRARIES) {
+    const dir = resolve('node_modules', name);
+    const { version, license } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version: string; license: string };
+    const texts = ['LICENSE', 'LICENSE-MIT', 'NOTICE'].map((f) => join(dir, f)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n').trim());
+    if (!texts.length) throw new Error('No licence text found for ' + name);
+    parts.push(`${'='.repeat(60)}\n${name} ${version} (${license})\n${'='.repeat(60)}\n\n${texts.join('\n\n')}`);
+  }
+  return parts.join('\n\n') + '\n';
+}
+
+/* Writes licences.txt, then sw.js with the list of every app file and its SHA-256. */
+export function offline(folder: string, name: string): Plugin {
+  let out = '';
+  return {
+    name: 'offline-files',
+    apply: 'build',
+    configResolved(c) {
+      out = resolve(c.root, c.build.outDir, folder);
+    },
+    closeBundle() {
+      writeFileSync(join(out, 'licences.txt'), licences());
+      const files: [string, string][] = [];
+      const walk = (dir: string): void => {
+        for (const f of readdirSync(dir).sort()) {
+          const path = join(dir, f);
+          if (statSync(path).isDirectory()) walk(path);
+          else if (f !== 'sw.js') files.push([relative(out, path).replace(/\\/g, '/'), createHash('sha256').update(readFileSync(path)).digest('hex')]);
+        }
+      };
+      walk(out);
+      const version = createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 12);
+      const sw = readFileSync(new URL('./sw.js', import.meta.url), 'utf8')
+        .replace('__NAME__', () => name).replace('__VERSION__', () => version).replace('/*FILES*/[]', () => JSON.stringify(files));
+      writeFileSync(join(out, 'sw.js'), sw);
+    },
+  };
+}
