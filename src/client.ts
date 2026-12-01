@@ -2,6 +2,7 @@
 import { onSave, setGuard, type Changed, type ItemKind, type Save } from '../budget/core/db';
 import { BadCode, decodeCode, encodeCode } from '../shared/code';
 import { createOffer, createTrustedOffer, finishOffer, newCertificate, type Link } from '../shared/link';
+import { encodeScan, newSeed, openBox, openRoom, pairKeys, readAnswer, type HelperWhy } from '../shared/pairing';
 import { MAX_CHANGES, MAX_SAVE, TABLES, type ChangedItem, type Message, type TableName } from '../shared/protocol';
 import { Session, type Trust } from '../shared/session';
 import { BadCopy, checked, Copy, emptyBase, type Base } from './copy';
@@ -13,13 +14,24 @@ const YEAR = 365 * 864e5;
 const PC_NAME = 'My computer';
 /* A new one-scan code is made this often while the phone has not scanned it. */
 const NEW_CODE_MS = 45_000;
+/* A new-computer code lasts two minutes. After this many, the person asks for another, so an open page does not keep using the helper. */
+const MOST_CODES = 5;
+const HELPER_TEXT: Record<HelperWhy, string> = {
+  offline: 'The Companion could not reach the pairing helper. Check this computer\'s internet and try again, or use two codes.',
+  busy: 'There have been too many tries. Wait 10 minutes, or use two codes.',
+  gone: 'The pairing helper stopped. Try again, or use two codes.',
+  code: 'The pairing helper stopped. Try again, or use two codes.',
+  bad: 'The pairing helper could not be used. Reload this page to update it, or use two codes.',
+};
 
 export type Connect =
   | { at: 'none' }
   | { at: 'working' }
+  | { at: 'pair'; scan: string; digits: string; joined: boolean }
   | { at: 'two'; code: string; sent: boolean }
   | { at: 'one'; code: string; name: string }
-  | { at: 'check'; code: string; confirmed: boolean };
+  /* With six digits, the person confirms only on the phone. */
+  | { at: 'check'; code: string; confirmed: boolean; phoneOnly: boolean };
 
 export type State = {
   started: boolean; connect: Connect; link: 'off' | 'on' | 'quiet'; peer: string; problem: string;
@@ -45,6 +57,7 @@ class Client {
   private listeners = new Set<() => void>();
   private link: Link | null = null;
   private session: Session | null = null;
+  private room: { close(): void } | null = null;
   private cert: RTCCertificate | null = null;
   private pairTrust: Trust | null = null;
   private attempt = 0;
@@ -120,6 +133,8 @@ class Client {
     const l = this.link;
     this.session = null;
     this.link = null;
+    this.room?.close();
+    this.room = null;
     s?.end('closed');
     if (!s) l?.close();
     return this.attempt;
@@ -128,6 +143,52 @@ class Client {
   cancel(): void {
     this.endAttempt();
     this.set({ connect: { at: 'none' }, link: 'off', fresh: false, loading: null });
+  }
+
+  /* Shows one code to scan and six digits to type. The phone's reply comes back through the pairing helper. */
+  async pair(made = 1): Promise<void> {
+    const n = this.endAttempt();
+    this.set({ connect: { at: 'working' }, problem: '', link: 'off', fresh: false });
+    const stop = (problem: string): void => {
+      if (n !== this.attempt) return;
+      this.cancel();
+      this.set({ problem });
+    };
+    try {
+      const cert = await newCertificate();
+      const { link, code } = await createOffer(cert);
+      if (n !== this.attempt) return link.close();
+      this.cert = cert;
+      this.link = link;
+      const offer = encodeCode(code);
+      const seed = newSeed();
+      const keys = await pairKeys(seed, offer);
+      if (n !== this.attempt) return;
+      const show = (p: { digits?: string; joined?: boolean }): void => {
+        if (n !== this.attempt) return;
+        const now = this.state.connect;
+        this.set({ connect: { at: 'pair', scan: encodeScan(seed, offer), digits: '', joined: false, ...(now.at === 'pair' ? now : null), ...p } });
+      };
+      this.room = openRoom(keys.room, offer, {
+        code: (digits) => show({ digits }),
+        joined: () => show({ joined: true }),
+        reply: (r) => void (async () => {
+          if (n !== this.attempt) return;
+          const answer = r.how === 'scan' ? await openBox(keys, r.box) : readAnswer(r.answer);
+          if (n !== this.attempt) return;
+          show({ joined: true });
+          this.run(link, null, r.how === 'scan' ? keys.proof : null, r.how === 'digits', 30_000);
+          await finishOffer(link, answer);
+        })().catch(() => stop('The phone\'s reply could not be used. Start again on both devices.')),
+        end: (why) => {
+          if (n !== this.attempt) return;
+          if (why === 'expired' && made < MOST_CODES) void this.pair(made + 1);
+          else stop(why === 'expired' ? 'The code has expired. Choose Connect to my phone for a new one.' : HELPER_TEXT[why]);
+        },
+      });
+    } catch {
+      stop('This browser could not start a connection. Try Chrome or Edge.');
+    }
   }
 
   async twoCodes(): Promise<void> {
@@ -176,7 +237,7 @@ class Client {
         if (this.link === link && this.state.connect.at === 'one' && link.pc.connectionState !== 'connected') void this.oneScan(row);
       }, NEW_CODE_MS);
     } catch {
-      if (n === this.attempt) this.set({ connect: { at: 'none' }, problem: 'This browser does not allow one scan. Use two codes.' });
+      if (n === this.attempt) this.set({ connect: { at: 'none' }, problem: 'This browser does not allow one scan. Connect as a new device.' });
     }
   }
 
@@ -191,10 +252,14 @@ class Client {
     this.session?.askTrust();
   }
 
-  private run(link: Link, trust: Trust | null): void {
+  private run(link: Link, trust: Trust | null, once: CryptoKey | null = null, phoneOnly = false, waitMs?: number): void {
     this.pairTrust = trust;
     const s: Session = new Session(link, 'companion', PC_NAME, trust, {
-      code: (code) => this.session === s && this.set({ connect: { at: 'check', code, confirmed: false }, peer: s.peerName }),
+      code: (code) => {
+        if (this.session !== s) return;
+        this.set({ connect: { at: 'check', code, confirmed: phoneOnly, phoneOnly }, peer: s.peerName });
+        if (phoneOnly) s.confirm();
+      },
       ready: () => {
         if (this.session !== s) return;
         clearTimeout(this.renew);
@@ -226,9 +291,11 @@ class Client {
         this.set({ link: 'off', connect: { at: 'none' }, loading: null, trust: 'no', fresh: false, problem: ['lost', 'closed', 'user'].includes(e.why) ? '' : e.text });
         if (e.why === 'removed' && this.pairTrust) void this.removeTrust(this.pairTrust.pairId);
       },
-    });
+    }, once);
     this.session = s;
-    s.start().catch(() => undefined);
+    s.start(waitMs).catch(() => {
+      if (waitMs && !this.session && this.state.link === 'off' && this.state.connect.at === 'none' && !this.state.problem) this.set({ problem: 'The devices did not connect. Both must use the same Wi-Fi, without a VPN or guest network.' });
+    });
   }
 
   private fail(s: Session, e: unknown): void {

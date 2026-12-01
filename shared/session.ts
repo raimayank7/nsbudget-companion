@@ -2,7 +2,9 @@
    1. Both apps say hello and compare versions.
    2. The Companion locks in a random number (sends its hash), the phone sends its own, then the Companion shows its number.
       Neither side, nor anyone between them, can choose numbers to make a fake check code match.
-   3. First time: both people see the same 6-digit check code, and both must confirm it.
+   3. Two codes or six digits: both screens show the same 6-digit check code, and each app must confirm. With six digits, the
+      Companion confirms by itself, so the person checks and confirms once, on the phone. The phone's budget needs that confirmation.
+      New scan: each side proves it has the one-time secret from the scanned code instead.
       Trusted device: each side proves it has the saved secret instead.
    Both steps also use the two WebRTC IDs, so they are tied to this connection. */
 import { concat, fromHex, random, sameBytes, sha256, toHex, utf8, type Bytes } from './bytes';
@@ -29,7 +31,7 @@ const START_MS = 20000;
 
 const ENDS: Record<SessionEnd['why'], string> = {
   user: 'Disconnected.', removed: 'This device was removed from Trusted devices.', update: 'The two apps have different versions. Update both, then connect again.',
-  closed: 'The other app was closed.', lost: 'The connection was lost.', bad: 'The other device sent something we do not allow, so the connection was closed.', proof: 'The other device could not prove that it is trusted. Remove it, then pair again with two codes.',
+  closed: 'The other app was closed.', lost: 'The connection was lost.', bad: 'The other device sent something we do not allow, so the connection was closed.', proof: 'The other device could not prove that it is trusted. Remove it, then connect again as a new device.',
 };
 
 export async function checkCode(host: Bytes, companion: Bytes, hostFp: string, companionFp: string): Promise<string> {
@@ -57,7 +59,7 @@ export class Session {
   private trustPeer: string | null = null;
   private queue: Promise<void> = Promise.resolve();
 
-  constructor(private link: Link, private role: Role, private name: string, private trust: Trust | null, private on: SessionEvents) {
+  constructor(private link: Link, private role: Role, private name: string, private trust: Trust | null, private on: SessionEvents, private once: CryptoKey | null = null) {
     this.fp = { host: '', companion: '' };
   }
 
@@ -130,7 +132,7 @@ export class Session {
     this.step = 'ended';
     this.timers.forEach(clearInterval);
     setTimeout(() => this.link.close(), wait);
-    this.on.end({ why, text: ENDS[why] });
+    this.on.end({ why, text: why === 'proof' && this.once ? 'The scanned code did not match the other device, so nothing was sent. Start again on both devices.' : ENDS[why] });
   }
 
   private beat(): void {
@@ -201,7 +203,7 @@ export class Session {
         }
         this.theirs = fromHex(m.value);
         this.step = 'confirm';
-        if (this.trust) {
+        if (this.trust || this.once) {
           this.send({ t: 'proof', value: toHex(await this.proof(this.role)) });
         } else {
           const [h, c] = this.role === 'host' ? [this.mine, this.theirs] : [this.theirs, this.mine];
@@ -212,7 +214,7 @@ export class Session {
       return this.finish('bad');
     }
     if (this.step === 'confirm') {
-      if (this.trust) {
+      if (this.trust || this.once) {
         const want = await this.proof(this.role === 'host' ? 'companion' : 'host');
         if (m.t !== 'proof' || !sameBytes(fromHex(m.value), want)) return this.finish('proof');
         this.confirmedHere = this.confirmedThere = true;
@@ -227,7 +229,7 @@ export class Session {
   private async proof(by: Role): Promise<Bytes> {
     const [h, c] = this.role === 'host' ? [this.mine, this.theirs!] : [this.theirs!, this.mine];
     const data = concat(utf8('nsbudget proof v1:' + by + ':'), fromHex(this.fp.host), fromHex(this.fp.companion), h, c);
-    return new Uint8Array(await crypto.subtle.sign('HMAC', this.trust!.secret, data));
+    return new Uint8Array(await crypto.subtle.sign('HMAC', this.trust?.secret ?? this.once!, data));
   }
 
   private maybeReady(): void {

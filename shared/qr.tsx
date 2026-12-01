@@ -48,7 +48,7 @@ const CAMERA: Record<string, string> = {
   NotReadableError: 'Another app may be using the camera. Close it and try again, or paste the code below.',
 };
 
-function Camera({ onText }: { onText(text: string): void }) {
+export function Camera({ onText }: { onText(text: string): void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [problem, setProblem] = useState('');
   const send = useRef(onText);
@@ -100,23 +100,29 @@ function Camera({ onText }: { onText(text: string): void }) {
   return problem ? <p className="warn" role="alert">{problem}</p> : <video ref={video} className="camera" muted playsInline aria-label="Camera view" />;
 }
 
+export function PasteCode({ label, onText }: { label: string; onText(text: string): void }) {
+  const [text, setText] = useState('');
+  const id = useId();
+  return (
+    <form onSubmit={(e) => {
+      e.preventDefault();
+      onText(text);
+    }}>
+      <label htmlFor={id}>{label}</label>
+      <textarea id={id} value={text} rows={3} autoComplete="off" autoCapitalize="off" spellCheck={false} data-code="in" onChange={(e) => setText(e.target.value)} />
+      <button type="submit" disabled={!text.trim()}>Use this code</button>
+    </form>
+  );
+}
+
 /* The camera starts only after the person presses the button. */
 export function ReadCode({ scan, paste, onText, problem }: { scan: string; paste: string; onText(text: string): void; problem: string }) {
   const [camera, setCamera] = useState(false);
-  const [text, setText] = useState('');
-  const id = useId();
   return (
     <div className="read">
       {camera ? <Camera onText={onText} /> : null}
       <button type="button" className={camera ? '' : 'main'} onClick={() => setCamera(!camera)}>{camera ? 'Stop camera' : scan}</button>
-      <form onSubmit={(e) => {
-        e.preventDefault();
-        onText(text);
-      }}>
-        <label htmlFor={id}>{paste}</label>
-        <textarea id={id} value={text} rows={3} autoComplete="off" autoCapitalize="off" spellCheck={false} data-code="in" onChange={(e) => setText(e.target.value)} />
-        <button type="submit" disabled={!text.trim()}>Use this code</button>
-      </form>
+      <PasteCode label={paste} onText={onText} />
       <p role="alert" className={problem ? 'warn' : ''}>{problem}</p>
     </div>
   );

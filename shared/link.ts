@@ -1,4 +1,5 @@
-/* Direct connection between two devices on the same network. There is no STUN, TURN or pairing server. */
+/* Direct connection between two devices on the same network. There is no STUN or TURN. pairing.ts can pass the connection
+   details between the devices, but nothing else. */
 import { toHex, utf8 } from './bytes';
 import { usable, type Candidate, type PairCode, type TrustedCode } from './code';
 

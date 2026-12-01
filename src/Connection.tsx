@@ -11,17 +11,37 @@ import { addsCopy, behind, canUseMine, idOf, isClash, type Job } from './jobs';
 
 export const useClient = (): State => useSyncExternalStore(client.subscribe, client.snapshot);
 
+function Other() {
+  return <details className="more"><summary>Other ways to connect</summary>
+    <p>Two codes do not use the pairing helper, so the computer needs no internet once this page has opened. You scan or copy one code on each device.</p>
+    <button type="button" onClick={() => void client.twoCodes()}>Use two codes</button>
+  </details>;
+}
+
 function Connecting({ s }: { s: State }) {
   const c = s.connect;
   const stop = <button type="button" onClick={() => client.cancel()}>Stop</button>;
-  if (c.at === 'working') return <Busy text="Making a code…" />;
+  if (c.at === 'working' || (c.at === 'pair' && !c.digits)) return <><Busy text="Making a code…" /><div className="row">{stop}</div></>;
+  if (c.at === 'pair' && c.joined) return <><p role="status">Connecting to your phone… Keep both screens open.</p><div className="row">{stop}</div></>;
+  if (c.at === 'pair') return <>
+    <div className="pair">
+      <div><h2>Scan this with your phone</h2>
+        <p>On your phone, open <strong>NSBudget</strong>, then <strong>More</strong> and <strong>Companion</strong>.</p>
+        <QrCode text={c.scan} label="Code to scan with NSBudget" /></div>
+      <div><h2>Or type these six digits</h2>
+        <p className="check-code" data-digits={c.digits}>{c.digits.slice(0, 3)} {c.digits.slice(3)}</p>
+        <p className="soft">You do not need to scan or type anything here. The code works once and changes every 2 minutes.</p></div>
+    </div>
+    <div className="row">{stop}</div>
+    <Other />
+  </>;
   if (c.at === 'one') return <>
     <h2>Scan this with {c.name}</h2>
     <p>On your phone, open NSBudget, then More and Companion. Scan this code. You do not need to scan anything here.</p>
     <QrCode text={c.code} label="Code to scan with NSBudget" />
     <CopyText text={c.code} label="Or copy this code to your phone" />
-    <p className="soft">The code changes about every 45 seconds. If it does not work, use two codes.</p>
-    <div className="row"><button type="button" onClick={() => void client.twoCodes()}>Use two codes</button>{stop}</div>
+    <p className="soft">The code changes about every 45 seconds. If it does not work, connect as a new device.</p>
+    <div className="row"><button type="button" onClick={() => void client.pair()}>Connect as a new device</button>{stop}</div>
   </>;
   if (c.at === 'two') return <>
     <h2>1. Scan this with your phone</h2>
@@ -34,17 +54,18 @@ function Connecting({ s }: { s: State }) {
     <div className="row">{stop}</div>
   </>;
   if (c.at === 'check') return <>
-    <h2>Do both screens show this code?</h2>
+    <h2>Do both screens show this number?</h2>
     <p className="check-code" data-check>{c.code}</p>
-    <p><strong>If the codes are different, choose Stop.</strong></p>
-    {c.confirmed ? <p role="status">Now confirm it on your phone.</p> : null}
-    <div className="row">{c.confirmed ? null : <button type="button" className="main" onClick={() => client.confirm()}>The codes match</button>}{stop}</div>
+    <p><strong>If the numbers are different, choose Stop.</strong></p>
+    {c.phoneOnly ? <p role="status">If they are the same, choose They match on your phone.</p> : c.confirmed ? <p role="status">Now confirm it on your phone.</p> : null}
+    <div className="row">{c.confirmed ? null : <button type="button" className="main" onClick={() => client.confirm()}>They match</button>}{stop}</div>
   </>;
   return <>
     <Problem text={s.problem} />
     {s.trusts.map((t) => <p key={t.pairId}><button type="button" className="main" onClick={() => void client.oneScan(t)}>Connect with one scan</button></p>)}
-    <p><button type="button" className={s.trusts.length ? '' : 'main'} onClick={() => void client.twoCodes()}>{s.trusts.length ? 'Use two codes' : 'Connect to my phone'}</button></p>
+    <p><button type="button" className={s.trusts.length ? '' : 'main'} onClick={() => void client.pair()}>{s.trusts.length ? 'Connect as a new device' : 'Connect to my phone'}</button></p>
     <p className="soft">Both devices must use the same Wi-Fi. Use this only on your own computer.</p>
+    <Other />
   </>;
 }
 
@@ -151,7 +172,7 @@ export function Connection({ view }: { view: Overview | null }) {
           <Busy text={busy} />
           {s.trusts.length ? <ul className="plain">{s.trusts.map((t) => <li key={t.pairId} className="row">
             <span>Trusted phone, last connected {showTime(new Date(t.used).toISOString())}</span>
-            <Ask button="Remove" question="Remove this phone? You will need two codes to connect again. The copy saved on this computer is deleted, but waiting changes are kept." yes="Remove" act={() => run('Removing…', () => client.removeTrust(t.pairId))} /></li>)}</ul> : null}
+            <Ask button="Remove" question="Remove this phone? To use it again, connect it as a new phone. The copy saved on this computer is deleted, but waiting changes are kept." yes="Remove" act={() => run('Removing…', () => client.removeTrust(t.pairId))} /></li>)}</ul> : null}
           <div className="row">
             {s.budget ? <Ask button="Clear this budget" question={`Disconnect and delete the temporary copy from this computer?${lose} Your phone's budget will not change.`} yes="Clear it" act={() => run('Clearing…', () => client.disconnect())} /> : null}
             <Ask button="Clear this PC" question={`Delete the temporary copy and trusted phones from this computer?${lose} Your phone's budget will not change.`} yes="Clear everything" act={() => run('Clearing…', () => client.clearPc())} />
@@ -160,7 +181,8 @@ export function Connection({ view }: { view: Overview | null }) {
       ) : null}
       <Info>
         <p>Your budget is always on your phone. This computer works from a temporary copy. Your phone checks every change before saving it.</p>
-        <p>The devices connect directly, without a server. Your budget does not go to us or over the internet. WebRTC encrypts what is sent.</p>
+        <p>The devices connect directly, and WebRTC encrypts what is sent. <strong>Your budget does not go to us or over the internet.</strong></p>
+        <p>When you connect a new phone, a small online helper passes connection details between the two devices. These include their addresses on your Wi-Fi and one-time connection codes, but nothing from your budget. Our helper does not save or log them. It runs on Cloudflare, which receives each device's internet address and may keep its own records. Trusted phones and two codes do not use the helper.</p>
         <p>If your phone stops, you can keep working. Changes wait here until you reconnect.</p>
         <p>Settings, backups, restores and deleting things forever are only on your phone.</p>
         <p>It may not work on guest, office or hotel Wi-Fi, or with a VPN or some firewalls.</p>
