@@ -1,14 +1,16 @@
-/* Connects to the phone, keeps a temporary copy and sends waiting changes. The official budget is always on the phone. */
+/* Connects to the phone, keeps the temporary copy up to date and sends the waiting saves. The official budget is always on the phone. */
+import { onSave, setGuard, type Changed, type ItemKind, type Save } from '../budget/core/db';
 import { BadCode, decodeCode, encodeCode } from '../shared/code';
 import { createOffer, createTrustedOffer, finishOffer, newCertificate, type Link } from '../shared/link';
-import type { Entry, Message } from '../shared/protocol';
+import { MAX_CHANGES, MAX_SAVE, TABLES, type ChangedItem, type Message, type TableName } from '../shared/protocol';
 import { Session, type Trust } from '../shared/session';
-import * as queue from './queue';
-import type { Change, NewChange } from './queue';
-import { clean, clearAll, forget, loadCopy, loadQueue, saveCopy, savedBudgets, saveQueue, store, trustUsed, type Budget, type TrustRow } from './store';
+import { BadCopy, checked, Copy, emptyBase, type Base } from './copy';
+import * as jobs from './jobs';
+import { idOf, type Job } from './jobs';
+import { clean, clearAll, dropCopies, forget, loadCopy, loadQueue, saveCopy, savedBudgets, saveQueue, store, trustUsed, type Budget, type TrustRow } from './store';
 
 const YEAR = 365 * 864e5;
-const PC_NAME = 'Companion on this computer';
+const PC_NAME = 'My computer';
 /* A new one-scan code is made this often while the phone has not scanned it. */
 const NEW_CODE_MS = 45_000;
 
@@ -21,16 +23,25 @@ export type Connect =
 
 export type State = {
   started: boolean; connect: Connect; link: 'off' | 'on' | 'quiet'; peer: string; problem: string;
-  budget: Budget | null; base: Map<string, Entry>; changes: Change[]; fresh: boolean; lastOn: number;
+  /* full means there is a whole copy to show. fresh means it is up to date with the connected phone. */
+  budget: Budget | null; full: boolean; fresh: boolean; jobs: Job[]; lastOn: number;
   loading: { done: number; total: number } | null; loadMs: number; remembered: boolean; storeProblem: string;
   trust: 'no' | 'asked' | 'peer' | 'yes'; trusts: TrustRow[];
 };
 
-export class Client {
+const TABLE: Record<ItemKind, TableName> = { settings: 'settings', account: 'accounts', value: 'values', extra: 'extras', entry: 'entries' };
+
+class Client {
   state: State = {
-    started: false, connect: { at: 'none' }, link: 'off', peer: '', problem: '', budget: null, base: new Map(), changes: [], fresh: false,
+    started: false, connect: { at: 'none' }, link: 'off', peer: '', problem: '', budget: null, full: false, fresh: false, jobs: [],
     lastOn: 0, loading: null, loadMs: 0, remembered: false, storeProblem: '', trust: 'no', trusts: [],
   };
+  readonly copy = new Copy(() => jobs.ready(this.state.jobs));
+  /* Called after the phone has made a save. */
+  onDone: (saveId: string) => void = () => undefined;
+  lastSave = { id: '', at: 0, done: false };
+  /* Called when the copy has changed, so the screens load again. */
+  onCopy: () => void = () => undefined;
   private listeners = new Set<() => void>();
   private link: Link | null = null;
   private session: Session | null = null;
@@ -40,13 +51,20 @@ export class Client {
   private renew: ReturnType<typeof setTimeout> | undefined;
   private inFlight: string | null = null;
   private sending = false;
-  private load: { map: Map<string, Entry>; touched: Set<string>; req: number; from: number } | null = null;
+  private load: { base: Base; table: number; touched: Map<string, ChangedItem>; req: number; from: number; count: number } | null = null;
   private lastReq = 0;
   private opened = false;
-  /* Which version each of our own saves made. A form may have been opened before the phone answered. */
-  private made = new Map<string, string>();
+  /* What was saved on this PC could not be opened, so it must not be replaced. */
+  private broken = false;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
   private writes: Promise<void> = Promise.resolve();
+  /* Messages are handled one at a time, in order. */
+  private line: Promise<void> = Promise.resolve();
+
+  constructor() {
+    setGuard((s) => this.refuse(s));
+    onSave((c) => this.savedHere(c));
+  }
 
   subscribe = (f: () => void): (() => void) => {
     this.listeners.add(f);
@@ -62,24 +80,34 @@ export class Client {
   async start(): Promise<void> {
     try {
       await clean();
-      const [first] = await savedBudgets();
-      if (first) await this.loadSaved(first);
       this.set({ trusts: await store.trusts.toArray() });
+      /* Show the budget with waiting changes first, because nobody else has them. */
+      const ids = await savedBudgets();
+      const withJobs = (await Promise.all(ids.map(async (id) => ((await store.boxes.get('queue:' + id)) ? id : '')))).find(Boolean);
+      const first = withJobs ?? ids[0];
+      if (first) await this.loadSaved(first);
     } catch {
-      this.set({ storeProblem: 'What was saved on this PC could not be opened. It has not been deleted.' });
+      this.cannotOpen();
     }
     this.set({ started: true });
   }
 
+  private cannotOpen(): void {
+    this.broken = true;
+    this.set({ remembered: false, storeProblem: 'What was saved on this PC could not be opened. It has not been deleted or replaced. New changes are only in this window until your phone saves them.' });
+  }
+
   private async loadSaved(budgetId: string): Promise<boolean> {
     const q = await loadQueue(budgetId);
+    if (q) this.set({ jobs: q.jobs, budget: q.budget, remembered: true, lastOn: q.at });
     const c = await loadCopy(budgetId);
+    if (c) {
+      await this.copy.load(c.base);
+      this.onCopy();
+    }
     const budget = c?.budget ?? q?.budget;
     if (!budget) return false;
-    this.set({
-      budget, base: new Map((c?.entries ?? []).map((e) => [e.id, e])), changes: q?.changes ?? [],
-      fresh: false, lastOn: c?.at ?? q!.at, remembered: true,
-    });
+    this.set({ budget, full: !!c, fresh: false, lastOn: c?.at ?? q!.at, remembered: true });
     return true;
   }
 
@@ -99,12 +127,12 @@ export class Client {
 
   cancel(): void {
     this.endAttempt();
-    this.set({ connect: { at: 'none' }, link: 'off' });
+    this.set({ connect: { at: 'none' }, link: 'off', fresh: false, loading: null });
   }
 
   async twoCodes(): Promise<void> {
     const n = this.endAttempt();
-    this.set({ connect: { at: 'working' }, problem: '', link: 'off' });
+    this.set({ connect: { at: 'working' }, problem: '', link: 'off', fresh: false });
     try {
       const cert = await newCertificate();
       const { link, code } = await createOffer(cert);
@@ -136,7 +164,7 @@ export class Client {
 
   async oneScan(row: TrustRow): Promise<void> {
     const n = this.endAttempt();
-    this.set({ connect: { at: 'working' }, problem: '', link: 'off' });
+    this.set({ connect: { at: 'working' }, problem: '', link: 'off', fresh: false });
     try {
       const { link, code } = await createTrustedOffer(row.certificate, row.pairId, row.secret, row.peerFingerprint);
       if (n !== this.attempt) return link.close();
@@ -173,16 +201,18 @@ export class Client {
         this.inFlight = null;
         this.load = null;
         this.opened = false;
-        this.set({ connect: { at: 'none' }, link: 'on', peer: s.peerName || 'Phone', problem: '', trust: trust ? 'yes' : 'no' });
+        this.set({ connect: { at: 'none' }, link: 'on', peer: s.peerName === 'NSBudget' ? 'your phone' : s.peerName || 'your phone', problem: '', trust: trust ? 'yes' : 'no' });
       },
-      message: (m) => void (this.session === s && this.receive(m, s).catch(() => this.fail(s))),
+      message: (m) => {
+        this.line = this.line.then(() => (this.session === s ? this.receive(m, s) : undefined)).catch((e) => this.fail(s, e));
+      },
       quiet: (q) => this.session === s && this.set({ link: q ? 'quiet' : 'on' }),
       trust: () => this.state.trust === 'no' && this.set({ trust: 'peer' }),
       newTrust: async (t) => {
         const budget = this.state.budget;
         if (!budget || this.session !== s) throw new Error('Not ready');
         const cert = this.cert!;
-        await store.trusts.put({ ...t, name: this.state.peer, certificate: cert, budgetId: budget.budgetId, made: Date.now(), used: Date.now(), expires: Math.min(Date.now() + YEAR, cert.expires) });
+        await store.trusts.put({ ...t, name: 'your phone', certificate: cert, budgetId: budget.budgetId, made: Date.now(), used: Date.now(), expires: Math.min(Date.now() + YEAR, cert.expires) });
       },
       trusted: () => void this.nowTrusted(s),
       end: (e) => {
@@ -192,17 +222,19 @@ export class Client {
         this.link = null;
         this.inFlight = null;
         this.load = null;
+        this.opened = false;
         this.set({ link: 'off', connect: { at: 'none' }, loading: null, trust: 'no', fresh: false, problem: ['lost', 'closed', 'user'].includes(e.why) ? '' : e.text });
-        if (e.why === 'removed' && this.pairTrust) void store.trusts.delete(this.pairTrust.pairId).then(() => this.refreshTrusts());
+        if (e.why === 'removed' && this.pairTrust) void this.removeTrust(this.pairTrust.pairId);
       },
     });
     this.session = s;
     s.start().catch(() => undefined);
   }
 
-  private fail(s: Session): void {
+  private fail(s: Session, e: unknown): void {
+    if (this.session !== s) return;
     s.end('closed');
-    this.set({ problem: 'Something went wrong, so the connection was closed. Your waiting changes are still here.' });
+    this.set({ problem: (e instanceof BadCopy ? e.message + ' The connection was closed. ' : 'Something went wrong, so the connection was closed. ') + (this.state.jobs.length ? 'Your waiting changes are still here.' : '') });
   }
 
   private async refreshTrusts(): Promise<void> {
@@ -211,7 +243,7 @@ export class Client {
 
   private async nowTrusted(s: Session): Promise<void> {
     if (this.session !== s) return;
-    this.set({ trust: 'yes', remembered: true });
+    this.set({ trust: 'yes', remembered: !this.broken });
     await this.refreshTrusts();
     await this.keepQueue();
     this.keepCopySoon(0);
@@ -222,135 +254,177 @@ export class Client {
   private async receive(m: Message, s: Session): Promise<void> {
     if (m.t === 'open') return this.open(m, s);
     if (!this.state.budget || !this.opened) return;
-    if (m.t === 'entries') {
-      const l = this.load;
-      if (!l || l.req !== m.req) return;
-      for (const e of m.entries) if (!l.touched.has(e.id)) l.map.set(e.id, e);
-      if (m.next) {
-        this.set({ loading: { done: l.map.size, total: Math.max(this.state.loading?.total ?? 0, l.map.size) } });
-        l.req = ++this.lastReq;
-        s.send({ t: 'page', req: l.req, after: m.next });
-      } else {
-        this.load = null;
-        this.set({ base: l.map, fresh: true, loading: null, loadMs: Math.round(performance.now() - l.from), lastOn: Date.now() });
-        this.keepCopySoon(0);
-      }
-    } else if (m.t === 'changed') {
-      this.put(m.entry);
-    } else if (m.t === 'reload') {
-      this.reload(s);
-    } else if (m.t === 'saved') {
-      const mine = this.state.changes.find((c) => c.saveId === m.saveId);
-      if (mine && this.inFlight === m.saveId) this.made.set(mine.id + ':' + (mine.baseRev ?? ''), m.rev);
-      this.put(m.entry);
-      await this.answered(m.saveId, (c) => queue.onSaved(c, m.saveId, m.rev));
-    } else if (m.t === 'conflict') {
-      if (m.current) this.put(m.current);
-      await this.answered(m.saveId, (c) => queue.onConflict(c, m.saveId, m.current));
-    } else if (m.t === 'refused') {
-      await this.answered(m.saveId, (c) => queue.onRefused(c, m.saveId, m.why));
+    if (m.t === 'items') await this.items(m, s);
+    else if (m.t === 'changed') await this.change(m.items);
+    else if (m.t === 'reload') this.reload(s);
+    else if (m.t === 'saved' && this.inFlight === m.saveId) {
+      this.copy.finished(m.saveId);
+      this.set({ jobs: jobs.done(this.state.jobs, m.saveId) });
+      if (m.items) await this.change(m.items);
+      else this.reload(s);
+      if (this.lastSave.id === m.saveId) this.lastSave.done = true;
+      await this.answered();
+      this.onDone(m.saveId);
+    } else if (m.t === 'refused' && this.inFlight === m.saveId) {
+      this.set({ jobs: jobs.refuse(this.state.jobs, m.saveId, { why: m.why, text: m.text, phone: m.items }) });
+      await this.change(m.items ?? []);
+      await this.answered();
     }
   }
 
   private async open(m: Message & { t: 'open' }, s: Session): Promise<void> {
-    const budget: Budget = { budgetId: m.budgetId, name: m.budgetName, access: m.access, accounts: m.accounts };
+    const budget: Budget = { budgetId: m.budgetId, name: m.budgetName, access: m.access };
     const old = this.state.budget;
     const again = this.opened && old?.budgetId === m.budgetId;
     if (old && old.budgetId !== m.budgetId) {
       this.opened = false;
-      if (this.state.changes.length) {
+      if (this.state.jobs.length) {
         s.end('user');
-        this.set({ problem: `The phone has a different budget. Your waiting changes are for "${old.name}", so nothing was sent. Connect the phone with that budget. To delete these changes, choose Disconnect and clear budget.` });
+        this.set({ problem: `The phone has a different budget. Your waiting changes are for "${old.name}", so nothing was sent. Connect the phone with that budget. To delete these changes instead, choose Disconnect and clear.` });
         return;
       }
-      this.set({ budget: null, base: new Map(), remembered: false, fresh: false });
+      await this.copy.clear();
+      this.set({ budget: null, full: false, remembered: false, fresh: false });
     }
     if (!this.state.budget) {
       try {
         await this.loadSaved(m.budgetId);
       } catch {
-        this.set({ storeProblem: 'What was saved on this PC could not be opened. It has not been deleted.' });
+        this.cannotOpen();
       }
       if (this.session !== s) return;
     }
     this.opened = true;
-    this.set({ budget, remembered: this.state.remembered || !!this.pairTrust, lastOn: Date.now(), loading: { done: 0, total: m.total } });
+    /* These changes were stopped only because the phone allowed View only. */
+    if (budget.access === 'edit') this.set({ jobs: this.state.jobs.map((j) => (j.stuck?.why === 'view-only' ? { ...j, stuck: null } : j)) });
+    this.set({ budget, remembered: !this.broken && (this.state.remembered || !!this.pairTrust), lastOn: Date.now() });
     if (this.pairTrust && !again) await trustUsed(this.pairTrust.pairId, m.budgetId);
-    if (!again) this.reload(s);
+    if (!again) this.reload(s, m.total);
+    void this.keepQueue();
+    this.onCopy();
     void this.pump();
   }
 
-  private reload(s: Session): void {
-    this.load = { map: new Map(), touched: new Set(), req: ++this.lastReq, from: performance.now() };
-    this.set({ loading: { done: 0, total: this.state.loading?.total ?? 0 } });
-    s.send({ t: 'page', req: this.load.req, after: '' });
+  private reload(s: Session, total = Math.max(1, TABLES.reduce((n, t) => n + this.copy.base[t].size, 0))): void {
+    this.load = { base: emptyBase(), table: 0, touched: new Map(), req: 0, from: performance.now(), count: 0 };
+    this.set({ loading: { done: 0, total }, fresh: false });
+    this.askPage(s, '');
   }
 
-  private put(e: Entry): void {
-    const base = new Map(this.state.base);
-    base.set(e.id, e);
-    if (this.load) {
-      this.load.map.set(e.id, e);
-      this.load.touched.add(e.id);
+  private askPage(s: Session, after: string): void {
+    const l = this.load!;
+    l.req = ++this.lastReq;
+    s.send({ t: 'page', req: l.req, table: TABLES[l.table]!, after });
+  }
+
+  private async items(m: Message & { t: 'items' }, s: Session): Promise<void> {
+    const l = this.load;
+    if (!l || l.req !== m.req || TABLES[l.table] !== m.table) return;
+    for (const x of m.items) {
+      const row = checked(m.table, x);
+      l.base[m.table].set(row.id, row);
     }
-    this.set({ base, lastOn: Date.now() });
+    l.count += m.items.length;
+    if (m.next && !m.items.length) throw new BadCopy('The phone did not send a full budget.');
+    if (!m.next) l.table++;
+    if (l.table < TABLES.length) {
+      this.set({ loading: { done: l.count, total: Math.max(this.state.loading?.total ?? 0, l.count) } });
+      return this.askPage(s, m.next ?? '');
+    }
+    /* Changes that arrived while the pages were loading are newer than the pages. */
+    for (const [t, id, x] of l.touched.values()) {
+      if (x) l.base[t].set(id, checked(t, x));
+      else l.base[t].delete(id);
+    }
+    if ((l.base.settings.get('settings')?.budgetId ?? '') !== this.state.budget!.budgetId) throw new BadCopy('The phone sent a different budget.');
+    await this.copy.load(l.base);
+    if (this.load !== l) return;
+    this.load = null;
+    this.set({ full: true, fresh: true, loading: null, loadMs: Math.round(performance.now() - l.from), lastOn: Date.now() });
+    this.onCopy();
+    this.keepCopySoon(0);
+    void this.pump();
+  }
+
+  private async change(items: ChangedItem[]): Promise<void> {
+    /* While everything is loading, the new items are kept for the end. The old copy may not have their accounts. */
+    if (this.load) for (const x of items) this.load.touched.set(x[0] + ' ' + x[1], x);
+    else if (this.state.full) await this.copy.change(items);
+    this.set({ lastOn: Date.now() });
+    this.onCopy();
     this.keepCopySoon();
   }
 
-  /* ---- Waiting changes ---- */
+  /* ---- Waiting saves ---- */
 
-  async change(c: NewChange): Promise<void> {
-    if (!this.state.budget || this.state.budget.access !== 'edit') throw new Error('This budget is view only.');
-    let change = c;
-    for (let next; change.op !== 'add' && (next = this.made.get(change.id + ':' + change.rev)); ) change = { ...change, rev: next };
-    this.set({ changes: queue.addChange(this.state.changes, change) });
-    await this.keepQueue();
-    void this.pump();
+  /* Checked before a change is made on this computer. */
+  private refuse(s: Save): string {
+    const { budget, full, jobs: list } = this.state;
+    if (!budget || !full) return 'Connect to your phone first. Nothing was changed.';
+    if (budget.access !== 'edit') return 'This computer can only view the budget. Nothing was changed.';
+    if ('undo' in s) return list.some((j) => j.stuck) ? 'First choose what to do with the changes in Connection. Nothing was undone.' : '';
+    if (s.commands.some((c) => c.do.endsWith('.purge') || c.do === 'settings.edit')) return 'You can do this only in NSBudget on your phone. Nothing was changed.';
+    if (s.commands.length > MAX_CHANGES || JSON.stringify(s.commands).length > MAX_SAVE) return 'This is too much to save at once. Save it in smaller parts. Nothing was changed.';
+    const stuck = new Set(list.filter((j) => !jobs.ready(list).includes(j)).flatMap((j) => j.out.map((o) => o.id)));
+    if (s.commands.some((c) => stuck.has(c.id))) return 'An earlier change to this is waiting for your choice. Open Connection first. Nothing was changed.';
+    return '';
+  }
+
+  /* The change is already in the temporary copy. Now it waits for the phone. */
+  private savedHere(c: Changed): void {
+    if (c === 'all') return;
+    const job: Job = { save: c.save, out: c.items.map(([kind, id], i) => ({ table: TABLE[kind], id, after: c.revs[i]![1] })), sent: false, at: Date.now(), stuck: null };
+    /* Added at once, so the copy can never be drawn without it. */
+    this.set({ jobs: [...this.state.jobs, job] });
+    this.copy.added(job);
+    this.lastSave = { id: idOf(job), at: Date.now(), done: false };
+    void this.keepQueue().then(() => this.pump());
   }
 
   async sortOut(saveId: string, choice: 'mine' | 'phone' | 'again'): Promise<void> {
-    const f = { mine: queue.useMine, phone: queue.drop, again: queue.tryAgain }[choice];
-    this.set({ changes: f(this.state.changes, saveId) });
+    if (choice === 'mine') this.set({ jobs: await jobs.useMine(this.state.jobs, saveId) });
+    else this.set({ jobs: (choice === 'phone' ? jobs.drop : jobs.tryAgain)(this.state.jobs, saveId) });
+    await this.copy.change([]);
+    this.onCopy();
     await this.keepQueue();
     void this.pump();
   }
 
-  private async answered(saveId: string, next: (c: Change[]) => Change[]): Promise<void> {
-    if (this.inFlight !== saveId) return;
+  private async answered(): Promise<void> {
     this.inFlight = null;
-    this.set({ changes: next(this.state.changes) });
     await this.keepQueue();
+    /* A PC that is no longer trusted stops keeping anything once its last waiting change is saved. */
+    if (!this.state.jobs.length && !this.state.trusts.length) this.set({ remembered: false });
     void this.pump();
   }
 
-  /* One change at a time. "Sent" is stored before the change leaves this PC. */
+  /* One save at a time, after the whole budget has loaded. "Sent" is stored before the save leaves this PC. */
   private async pump(): Promise<void> {
     const s = this.session;
-    if (this.sending || this.inFlight || !s?.ready || !this.opened || this.state.budget?.access !== 'edit') return;
-    const c = queue.nextToSend(this.state.changes);
-    if (!c) return;
+    if (this.sending || this.inFlight || this.load || !s?.ready || !this.opened || this.state.budget?.access !== 'edit') return;
+    const j = jobs.ready(this.state.jobs)[0];
+    if (!j) return;
     this.sending = true;
     try {
-      if (!c.sent) {
-        this.set({ changes: queue.markSent(this.state.changes, c.saveId) });
+      if (!j.sent) {
+        this.set({ jobs: jobs.markSent(this.state.jobs, idOf(j)) });
         if (!(await this.keepQueue())) return;
       }
       if (this.session !== s || !s.ready) return;
-      const now = this.state.changes.find((x) => x.saveId === c.saveId);
-      if (!now) return;
-      this.inFlight = c.saveId;
-      if (!s.send({ t: 'save', save: queue.toRequest(now) })) this.inFlight = null;
+      this.inFlight = idOf(j);
+      if (!s.send({ t: 'save', save: jobs.toRequest(j) })) this.inFlight = null;
     } finally {
       this.sending = false;
     }
   }
 
   private keepQueue(): Promise<boolean> {
-    const { remembered, budget, changes, lastOn } = this.state;
+    const { remembered, budget } = this.state;
     if (!remembered || !budget) return Promise.resolve(true);
     const job = this.writes.then(async () => {
       try {
-        await saveQueue(budget, changes, lastOn);
+        /* The newest list is always written, even if this write had to wait. */
+        if (this.state.budget?.budgetId === budget.budgetId) await saveQueue(budget, this.state.jobs, this.state.lastOn);
         if (this.state.storeProblem) this.set({ storeProblem: '' });
         return true;
       } catch {
@@ -362,13 +436,14 @@ export class Client {
     return job;
   }
 
-  private keepCopySoon(wait = 1500): void {
+  private keepCopySoon(wait = 4000): void {
     clearTimeout(this.copyTimer);
-    if (!this.state.remembered) return;
+    if (!this.state.remembered || !this.state.trusts.length) return;
     this.copyTimer = setTimeout(() => {
-      const { budget, base, lastOn, remembered, fresh } = this.state;
-      if (!budget || !remembered || !fresh) return;
-      this.writes = this.writes.then(() => saveCopy(budget, [...base.values()], lastOn)).catch(() => {
+      const { budget, lastOn, remembered, full, loading } = this.state;
+      if (!budget || !remembered || !full || loading) return;
+      /* Trust may have been removed while this waited for its turn. */
+      this.writes = this.writes.then(() => (this.state.budget?.budgetId === budget.budgetId && this.state.trusts.length ? saveCopy(budget, this.copy.base, lastOn) : undefined)).catch(() => {
         this.set({ storeProblem: 'The temporary copy could not be kept on this PC. Check free space.' });
       });
     }, wait);
@@ -376,32 +451,29 @@ export class Client {
 
   /* ---- Clearing ---- */
 
-  private reset(): void {
+  private async reset(): Promise<void> {
     clearTimeout(this.copyTimer);
     this.opened = false;
-    this.made.clear();
-    this.endAttempt();
-    this.set({ connect: { at: 'none' }, link: 'off', budget: null, base: new Map(), changes: [], fresh: false, remembered: false, loading: null, trust: 'no', problem: '', storeProblem: '' });
-  }
-
-  /* Clears this budget and its waiting changes from the PC. Trusted devices stay. */
-  async disconnect(): Promise<void> {
-    const id = this.state.budget?.budgetId;
+    this.load = null;
     this.session?.end('user');
     this.session = null;
-    this.link = null;
-    this.reset();
+    this.endAttempt();
+    this.set({ connect: { at: 'none' }, link: 'off', budget: null, full: false, jobs: [], fresh: false, remembered: false, loading: null, trust: 'no', problem: '', storeProblem: '' });
     await this.writes;
+    await this.copy.clear();
+  }
+
+  /* Clears this budget and its waiting changes from this PC. Trusted devices stay. */
+  async disconnect(): Promise<void> {
+    const id = this.state.budget?.budgetId;
+    await this.reset();
     if (id) await forget(id);
   }
 
   async clearPc(): Promise<void> {
-    this.session?.end('user');
-    this.session = null;
-    this.link = null;
-    this.reset();
-    await this.writes;
+    await this.reset();
     await clearAll();
+    this.broken = false;
     await this.refreshTrusts();
   }
 
@@ -409,5 +481,10 @@ export class Client {
     await store.trusts.delete(pairId);
     if (this.pairTrust?.pairId === pairId) this.session?.end('user');
     await this.refreshTrusts();
+    /* After any copy that is being saved now, so it cannot come back. */
+    this.writes = this.writes.then(dropCopies).catch(() => undefined);
+    await this.writes;
   }
 }
+
+export const client = new Client();

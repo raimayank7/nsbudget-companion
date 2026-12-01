@@ -1,6 +1,10 @@
+/* This must be first. Everything after it then uses the database in memory. */
+import './memory';
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '../shared/app.css';
+import '../budget/ui/app.css';
+import { startTheme } from '../budget/theme';
+import { Loading } from '../budget/ui/kit';
 import { startOffline } from '../shared/offline';
 import App from './App';
 
@@ -17,8 +21,8 @@ function OneWindow({ children }: { children: ReactNode }) {
     return () => free();
   }, []);
   if (state === 'mine') return children;
-  if (state === 'wait') return <p className="opening">Opening Companion…</p>;
-  return <main><h1>Companion is open in another window</h1><p>Use that window, or close it and try again.</p><button className="main" onClick={() => location.reload()}>Try again</button></main>;
+  if (state === 'wait') return <Loading text="Opening NSBudget Companion…" />;
+  return <main className="lock"><h1>The Companion is already open</h1><p>It is open in another window, or this browser cannot keep it to one window. Use that window, or close it and try again.</p><button type="button" className="main" onClick={() => location.reload()}>Try again</button></main>;
 }
 
 class Catch extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -28,11 +32,12 @@ class Catch extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
   override render() {
     return this.state.failed ? (
-      <main><h1>Something went wrong</h1><p>The budget on your phone has not changed. If this computer is trusted, its waiting changes are also kept here. If not, opening the app again will lose them.</p>
-        <button className="main" onClick={() => location.reload()}>Open again</button></main>
+      <main className="lock"><h1>Something went wrong</h1><p>Everything saved on your phone is still there. If this computer is trusted, its waiting changes should still be in this browser. If not, they will be lost when you open the app again.</p>
+        <button type="button" className="main" onClick={() => location.reload()}>Open again</button></main>
     ) : this.props.children;
   }
 }
 
+startTheme();
 void startOffline();
 createRoot(document.getElementById('app')!).render(<Catch><OneWindow><App /></OneWindow></Catch>);

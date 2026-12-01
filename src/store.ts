@@ -2,20 +2,20 @@
    Someone who can get into this browser profile may be able to read them. */
 import Dexie, { type EntityTable } from 'dexie';
 import { fromUtf8, random, utf8, type Bytes } from '../shared/bytes';
-import type { Access, Account, Entry } from '../shared/protocol';
-import type { Change } from './queue';
+import { TABLES, type Access, type TableName, type Thing } from '../shared/protocol';
+import { checkBase, checked, emptyBase, type Base } from './copy';
+import type { Job } from './jobs';
 
 export const WEEK = 7 * 864e5;
 
-export type Budget = { budgetId: string; name: string; access: Access; accounts: Account[] };
+export type Budget = { budgetId: string; name: string; access: Access };
 export type TrustRow = {
   pairId: string; name: string; secret: CryptoKey; certificate: RTCCertificate; peerFingerprint: string;
   budgetId: string; made: number; used: number; expires: number;
 };
 type Kind = 'copy' | 'queue';
 type Box = { name: string; kind: Kind; budgetId: string; at: number; iv: Bytes; data: ArrayBuffer };
-export type Copy = { budget: Budget; entries: Entry[]; at: number };
-export type Queue = { budget: Budget; changes: Change[]; at: number };
+export type Saved = { budget: Budget; at: number };
 
 class Store extends Dexie {
   keys!: EntityTable<{ name: 'local'; key: CryptoKey }, 'name'>;
@@ -23,7 +23,8 @@ class Store extends Dexie {
   boxes!: EntityTable<Box, 'name'>;
 
   constructor() {
-    super('nsbudget-companion-test', { chromeTransactionDurability: 'strict' });
+    /* The browser's own database. Everything else uses the one in memory. */
+    super('nsbudget-companion', { chromeTransactionDurability: 'strict', indexedDB: globalThis.indexedDB, IDBKeyRange: globalThis.IDBKeyRange });
     this.version(1).stores({ keys: 'name', trusts: 'pairId', boxes: 'name, kind, budgetId' });
   }
 }
@@ -60,16 +61,39 @@ async function get<T>(kind: Kind, budgetId: string): Promise<T | null> {
   return JSON.parse(fromUtf8(plain)) as T;
 }
 
-/* at = when the phone was last connected. */
-export const saveCopy = (budget: Budget, entries: Entry[], at: number): Promise<void> => put('copy', budget.budgetId, { budget, entries, at }, at);
-export const loadCopy = (budgetId: string): Promise<Copy | null> => get<Copy>('copy', budgetId);
-export const saveQueue = (budget: Budget, changes: Change[], at: number): Promise<void> => (changes.length ? put('queue', budget.budgetId, { budget, changes, at }, at) : store.boxes.delete('queue:' + budget.budgetId));
-export const loadQueue = (budgetId: string): Promise<Queue | null> => get<Queue>('queue', budgetId);
+type CopyBox = Saved & { items: Record<TableName, Thing[]> };
+
+/* at is when the phone was last connected. */
+export function saveCopy(budget: Budget, base: Base, at: number): Promise<void> {
+  const items = Object.fromEntries(TABLES.map((t) => [t, [...base[t].values()]]));
+  return put('copy', budget.budgetId, { budget, at, items }, at);
+}
+
+export async function loadCopy(budgetId: string): Promise<(Saved & { base: Base }) | null> {
+  const c = await get<CopyBox>('copy', budgetId);
+  if (!c) return null;
+  const base = emptyBase();
+  for (const t of TABLES) for (const x of c.items[t]) base[t].set(x.id as string, checked(t, x));
+  checkBase(base);
+  return { budget: c.budget, at: c.at, base };
+}
+
+export async function saveQueue(budget: Budget, jobs: Job[], at: number): Promise<void> {
+  if (jobs.length) await put('queue', budget.budgetId, { budget, jobs, at }, at);
+  else await store.boxes.delete('queue:' + budget.budgetId);
+}
+export const loadQueue = (budgetId: string): Promise<(Saved & { jobs: Job[] }) | null> => get('queue', budgetId);
 
 /* Runs before anything is shown. It deletes old copies, but never waiting changes, because nobody else has them. */
 export async function clean(now = Date.now()): Promise<void> {
   await store.boxes.where('kind').equals('copy').and((b) => now - b.at > WEEK || b.at - now > 864e5).delete();
   await store.trusts.where('pairId').above('').and((t) => t.expires <= now).delete();
+  await dropCopies();
+}
+
+/* A copy is kept only while a phone trusts this PC. Waiting changes stay. */
+export async function dropCopies(): Promise<void> {
+  if (!(await store.trusts.count())) await store.boxes.where('kind').equals('copy').delete();
 }
 
 export async function savedBudgets(): Promise<string[]> {

@@ -1,23 +1,25 @@
 /* The only messages NSBudget and the Companion can send each other. Both apps hold the same copy of this folder.
    Raise PROTOCOL when a message changes: the apps then ask for an update and do not guess. */
 
-export const PROTOCOL = 1;
-export const MAX_MESSAGE = 120_000;
-export const MAX_PAISE = 9_000_000_000_000;
+export const PROTOCOL = 2;
+export const MAX_MESSAGE = 200_000;
+/* One save can hold this many changes, and this many letters. */
+export const MAX_CHANGES = 1000;
+export const MAX_SAVE = 150_000;
 
-export type Account = { id: string; name: string; kind: AccountKind };
-export type AccountKind = 'have' | 'owe' | 'income' | 'expense';
-export type EntryFields = { date: string; from: string; to: string; paise: number; note: string };
-export type Entry = EntryFields & { id: string; rev: string; deleted: boolean };
 export type Access = 'view' | 'edit';
 export type Role = 'host' | 'companion';
 
-export type SaveRequest =
-  | { op: 'add'; saveId: string; id: string; fields: EntryFields }
-  | { op: 'edit'; saveId: string; id: string; baseRev: string; fields: EntryFields }
-  | { op: 'delete'; saveId: string; id: string; baseRev: string };
-
-export type RefusedWhy = 'view-only' | 'bad-account' | 'save-id-reused' | 'not-ready' | 'failed';
+/* Budget items are checked again with the budget's own rules by the app that receives them. */
+export const TABLES = ['settings', 'accounts', 'values', 'extras', 'entries'] as const;
+export type TableName = (typeof TABLES)[number];
+export type Thing = Record<string, unknown>;
+/* null means the item was deleted forever. */
+export type ChangedItem = [TableName, string, Thing | null];
+/* Some changes saved together, or the undo of an earlier save. */
+export type SaveRequest = { saveId: string; commands: Thing[] } | { saveId: string; undo: string };
+/* changed and missing: the budget on the phone is different now. rule: the change breaks one of the budget's rules. */
+export type RefusedWhy = 'view-only' | 'changed' | 'missing' | 'rule' | 'reused' | 'failed';
 
 export type Message =
   | { t: 'hello'; protocol: number; role: Role; name: string }
@@ -25,15 +27,14 @@ export type Message =
   | { t: 'nonce'; value: string }
   | { t: 'proof'; value: string }
   | { t: 'confirm' }
-  | { t: 'open'; budgetId: string; budgetName: string; access: Access; accounts: Account[]; total: number }
-  | { t: 'page'; req: number; after: string }
-  | { t: 'entries'; req: number; entries: Entry[]; next: string | null }
+  | { t: 'open'; budgetId: string; budgetName: string; access: Access; total: number }
+  | { t: 'page'; req: number; table: TableName; after: string }
+  | { t: 'items'; req: number; table: TableName; items: Thing[]; next: string | null }
   | { t: 'save'; save: SaveRequest }
-  /* rev is the version this save made. If the save is repeated, entry may already be newer. */
-  | { t: 'saved'; saveId: string; rev: string; entry: Entry }
-  | { t: 'conflict'; saveId: string; current: Entry | null }
-  | { t: 'refused'; saveId: string; why: RefusedWhy }
-  | { t: 'changed'; entry: Entry }
+  /* The items are as they are now, so they may already be newer than this save. null means load everything again. */
+  | { t: 'saved'; saveId: string; items: ChangedItem[] | null }
+  | { t: 'refused'; saveId: string; why: RefusedWhy; text: string; items: ChangedItem[] | null }
+  | { t: 'changed'; items: ChangedItem[] }
   | { t: 'reload' }
   | { t: 'trust'; value: string }
   | { t: 'trusted'; pairId: string }
@@ -65,28 +66,12 @@ const id = match(ID);
 const rev = match(REV);
 const hash = match(HASH);
 
-export function realDate(v: unknown): boolean {
-  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v < '1900-01-01' || v > '2199-12-31') return false;
-  const d = new Date(v + 'T00:00:00Z');
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
-}
-
-const fieldShape = { date: realDate, from: id, to: id, paise: int(1, MAX_PAISE), note: str(500) };
-const plainFields = shape(fieldShape);
-export const isFields: Check = (v) => plainFields(v) && (v as EntryFields).from !== (v as EntryFields).to;
-const plainEntry = shape({ ...fieldShape, id, rev, deleted: one(true, false) });
-export const isEntry: Check = (v) => plainEntry(v) && (v as Entry).from !== (v as Entry).to;
-export const isAccount: Check = shape({ id, name: str(80, 1), kind: one('have', 'owe', 'income', 'expense') });
-
-const saves: Record<string, Check> = {
-  add: shape({ op: one('add'), saveId: id, id, fields: isFields }),
-  edit: shape({ op: one('edit'), saveId: id, id, baseRev: rev, fields: isFields }),
-  delete: shape({ op: one('delete'), saveId: id, id, baseRev: rev }),
-};
-export const isSave: Check = (v) => {
-  const op = (v as { op?: unknown } | null)?.op;
-  return typeof op === 'string' && Object.hasOwn(saves, op) && saves[op]!(v);
-};
+const thing: Check = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+const table = one(...TABLES);
+const changedItem: Check = (v) => Array.isArray(v) && v.length === 3 && table(v[0]) && id(v[1]) && (v[2] === null || (thing(v[2]) && (v[2] as Thing).id === v[1]));
+const changedItems = list(changedItem, MAX_CHANGES);
+const anySave = [shape({ saveId: id, commands: (v) => list(thing, MAX_CHANGES)(v) && (v as unknown[]).length > 0 }), shape({ saveId: id, undo: id })];
+export const isSave: Check = (v) => anySave.some((c) => c(v));
 
 const messages: { [K in Message['t']]: Check } = {
   hello: shape({ t: str(9), protocol: int(1, 9999), role: one('host', 'companion'), name: str(60) }),
@@ -94,14 +79,13 @@ const messages: { [K in Message['t']]: Check } = {
   nonce: shape({ t: str(9), value: hash }),
   proof: shape({ t: str(9), value: hash }),
   confirm: shape({ t: str(9) }),
-  open: shape({ t: str(9), budgetId: id, budgetName: str(80), access: one('view', 'edit'), accounts: list(isAccount, 1000), total: int(0, 10_000_000) }),
-  page: shape({ t: str(9), req: int(1, 1e9), after: match(/^[a-z0-9-]{0,40}$/) }),
-  entries: shape({ t: str(9), req: int(1, 1e9), entries: list(isEntry, 1000), next: maybe(id) }),
+  open: shape({ t: str(9), budgetId: id, budgetName: str(80), access: one('view', 'edit'), total: int(0, 10_000_000) }),
+  page: shape({ t: str(9), req: int(1, 1e9), table, after: match(/^[a-z0-9-]{0,40}$/) }),
+  items: shape({ t: str(9), req: int(1, 1e9), table, items: list(thing, 2000), next: maybe(id) }),
   save: shape({ t: str(9), save: isSave }),
-  saved: shape({ t: str(9), saveId: id, rev, entry: isEntry }),
-  conflict: shape({ t: str(9), saveId: id, current: maybe(isEntry) }),
-  refused: shape({ t: str(9), saveId: id, why: one('view-only', 'bad-account', 'save-id-reused', 'not-ready', 'failed') }),
-  changed: shape({ t: str(9), entry: isEntry }),
+  saved: shape({ t: str(9), saveId: id, items: maybe(changedItems) }),
+  refused: shape({ t: str(9), saveId: id, why: one('view-only', 'changed', 'missing', 'rule', 'reused', 'failed'), text: str(300), items: maybe(changedItems) }),
+  changed: shape({ t: str(9), items: changedItems }),
   reload: shape({ t: str(9) }),
   trust: shape({ t: str(9), value: hash }),
   trusted: shape({ t: str(9), pairId: rev }),
@@ -122,5 +106,3 @@ export function readMessage(raw: unknown): Message {
   if (typeof t !== 'string' || !Object.hasOwn(messages, t) || !messages[t as Message['t']](v)) throw new BadMessage('The other device sent something we do not allow.');
   return v as Message;
 }
-
-export const newId = (): string => crypto.randomUUID();

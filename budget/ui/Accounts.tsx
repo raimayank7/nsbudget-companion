@@ -1,0 +1,265 @@
+/* Accounts and categories, with opening balances and typed values. */
+import { ChevronRight, EyeOff, Lock, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { apply, newId, type Command } from '../core/db';
+import { groupOf, RuleError, type Account, type AccountFields, type AccountType, type Entry, type Value } from '../core/model';
+import { plainMoney, readMoney, showDate, today } from '../core/money';
+import { isUsed, listValues, openingOf, type Overview } from '../core/read';
+import { openingBalance } from '../core/rules';
+import { choices, isMoney, shown, TYPES, typeName, hasThread } from './entry';
+import { EntryList } from './Entries';
+import { Mark } from './icons';
+import { Holdings } from './Holdings';
+import { CategoryTrend } from './Reports';
+import { Amount, back, Busy, Field, Loading, Money, Problem, saved, say, Text, Tick, useData, useDraft, useJob, When } from './kit';
+
+type Section = { name: string; types: AccountType[] };
+const MONEY: Section[] = [
+  { name: 'Everyday money', types: ['cash', 'bank', 'wallet'] },
+  { name: 'Savings and investments', types: ['savings', 'investment'] },
+  { name: 'Other things you own', types: ['thing'] },
+  { name: 'Owed to you', types: ['lent', 'waiting'] },
+  { name: 'What you owe', types: ['card', 'loan', 'borrowed', 'advance'] },
+];
+const CATEGORIES: Section[] = [
+  { name: 'Income', types: ['income'] },
+  { name: 'Paid by employer', types: ['benefit'] },
+  { name: 'Spending', types: ['expense'] },
+];
+
+/* open is the account shown beside this list on a computer. */
+export function AccountsPage({ view, categories, open = '' }: { view: Overview; categories: boolean; open?: string }) {
+  const [hidden, setHidden] = useState(false);
+  const { currency } = view.settings;
+  const sections = categories ? CATEGORIES : MONEY;
+  const ours = view.accounts.filter((a) => sections.some((s) => s.types.includes(a.type)));
+  const some = ours.some((a) => a.hidden);
+  const size = (a: Account): number => (categories ? shown(a, view.inMonth.get(a.id) ?? 0) : shown(a, view.worth.get(a.id)?.worth ?? view.balances.get(a.id) ?? 0));
+  return (
+    <>
+      <div className="head">{open ? <h2 className="page-name">{categories ? 'Categories' : 'Accounts'}</h2> : <h1 tabIndex={-1}>{categories ? 'Categories' : 'Accounts'}</h1>}<a className="button main" href={categories ? '#/lists?list=E' : '#/lists?list=S'}>{categories ? 'Add category' : 'Add account'}</a></div>
+      <nav className="tabs two" aria-label="Accounts or categories">
+        <a href="#/accounts" aria-current={categories ? undefined : 'page'}>Accounts</a><a href="#/categories" aria-current={categories ? 'page' : undefined}>Categories</a>
+      </nav>
+      {categories ? <p className="lead">Amounts are for this month.</p> : null}
+      <div className={open ? '' : 'masonry'}>{sections.map((s) => {
+        const all = choices(ours, (a) => s.types.includes(a.type), '').concat(hidden ? ours.filter((a) => a.hidden && s.types.includes(a.type)) : []);
+        if (!all.length) return null;
+        const total = ours.filter((a) => s.types.includes(a.type) && !a.apart).reduce((n, a) => n + size(a), 0);
+        return (
+          <section key={s.name} className="list" aria-label={s.name}>
+            <h2><span>{s.name}</span><Amount n={total} currency={currency} /></h2>
+            <ul className="rows">{all.map((a) => (
+              <li key={a.id}><a className="item" href={'#/account/' + a.id} data-account={a.id} data-name={a.name} aria-current={a.id === open ? 'page' : undefined}><Mark name={a.name} from={a.from} type={a.type} />
+                <span className="text"><strong>{a.name}</strong><small>{s.types.length === 1 || a.name === typeName(a.type) ? '' : typeName(a.type)}
+                  {a.locked ? <span className="mark"><Lock size={13} aria-hidden="true" /> Locked</span> : null}{a.hidden ? <span className="mark"><EyeOff size={13} aria-hidden="true" /> Hidden</span> : null}{a.apart ? <span className="mark" data-not-counted>Not counted</span> : null}</small></span>
+                <Amount n={size(a)} currency={currency} /><ChevronRight size={18} aria-hidden="true" className="go" />
+              </a></li>))}</ul>
+          </section>
+        );
+      })}</div>
+      {ours.length ? null : <p className="empty">Nothing here yet.</p>}
+      {some ? <Tick label={categories ? 'Show hidden categories' : 'Show hidden accounts'} help="Hiding something does not take it out of your totals." on={hidden} set={setHidden} /> : null}
+    </>
+  );
+}
+
+const missing = (
+  <><h1 tabIndex={-1}>Account not found</h1><p>It may be in Trash, or it may have been deleted.</p><a className="button" href="#/accounts">Open accounts</a></>
+);
+
+export function AccountPage({ view, id }: { view: Overview; id: string }) {
+  const a = view.byId.get(id);
+  const job = useJob();
+  if (!a || a.state === 'trash' || groupOf(a.type) === 'system') return missing;
+  const { currency } = view.settings;
+  const w = view.worth.get(id);
+  const balance = shown(a, view.balances.get(id) ?? 0);
+  const valued = a.type === 'investment' || a.type === 'thing';
+  const owes = groupOf(a.type) === 'owe';
+  const isCategory = !isMoney(a);
+  return (
+    <>
+      <p className="crumb">{typeName(a.type)}{a.locked ? ' · Locked' : ''}{a.hidden ? ' · Hidden' : ''}</p>
+      <div className="head"><h1 tabIndex={-1}>{a.name}</h1><a className="button" href={`#/account/${id}/edit`}><Pencil size={17} aria-hidden="true" /> Change</a></div>
+      <section className="hero plain-hero">
+        <p>{isCategory ? 'All time' : valued ? (w ? 'Current value' : 'Amount put in') : owes ? (balance < 0 ? 'They owe you' : 'You owe') : 'Balance'}</p>
+        <p className="huge" data-balance><Amount n={w ? w.worth : owes ? Math.abs(balance) : balance} currency={currency} /></p>
+        {isCategory ? <p>This month: <Amount n={shown(a, view.inMonth.get(id) ?? 0)} currency={currency} /></p> : null}
+        {w ? <p>{w.items ? `This is the total of your investment list. The newest value is from ${showDate(w.from!)}` : `You typed this value for ${showDate(w.from!)}`}{w.updated ? '' : ', and money added or taken out later is included. Not updated since'}. Amount put in, less money taken out: <Amount n={w.cost} currency={currency} />.</p> : null}
+        {valued && !w ? <p>Type its current value below. NSBudget never downloads prices.</p> : null}
+        {a.apart ? <p className="soft" data-apart>This account is not counted in what you own, owe or have ready to spend.</p> : null}
+        {a.note ? <p>{a.note}</p> : null}
+      </section>
+      {isCategory ? null : <p className="row"><a className="button main" href={'#/new?account=' + id}>Add entry</a>{hasThread(a) ? <a className="button" href={'#/debt/' + id}>Open debt thread</a> : null}</p>}
+      {a.type === 'expense' || a.type === 'income' ? <CategoryTrend key={id} id={id} name={a.name} currency={currency} income={a.type === 'income'} /> : null}
+      {a.type === 'investment' ? <Holdings view={view} account={a} /> : null}
+      {valued && !w?.items ? <Values view={view} account={a} /> : null}
+      <section className="bare" aria-labelledby="a-entries"><h2 id="a-entries">Entries</h2><EntryList view={view} account={id} passbook /></section>
+      <div className="after">
+        <Problem text={job.problem} />
+        <button type="button" className="danger" disabled={!!job.busy} onClick={() => void job.run('', async () => {
+          const batch = newId();
+          saved(await apply(batch, [{ do: 'account.trash', id, rev: a.rev }]));
+          say('Moved to Trash.', batch);
+          back('/accounts');
+        })}><Trash2 size={18} aria-hidden="true" /> Move to Trash</button>
+      </div>
+    </>
+  );
+}
+
+function Values({ view, account }: { view: Overview; account: Account }) {
+  const { currency } = view.settings;
+  const list = useData(() => listValues(account.id), [account.id]);
+  const [edit, setEdit] = useState<Value | null>(null);
+  const [value, setValue] = useState('');
+  const [date, setDate] = useState(today());
+  const job = useJob();
+  const stop = (): void => {
+    setEdit(null);
+    setValue('');
+    setDate(today());
+  };
+  return (
+    <section aria-labelledby="a-values">
+      <h2 id="a-values">Value</h2>
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        void job.run('Saving…', async () => {
+          const n = readMoney(value, currency, true);
+          if (n === null) throw new RuleError('Type the value as a number, such as 25,000.');
+          const fields = { account: account.id, date, value: n };
+          saved(await apply(newId(), [edit ? { do: 'value.edit', id: edit.id, rev: edit.rev, fields } : { do: 'value.add', id: newId(), fields }]));
+          say('Value saved.');
+          stop();
+        });
+      }}>
+        <div className="grid">
+          <Money label="Total value" name="value" currency={currency} value={value} set={setValue} />
+          <When label="Date of this value" name="valuedate" value={date} set={setDate} />
+        </div>
+        <Busy text={job.busy} /><Problem text={job.problem} />
+        <div className="row"><button className="main" disabled={!!job.busy}>{edit ? 'Save change' : 'Save value'}</button>{edit ? <button type="button" onClick={stop}>Cancel</button> : null}</div>
+      </form>
+      <ul className="rows simple">{(list ?? []).sort((a, b) => (a.date < b.date ? 1 : -1)).map((v) => (
+        <li key={v.id} data-value={v.value}><span className="text">{showDate(v.date)}</span><Amount n={v.value} currency={currency} />
+          <span className="row tight">
+            <button type="button" aria-label={`Change the value for ${showDate(v.date)}`} onClick={() => {
+              setEdit(v);
+              setValue(plainMoney(v.value, currency));
+              setDate(v.date);
+            }}>Change</button>
+            <button type="button" aria-label={`Move the value for ${showDate(v.date)} to Trash`} disabled={!!job.busy} onClick={() => void job.run('', async () => {
+              const batch = newId();
+              saved(await apply(batch, [{ do: 'value.trash', id: v.id, rev: v.rev }]));
+              if (edit?.id === v.id) stop();
+              say('Moved to Trash.', batch);
+            })}><Trash2 size={17} aria-hidden="true" /></button>
+          </span></li>))}</ul>
+    </section>
+  );
+}
+
+/* ---- The form ---- */
+
+type Draft = { fields: AccountFields; opening: string; other: boolean; from: string; rev: string; openRev: string; saveId: string; id: string; openId: string };
+
+export function AccountForm({ view, id, type }: { view: Overview; id: string; type: string }) {
+  const a = id ? view.byId.get(id) : undefined;
+  const found = useData(async () => (id ? { opening: (await openingOf(id)) ?? null, used: await isUsed(id) } : { opening: null, used: false }), [id]);
+  if (id && (!a || a.state === 'trash' || groupOf(a.type) === 'system')) return missing;
+  if (!found) return <Loading />;
+  const t = TYPES.find((x) => x.type === type)?.type ?? 'bank';
+  return <TheForm view={view} account={a ?? null} opening={found.opening} used={found.used} type={t} />;
+}
+
+function TheForm({ view, account, opening, used, type }: { view: Overview; account: Account | null; opening: Entry | null; used: boolean; type: AccountType }) {
+  const { currency } = view.settings;
+  const start = (): Draft => {
+    const line = opening?.lines.find((l) => l.account === account!.id);
+    const owe = account ? groupOf(account.type) === 'owe' : false;
+    return {
+      fields: account ? { name: account.name, type: account.type, currency: account.currency, from: account.from, locked: account.locked, hidden: account.hidden, note: account.note, ...(account.apart && { apart: true as const }) }
+        : { name: '', type, currency, from: '', locked: false, hidden: false, note: '' },
+      opening: line ? plainMoney(Math.abs(line.value), currency) : '', other: line ? (owe ? line.value > 0 : line.value < 0) : false, from: opening?.date ?? today(),
+      rev: account?.rev ?? '', openRev: opening?.rev ?? '', saveId: newId(), id: account?.id ?? newId(), openId: opening?.id ?? newId(),
+    };
+  };
+  const draft = useDraft<Draft>(account ? 'account ' + account.id : 'new account ' + type, start);
+  const d = draft.value;
+  const f = d.fields;
+  const set = (p: Partial<AccountFields>): void => draft.set({ fields: { ...f, ...p } });
+  const job = useJob();
+  const [done, setDone] = useState(false);
+  const old = !done && (d.rev !== (account?.rev ?? '') || d.openRev !== (opening?.rev ?? ''));
+  const group = groupOf(f.type);
+  const money = group === 'own' || group === 'owe';
+  const what = money ? 'account' : 'category';
+  /* A used account can never change its type. A new category stays a category, and a new account stays an account. */
+  const types = TYPES.filter((x) => (['own', 'owe'].includes(groupOf(x.type)) === money));
+
+  const save = (): void => void job.run('Saving…', async () => {
+    if (!f.name.trim()) throw new RuleError(`Type a name for this ${what}.`);
+    const n = money && d.opening.trim() ? readMoney(d.opening, currency, true) : 0;
+    if (n === null) throw new RuleError('Type the opening balance as a number, such as 12,500.');
+    const commands: Command[] = [];
+    const same = account && JSON.stringify({ ...f, name: f.name.trim() }) === JSON.stringify(start().fields);
+    if (!account) commands.push({ do: 'account.add', id: d.id, fields: f });
+    else if (!same) commands.push({ do: 'account.edit', id: d.id, rev: d.rev, fields: f });
+    const signed = (group === 'owe') === d.other ? n : -n;
+    if (n) {
+      const fields = openingBalance(d.from, d.id, signed);
+      if (!opening) commands.push({ do: 'entry.add', id: d.openId, fields });
+      else if (opening.date !== fields.date || opening.lines.find((l) => l.account === d.id)!.value !== signed) commands.push({ do: 'entry.edit', id: opening.id, rev: d.openRev, fields });
+    } else if (opening) commands.push({ do: 'entry.trash', id: opening.id, rev: d.openRev });
+    if (commands.length) saved(await apply(d.saveId, commands));
+    setDone(true);
+    draft.clear();
+    say(account ? 'Changes saved.' : money ? 'Account added.' : 'Category added.');
+    back(money ? '/accounts' : '/categories');
+  });
+
+  return (
+    <>
+      <h1 tabIndex={-1}>{account ? `Change ${what}` : `Add ${what}`}</h1>
+      {draft.changed && !job.busy ? <p className="soft">Not saved yet. What you typed is kept while the app is open.</p> : null}
+      {old ? <div className="notice"><p>This {what} has changed since you started editing it.</p><button type="button" onClick={() => draft.clear()}>Use the newest version</button></div> : null}
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}>
+        <Text label="Name" name="name" value={f.name} set={(name) => set({ name })} />
+        <Field label="Type" help={used ? 'The type cannot change because this has already been used.' : TYPES.find((x) => x.type === f.type)?.help}>{(x, h) => (
+          <select id={x} name="type" aria-describedby={h} value={f.type} disabled={used} onChange={(e) => {
+            const next = e.target.value as AccountType;
+            const { apart, ...rest } = f;
+            draft.set({ fields: { ...rest, type: next, locked: groupOf(next) === 'own' && f.locked, ...(apart && ['own', 'owe'].includes(groupOf(next)) && { apart }) } });
+          }}>{types.map((t) => <option key={t.type} value={t.type}>{t.name}</option>)}</select>)}
+        </Field>
+        {money ? <>
+          <div className="grid">
+            <Money label={group === 'owe' ? 'Amount already owed at the start' : 'Balance at the start'} name="opening" currency={currency} value={d.opening} set={(x) => draft.set({ opening: x })}
+              help="Type the balance for the date chosen here. Add only entries that are not already in it. Leave it empty if it was 0." />
+            <When label="Balance date" name="from" value={d.from} set={(from) => draft.set({ from })} />
+          </div>
+          {d.opening.trim() ? <Tick name="other" on={d.other} set={(other) => draft.set({ other })}
+            label={group === 'owe' ? 'I had paid extra, so they owed me this amount' : 'This balance was below zero, such as an overdrawn account'} /> : null}
+        </> : null}
+        {group === 'own' ? <Tick name="locked" label="This money is locked" help="For example, PPF or a fixed deposit. It is never shown as ready to spend." on={f.locked} set={(locked) => set({ locked })} /> : null}
+        <Text label="Note (optional)" name="note" maxLength={500} help="Do not type full card numbers, PINs or passwords." value={f.note} set={(note) => set({ note })} />
+        {group === 'own' || group === 'owe' ? <Tick name="counted" label="Count this in my totals" help="Untick this for money you only look after, such as a club's account. Its entries still count as income or spending." on={!f.apart} set={(yes) => {
+          const { apart: _, ...rest } = f;
+          draft.set({ fields: yes ? rest : { ...rest, apart: true } });
+        }} /> : null}
+        <Tick name="hidden" label={`Hide this ${what}`} help="It is not offered for new entries. Hiding it does not change your totals or old entries." on={f.hidden} set={(hidden) => set({ hidden })} />
+        <Busy text={job.busy} /><Problem text={job.problem} />
+        <div className="row save"><button className="main" disabled={!!job.busy || old}>Save</button>
+          <button type="button" disabled={!!job.busy} onClick={() => {
+            draft.clear();
+            back(money ? '/accounts' : '/categories');
+          }}>Cancel</button></div>
+      </form>
+    </>
+  );
+}
