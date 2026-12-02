@@ -1,3 +1,5 @@
 * text eol=lf
 *.png binary
 *.webp binary
+*.woff2 binary
+*.woff binary
