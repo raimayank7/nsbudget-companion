@@ -4,7 +4,7 @@ import { join, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 /* Every library packed into the app. Their licences must be given to people with the app. */
-const LIBRARIES = ['react', 'react-dom', 'scheduler', 'dexie', 'lucide-react', 'qr', 'fake-indexeddb'];
+const LIBRARIES = ['react', 'react-dom', 'scheduler', 'dexie', 'lucide-react', 'qr', 'fake-indexeddb', '@fontsource-variable/plus-jakarta-sans', '@fontsource-variable/fraunces'];
 
 function licences(): string {
   const parts = ['This app uses these open-source libraries. Thank you to the people who make them.'];

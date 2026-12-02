@@ -1,4 +1,5 @@
 /* A neutral icon for every group and account type. */
+import { brandOf } from '../data/brands';
 import {
   ArrowRightLeft, Award, Baby, Banknote, Bitcoin, BookOpen, Briefcase, Building2, Bus, Car, ChartLine, ChartPie, CircleHelp, Clapperboard, Coins, CreditCard, Droplets, Dumbbell,
   FileText, Flame, Fuel, Gamepad2, Gavel, Gem, Gift, Globe, GraduationCap, Hammer, HandCoins, HandHeart, Heart, House, KeyRound, Landmark, Leaf, Lightbulb, Monitor, Music, PartyPopper,
@@ -30,9 +31,9 @@ const TYPES: Record<AccountType, LucideIcon> = {
 export const groupIcons = GROUPS;
 export const iconFor = (from: string, type?: AccountType): LucideIcon => GROUPS[from] ?? (type ? TYPES[type] : Wrench);
 
-/* Checked and approved logos can be added here later, with the full name as the key and an app file as the value.
-   There are none yet. A logo always goes on a white tile beside its full name. It is never changed or used for a different company. */
-const LOGOS: Record<string, string> = {};
+/* A bank or payment app named in an account's name shows its logo, on a white tile beside the full name (src/data/brands.ts).
+   Only money accounts: categories and people keep their own icons. */
+const BRANDED: AccountType[] = ['bank', 'wallet', 'savings', 'investment', 'card', 'loan'];
 
 /* Each kind of thing has its own colour, so it is easier to find in a list. Names are always shown too. */
 const COLOURS: Record<string, number> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, I: 1, J: 6 };
@@ -41,8 +42,8 @@ const OF: Partial<Record<AccountType, number>> = { cash: 5, bank: 1, wallet: 2, 
 export const colourFor = (from: string, type?: AccountType): string => `c${type === 'income' ? 5 : SPENDING[from] ?? (type && type !== 'expense' ? OF[type] : undefined) ?? COLOURS[from[0] ?? ''] ?? 8}`;
 
 export function Mark({ name = '', from, type, tone = 'plain' }: { name?: string; from: string; type?: AccountType; tone?: string }) {
-  const logo = Object.hasOwn(LOGOS, name) ? LOGOS[name] : undefined;
-  if (logo) return <span className="badge logo"><img src={logo} alt="" width="28" height="28" /></span>;
+  const brand = type && BRANDED.includes(type) ? brandOf(name) : undefined;
+  if (brand) return <span className="badge logo" title={brand.name}><img src={brand.file} alt="" width="26" height="26" loading="lazy" decoding="async" /></span>;
   const Icon = iconFor(from, type);
   return <span className={'badge ' + (tone === 'plain' ? colourFor(from, type) : tone)}><Icon size={20} aria-hidden="true" /></span>;
 }

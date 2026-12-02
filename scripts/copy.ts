@@ -25,7 +25,7 @@ function files(dir: string, skip?: RegExp): Map<string, string> {
   return out;
 }
 
-const PARTS: [string, string, RegExp?][] = [['src', 'budget', LEFT_OUT], ['shared', 'shared'], ['public/app/brand', 'public/brand']];
+const PARTS: [string, string, RegExp?][] = [['src', 'budget', LEFT_OUT], ['shared', 'shared'], ['public/app/brand', 'public/brand'], ['public/app/logos', 'public/logos']];
 
 let different = 0;
 for (const [from, to, skip] of PARTS) {

@@ -10,6 +10,7 @@ import { choices, isMoney, shown, TYPES, typeName, hasThread } from './entry';
 import { EntryList } from './Entries';
 import { Mark } from './icons';
 import { Holdings } from './Holdings';
+import { BRANDS, brandOf, findBrands, type Brand } from '../data/brands';
 import { CategoryTrend } from './Reports';
 import { Amount, back, Busy, Field, Loading, Money, Problem, saved, say, Text, Tick, useData, useDraft, useJob, When } from './kit';
 
@@ -174,6 +175,18 @@ export function AccountForm({ view, id, type }: { view: Overview; id: string; ty
   return <TheForm view={view} account={a ?? null} opening={found.opening} used={found.used} type={t} />;
 }
 
+/* Tap a bank or app to use its name, and its logo is shown. Typing a few letters shows the ones that fit. */
+function Brands({ text, pick }: { text: string; pick: (x: Brand) => void }) {
+  const found = text.trim() ? findBrands(text) : BRANDS.slice(0, 8);
+  if (!found.length) return null;
+  return (
+    <div className="brands" role="group" aria-label={text.trim() ? 'Banks and apps that fit' : 'Popular banks'}>
+      <p className="soft">{text.trim() ? 'Is it one of these?' : 'Or tap your bank:'}</p>
+      <div>{found.map((x) => <button key={x.name} type="button" className="brand-pick" onClick={() => pick(x)}><span className="badge logo"><img src={x.file} alt="" width="24" height="24" /></span>{x.name}</button>)}</div>
+    </div>
+  );
+}
+
 function TheForm({ view, account, opening, used, type }: { view: Overview; account: Account | null; opening: Entry | null; used: boolean; type: AccountType }) {
   const { currency } = view.settings;
   const start = (): Draft => {
@@ -230,6 +243,7 @@ function TheForm({ view, account, opening, used, type }: { view: Overview; accou
         save();
       }}>
         <Text label="Name" name="name" value={f.name} set={(name) => set({ name })} />
+        {['bank', 'wallet', 'savings', 'investment', 'card', 'loan'].includes(f.type) && !brandOf(f.name) ? <Brands text={f.name} pick={(x) => set({ name: x.name + (f.name.trim() && !x.name.toLowerCase().startsWith(f.name.trim().toLowerCase()) ? ' ' + f.name.trim() : '') })} /> : null}
         <Field label="Type" help={used ? 'The type cannot change because this has already been used.' : TYPES.find((x) => x.type === f.type)?.help}>{(x, h) => (
           <select id={x} name="type" aria-describedby={h} value={f.type} disabled={used} onChange={(e) => {
             const next = e.target.value as AccountType;

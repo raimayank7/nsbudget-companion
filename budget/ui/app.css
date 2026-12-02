@@ -1,3 +1,5 @@
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
+@import '@fontsource-variable/fraunces/wght.css';
 :root{
   --bg:#f7f4ec;--card:#fffdf8;--band:#f1ebdd;--ink:#1a1f1c;--soft:#545a51;--line:#857f70;--thin:#e8dfcc;--field:#fffdf8;--sat:52%;--tint:92%;--tone:29%;--amber:#b7791f;--c-in:#00897a;--c-out:#bd6418;
   --ac:#0b5f56;--ac-soft:#e3efe9;--on:#fff;--bad:#a3132a;--bad-soft:#fdecee;--warn:#7a4700;--warn-soft:#fff3dc;--in:#0b5f56;--shadow:0 2px 10px #3a2c0a12;
@@ -364,7 +366,10 @@ button.wide{width:100%;max-width:420px}.or{max-width:420px;margin:12px 0;text-al
 @media print{.linked-bar{display:none}}
 
 /* Rich teal and gold (owner's choice, 2 Dec 2026): the colours of the NS logo. Dark teal menus, gold for the main action. */
-h1,section>h2,.head h2,.page>h2{font-family:Georgia,"Noto Serif",serif;font-weight:700;letter-spacing:-.01em}
+body{font-family:"Plus Jakarta Sans Variable",system-ui,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 0}
+h1,section>h2,.head h2,.page>h2,.hero h2{font-family:"Fraunces Variable",Georgia,serif;font-weight:620;letter-spacing:-.015em}
+h1{font-size:1.6rem}.amount,.huge,.money input,td.n{font-variant-numeric:tabular-nums lining-nums}
+.home .huge .amount{font-weight:750;letter-spacing:-.02em}
 section,.rows,.bill,.period,.tools a,.table-box,.side-panel{border-color:var(--thin)}
 .hero{background:radial-gradient(120% 140% at 0 0,#13877a,var(--deep) 70%);color:#fff;border:0;border-radius:18px;box-shadow:0 8px 24px #05302b33}
 .hero *{color:#fff}.hero h2,.hero dt,.hero>p:first-child{color:#cfe8e2}.hero dl{border-color:#f3d58a44}.hero a{color:#f3d58a}
@@ -384,3 +389,19 @@ main.gate{max-width:860px}.gate>h1{font-size:clamp(1.8rem,5vw,2.4rem)}
 .gate-shot{display:none;width:100%;max-width:230px;height:auto;justify-self:center;border-radius:24px;border:6px solid #021c19;box-shadow:0 12px 30px #05302b40}
 @media(min-width:700px){.gate-steps{grid-template-columns:1fr 230px}.gate-shot{display:block}}
 p.legal{line-height:2.4}
+/* Buttons with depth: a soft raised card for normal buttons, a polished gold bar for the main action. */
+button,.button{border-radius:12px;border-color:var(--thin);font-weight:650;letter-spacing:.005em;box-shadow:inset 0 1px 0 #ffffffb3,0 1px 2px #3a2c0a14;transition:background-color .15s,border-color .15s,box-shadow .15s,transform .15s var(--ease),filter .15s}
+button:hover:not(:disabled),.button:hover{border-color:color-mix(in srgb,var(--ac) 55%,var(--thin));box-shadow:inset 0 1px 0 #ffffffb3,0 3px 10px #05302b1f}
+button:focus-visible,.button:focus-visible{outline:3px solid color-mix(in srgb,var(--gold-hi) 80%,transparent);outline-offset:2px}
+:is(.button,button).main,button[type=submit]:not(.plain):not(.link){background:linear-gradient(#efd182,#d6a94a 55%,#c4952f);border:1px solid #a97f24;color:#1f1605;
+  box-shadow:inset 0 1px 0 #fff7d6,inset 0 -2px 0 #a97f2459,0 2px 4px #6b4e1229,0 8px 18px -6px #6b4e1259;text-shadow:0 1px 0 #ffffff59}
+:is(.button,button).main:hover:not(:disabled){filter:brightness(1.04) saturate(1.05);box-shadow:inset 0 1px 0 #fff7d6,inset 0 -2px 0 #a97f2459,0 3px 6px #6b4e1233,0 12px 24px -8px #6b4e1266}
+:is(.button,button).main:active:not(:disabled){box-shadow:inset 0 2px 4px #6b4e1240;transform:translateY(1px)}
+button.link,button.icon.plain,.plot button,.bottom a,.side-nav a{box-shadow:none}button.link{background:none;border:0}
+.danger:is(button,.button){box-shadow:none}
+.tabs,.chips span{font-weight:650}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(button,.button):not(.main){box-shadow:0 1px 2px #0006}}
+:root[data-theme=dark] :is(button,.button):not(.main){box-shadow:0 1px 2px #0006}
+.brands{margin:-4px 0 14px}.brands p{margin:0 0 6px;font-size:.9rem}.brands>div{display:flex;flex-wrap:wrap;gap:8px}
+.brand-pick{min-height:44px;padding:6px 12px 6px 6px;gap:8px;font-size:.9rem}.brand-pick .badge{width:32px;height:32px;border-radius:9px}
+.badge.logo{background:#fff!important;border:1px solid #e3ddd0}.badge.logo img{width:72%;height:72%;object-fit:contain}
