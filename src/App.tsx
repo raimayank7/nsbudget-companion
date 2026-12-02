@@ -11,6 +11,7 @@ import Shell, { type Site } from '../budget/ui/Shell';
 import { offlineState, onOffline, useUpdate as startUpdate } from '../shared/offline';
 import { client, type State } from './client';
 import { Connection, Progress, stuckOf, useClient } from './Connection';
+import { canInstall, install, isInstalled, onInstall } from './install';
 
 client.onCopy = refresh;
 
@@ -57,6 +58,19 @@ function Bar() {
   </>;
 }
 
+/* Shown until the Companion is installed. The browser offers the button only when it allows installing. */
+function Install() {
+  const ready = useSyncExternalStore(onInstall, canInstall);
+  if (isInstalled()) return null;
+  return (
+    <section className="notice install" aria-labelledby="inst"><h2 id="inst">Install the Companion on this computer</h2>
+      <p>It then opens from its own icon on the desktop and taskbar, in its own window, like other programs.</p>
+      {ready ? <button type="button" className="main" onClick={() => void install()}>Install the Companion</button>
+        : <p>In Chrome or Edge, click the install icon at the end of the address bar, or choose Install in the browser menu.</p>}
+    </section>
+  );
+}
+
 function About() {
   const offline = useSyncExternalStore(onOffline, offlineState);
   return (
@@ -80,6 +94,7 @@ const site = (s: State): Site => ({
     <h1 tabIndex={-1}>Settings</h1>
     <p className="lead">These choices are only for this computer. Change the budget's own settings on your phone.</p>
     <DeviceChoices view={view} />
+    <Install />
     <About />
   </>,
 });
@@ -97,6 +112,7 @@ function Start({ s }: { s: State }) {
       {offline.update ? <p className="notice news"><span>An update is ready.</span><button type="button" onClick={startUpdate}>Use the update</button></p> : null}
       {s.loading && s.link !== 'off' ? <section aria-label="Loading"><h2>Opening {s.budget?.name}</h2><Progress s={s} /></section> : null}
       <Connection view={null} />
+      <Install />
       <About />
     </main>
   );

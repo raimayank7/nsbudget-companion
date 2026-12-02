@@ -7,6 +7,7 @@ import { startTheme } from '../budget/theme';
 import { Loading } from '../budget/ui/kit';
 import { startOffline } from '../shared/offline';
 import App from './App';
+import { watchInstall } from './install';
 
 /* Two Companion windows could replace each other's waiting changes, so only one can be used at a time. */
 function OneWindow({ children }: { children: ReactNode }) {
@@ -38,6 +39,7 @@ class Catch extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
+watchInstall();
 startTheme();
 void startOffline();
 createRoot(document.getElementById('app')!).render(<Catch><OneWindow><App /></OneWindow></Catch>);
