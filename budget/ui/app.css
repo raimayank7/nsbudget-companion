@@ -1,13 +1,14 @@
 :root{
-  --bg:#fff;--card:#fff;--band:#f3f6fa;--ink:#17212d;--soft:#536173;--line:#7f8d9e;--thin:#dfe5ec;--field:#fff;--sat:52%;--tint:92%;--tone:29%;--amber:#d18a12;--c-in:#2a78d6;--c-out:#d9661f;
-  --ac:#1b5bb8;--ac-soft:#e8f0fb;--on:#fff;--bad:#a3132a;--bad-soft:#fdecee;--warn:#7a4700;--warn-soft:#fff3dc;--in:#1b5bb8;--shadow:none;
-  --r:8px;--bar:68px;--ease:cubic-bezier(.2,.7,.2,1);interpolate-size:allow-keywords;color-scheme:light dark}
+  --bg:#f7f4ec;--card:#fffdf8;--band:#f1ebdd;--ink:#1a1f1c;--soft:#545a51;--line:#857f70;--thin:#e8dfcc;--field:#fffdf8;--sat:52%;--tint:92%;--tone:29%;--amber:#b7791f;--c-in:#00897a;--c-out:#bd6418;
+  --ac:#0b5f56;--ac-soft:#e3efe9;--on:#fff;--bad:#a3132a;--bad-soft:#fdecee;--warn:#7a4700;--warn-soft:#fff3dc;--in:#0b5f56;--shadow:0 2px 10px #3a2c0a12;
+  --gold:#c4952f;--gold-hi:#e7c56d;--gold-ink:#1f1605;--deep:#05302b;--deep2:#063a34;
+  --r:12px;--bar:68px;--ease:cubic-bezier(.2,.7,.2,1);interpolate-size:allow-keywords;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --c-in:#4a90e2;--c-out:#d46c27;color-scheme:dark;--bg:#0e141c;--card:#141c26;--band:#1b2531;--ink:#e8eef5;--soft:#a6b3c2;--line:#7d8b9b;--thin:#2a3644;--field:#10171f;--sat:36%;--tint:20%;--tone:80%;--amber:#f0b24c;
-  --ac:#83b6f6;--ac-soft:#1b3049;--on:#08182b;--bad:#ff9ba8;--bad-soft:#3a1a20;--warn:#ffc873;--warn-soft:#38290e;--in:#83b6f6;--shadow:none}}
+  --c-in:#11a08a;--c-out:#d27c2b;color-scheme:dark;--bg:#0a1513;--card:#10201d;--band:#152a26;--ink:#e9f1ee;--soft:#a8beb8;--line:#6f8c86;--thin:#22403a;--field:#0c1a17;--sat:36%;--tint:20%;--tone:80%;--amber:#f0b24c;
+  --ac:#7fd8c8;--ac-soft:#173a34;--on:#04241f;--bad:#ff9ba8;--bad-soft:#3a1a20;--warn:#ffc873;--warn-soft:#38290e;--in:#7fd8c8;--shadow:none}}
 :root[data-theme=dark]{
-  --c-in:#4a90e2;--c-out:#d46c27;color-scheme:dark;--bg:#0e141c;--card:#141c26;--band:#1b2531;--ink:#e8eef5;--soft:#a6b3c2;--line:#7d8b9b;--thin:#2a3644;--field:#10171f;--sat:36%;--tint:20%;--tone:80%;--amber:#f0b24c;
-  --ac:#83b6f6;--ac-soft:#1b3049;--on:#08182b;--bad:#ff9ba8;--bad-soft:#3a1a20;--warn:#ffc873;--warn-soft:#38290e;--in:#83b6f6;--shadow:none}
+  --c-in:#11a08a;--c-out:#d27c2b;color-scheme:dark;--bg:#0a1513;--card:#10201d;--band:#152a26;--ink:#e9f1ee;--soft:#a8beb8;--line:#6f8c86;--thin:#22403a;--field:#0c1a17;--sat:36%;--tint:20%;--tone:80%;--amber:#f0b24c;
+  --ac:#7fd8c8;--ac-soft:#173a34;--on:#04241f;--bad:#ff9ba8;--bad-soft:#3a1a20;--warn:#ffc873;--warn-soft:#38290e;--in:#7fd8c8;--shadow:none}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -361,3 +362,25 @@ button.wide{width:100%;max-width:420px}.or{max-width:420px;margin:12px 0;text-al
 [data-view-only] :is(a[href^="#/new"],a[href$="/edit"]:not([data-entry],[data-entry] a),a[href^="#/add-account"],a[href^="#/lists"],a[href^="#/bill/new"],a[href^="#/budget/"],a[href="#/goal/new"],.danger,.edits,.to-trash,.bill-more button,.rows.simple .row.tight,.on-account form,.side-panel>section form,.on-names section[aria-labelledby=n-form],.on-debt details.more,button.link.noprint){display:none!important}
 .view-form :is(.save-bar,.save,.after,.link,.plain-button,.money button){display:none!important}.view-form :disabled:not(.tabs input){opacity:1}.close-view{margin-top:16px}
 @media print{.linked-bar{display:none}}
+
+/* Rich teal and gold (owner's choice, 2 Dec 2026): the colours of the NS logo. Dark teal menus, gold for the main action. */
+h1,section>h2,.head h2,.page>h2{font-family:Georgia,"Noto Serif",serif;font-weight:700;letter-spacing:-.01em}
+section,.rows,.bill,.period,.tools a,.table-box,.side-panel{border-color:var(--thin)}
+.hero{background:radial-gradient(120% 140% at 0 0,#13877a,var(--deep) 70%);color:#fff;border:0;border-radius:18px;box-shadow:0 8px 24px #05302b33}
+.hero *{color:#fff}.hero h2,.hero dt,.hero>p:first-child{color:#cfe8e2}.hero dl{border-color:#f3d58a44}.hero a{color:#f3d58a}
+.hero .huge .amount,.hero .huge .paise{color:#f3d58a}.hero progress::-webkit-progress-value{background:var(--gold-hi)}.hero progress::-moz-progress-bar{background:var(--gold-hi)}.hero progress::-webkit-progress-bar{background:#ffffff26}
+.actions a{background:var(--card)}.actions .badge,.actions svg{color:var(--ac)}
+:is(.button,button).main,button[type=submit]:not(.plain):not(.link){background:linear-gradient(var(--gold-hi),var(--gold));color:var(--gold-ink);border-color:#b5862a}
+:is(.button,button).main:hover:not(:disabled){filter:brightness(1.05)}
+.bottom{background:var(--deep);border:0}.bottom a{color:#9fc7bf}.bottom a[aria-current]{color:#f3d58a}.bottom a:not(.plus)::before{background:#ffffff1a}
+.bottom .plus{background:linear-gradient(var(--gold-hi),var(--gold));color:var(--deep)}
+.side{background:linear-gradient(var(--deep2),#04241f);border:0}.side .nslogo .on-light{display:none}.side .nslogo .on-dark{display:flex}.side,.side small{color:#b9d6d0}
+.side-nav a{color:#b9d6d0}.side-nav p{color:#7fa79f}.side-nav a:hover{background:#ffffff12}.side-nav a[aria-current]{background:#ffffff1c;color:#f3d58a;box-shadow:inset 3px 0 0 var(--gold-hi)}
+.side .add{background:linear-gradient(var(--gold-hi),var(--gold));border:0;color:var(--gold-ink)}.side .add kbd{color:var(--gold-ink);border-color:#1f160533}
+.gate .notice{border-left:4px solid var(--gold)}
+@media(max-width:639px){.home-logo .nslogo img{height:30px;width:auto}.home-logo{margin-bottom:2px}}
+main.gate{max-width:860px}.gate>h1{font-size:clamp(1.8rem,5vw,2.4rem)}
+.gate-steps{display:grid;gap:18px;align-items:start;margin:18px 0}.gate-steps section{margin:0}
+.gate-shot{display:none;width:100%;max-width:230px;height:auto;justify-self:center;border-radius:24px;border:6px solid #021c19;box-shadow:0 12px 30px #05302b40}
+@media(min-width:700px){.gate-steps{grid-template-columns:1fr 230px}.gate-shot{display:block}}
+p.legal{line-height:2.4}

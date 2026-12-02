@@ -78,6 +78,7 @@ function About() {
       <p data-offline={offline.ready ? offline.version : ''}>{offline.problem || (offline.ready ? `Ready to use offline. Version ${offline.version}.` : 'Saving the app files for offline use…')}</p>
       <p>The Companion has no ads, trackers or account. Your entries are not sent to us. GitHub hosts the app's files and can see visitors' IP addresses.</p>
       <p><a href="./licences.txt" target="_blank" rel="noreferrer">Open-source licences</a></p>
+      <p className="legal"><a href="https://budget.niveshsahayak.in/privacy-policy/" target="_blank" rel="noreferrer">Privacy policy</a> · <a href="https://budget.niveshsahayak.in/terms-of-use/" target="_blank" rel="noreferrer">Terms of use</a> · <a href="https://budget.niveshsahayak.in/disclaimer/" target="_blank" rel="noreferrer">Disclaimer</a></p>
       <p>Designed &amp; Developed by: <a href="https://www.niveshsahayak.in/" target="_blank" rel="noreferrer">Nivesh Sahayak</a></p>
     </section>
   );
