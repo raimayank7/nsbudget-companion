@@ -1,8 +1,10 @@
 import { MonitorSmartphone, Settings as Gear, Trash2 } from 'lucide-react';
+import { VERSION } from '../budget/version';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { hidden, setHidden } from '../budget/core/money';
 import type { Overview } from '../budget/core/read';
 import { Logo } from '../budget/Logo';
+import { LegalLinks, LegalPage } from '../budget/ui/Legal';
 import { DeviceChoices } from '../budget/ui/Device';
 import type { News } from '../budget/ui/Home';
 import { count, lastBatch, Loading, Messages, refresh, say, setWords, showTime } from '../budget/ui/kit';
@@ -11,7 +13,7 @@ import Shell, { type Site } from '../budget/ui/Shell';
 import { offlineState, onOffline, useUpdate as startUpdate } from '../shared/offline';
 import { client, type State } from './client';
 import { Connection, Progress, stuckOf, useClient } from './Connection';
-import { canInstall, install, isInstalled, onInstall } from './install';
+import { canInstall, framed, install, isInstalled, leaveToBudget, onInstall } from './install';
 
 client.onCopy = refresh;
 
@@ -61,7 +63,7 @@ function Bar() {
 /* Shown until the Companion is installed. The browser offers the button only when it allows installing. */
 function Install() {
   const ready = useSyncExternalStore(onInstall, canInstall);
-  if (isInstalled()) return null;
+  if (isInstalled() || framed()) return null;
   return (
     <section className="notice install" aria-labelledby="inst"><h2 id="inst">Install the Companion on this computer</h2>
       <p>It then opens from its own icon on the desktop and taskbar, in its own window, like other programs.</p>
@@ -71,14 +73,14 @@ function Install() {
   );
 }
 
-function About() {
+function About({ show }: { show?: (id: string) => void }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
   return (
     <section aria-labelledby="about"><h2 id="about">About NSBudget Companion</h2>
-      <p data-offline={offline.ready ? offline.version : ''}>{offline.problem || (offline.ready ? `Ready to use offline. Version ${offline.version}.` : 'Saving the app files for offline use…')}</p>
+      <p data-offline={offline.ready ? offline.version : ''}>{offline.problem || (offline.ready ? `Version ${VERSION}. Ready to use offline (build ${offline.version}).` : 'Saving the app files for offline use…')}</p>
       <p>The Companion has no ads, trackers or account. Your entries are not sent to us. GitHub hosts the app's files and can see visitors' IP addresses.</p>
-      <p><a href="./licences.txt" target="_blank" rel="noreferrer">Open-source licences</a></p>
-      <p className="legal"><a href="https://budget.niveshsahayak.in/privacy-policy/" target="_blank" rel="noreferrer">Privacy policy</a> · <a href="https://budget.niveshsahayak.in/terms-of-use/" target="_blank" rel="noreferrer">Terms of use</a> · <a href="https://budget.niveshsahayak.in/disclaimer/" target="_blank" rel="noreferrer">Disclaimer</a></p>
+      {framed() ? <p><button type="button" data-leave onClick={leaveToBudget}>Use a budget on this computer instead</button></p> : null}
+      <LegalLinks show={show} />
       <p>Designed &amp; Developed by: <a href="https://www.niveshsahayak.in/" target="_blank" rel="noreferrer">Nivesh Sahayak</a></p>
     </section>
   );
@@ -102,19 +104,28 @@ const site = (s: State): Site => ({
 
 function Start({ s }: { s: State }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
+  /* Before connecting there are no app screens, so the legal pages open here, with a Back button. */
+  const [legal, setLegal] = useState('');
   useEffect(() => {
     document.title = 'NSBudget Companion';
+    const go = (e: Event): void => setLegal((e as CustomEvent<string>).detail);
+    addEventListener('nsb-legal', go);
+    return () => removeEventListener('nsb-legal', go);
   }, []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [legal]);
+  if (legal) return <main className="gate" id="main"><LegalPage id={legal} back={() => setLegal('')} /></main>;
   return (
     <main className="gate" id="main">
       <Logo height={72} />
       <h1 tabIndex={-1}>NSBudget Companion</h1>
-      <p>Use your phone's budget on this computer. The budget always stays on your phone. <strong>This is an early version, so use only made-up entries for now.</strong></p>
+      <p>Use your phone's budget on this computer. The budget always stays on your phone.</p>
       {offline.update ? <p className="notice news"><span>An update is ready.</span><button type="button" onClick={startUpdate}>Use the update</button></p> : null}
       {s.loading && s.link !== 'off' ? <section aria-label="Loading"><h2>Opening {s.budget?.name}</h2><Progress s={s} /></section> : null}
       <Connection view={null} />
       <Install />
-      <About />
+      <About show={setLegal} />
     </main>
   );
 }

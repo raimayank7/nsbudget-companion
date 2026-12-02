@@ -7,7 +7,7 @@ import { startTheme } from '../budget/theme';
 import { Loading } from '../budget/ui/kit';
 import { startOffline } from '../shared/offline';
 import App from './App';
-import { watchInstall } from './install';
+import { framed, watchInstall } from './install';
 
 /* Two Companion windows could replace each other's waiting changes, so only one can be used at a time. */
 function OneWindow({ children }: { children: ReactNode }) {
@@ -39,6 +39,8 @@ class Catch extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
+/* Inside NSBudget on a computer, NSBudget draws the window's title bar. */
+if (framed()) document.documentElement.dataset.framed = '';
 watchInstall();
 startTheme();
 void startOffline();

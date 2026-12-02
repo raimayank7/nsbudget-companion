@@ -1,0 +1,47 @@
+/* One app for both (owner, 2 Dec 2026): on a computer, NSBudget can show the Companion instead of a budget of its own.
+   The Companion still runs from its own address in a frame, so its saved copy and waiting changes stay apart from any budget
+   on this computer, exactly as when it is opened by itself. The budget on this computer, if there is one, is only hidden. */
+import { useEffect } from 'react';
+
+const KEY = 'nsbudget-mode';
+const LIVE = 'https://pc.niveshsahayak.in/';
+
+/* Tests can point NSBudget at a local Companion. The live site always uses the real one. */
+export const pcUrl = (): string => (location.hostname === 'budget.niveshsahayak.in' ? LIVE : localStorage.getItem('nsbudget-pc-url') || LIVE);
+
+export function isPcMode(): boolean {
+  try {
+    return localStorage.getItem(KEY) === 'pc';
+  } catch {
+    return false;
+  }
+}
+
+export function setPcMode(on: boolean): void {
+  if (on) localStorage.setItem(KEY, 'pc');
+  else localStorage.removeItem(KEY);
+  location.replace(location.pathname + '#/');
+  location.reload();
+}
+
+export const onComputer = (): boolean => matchMedia('(pointer: fine)').matches;
+
+export function CompanionFrame() {
+  const url = pcUrl();
+  useEffect(() => {
+    document.title = 'NSBudget Companion';
+    const leave = (e: MessageEvent): void => {
+      const frame = document.querySelector<HTMLIFrameElement>('iframe.pc-frame');
+      if (e.origin !== new URL(url).origin || e.source !== frame?.contentWindow) return;
+      if ((e.data as { nsb?: string })?.nsb === 'leave') setPcMode(false);
+    };
+    addEventListener('message', leave);
+    return () => removeEventListener('message', leave);
+  }, [url]);
+  return (
+    <div className="pc-mode">
+      <div className="titlebar" aria-hidden="true"><img src="./brand/mark-dark.webp" alt="" width="28" height="20" /><span>NSBudget</span><span className="tb-page">Companion</span></div>
+      <iframe className="pc-frame" src={url} title="NSBudget Companion" allow="camera; clipboard-write" />
+    </div>
+  );
+}

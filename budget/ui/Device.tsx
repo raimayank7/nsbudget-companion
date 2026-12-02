@@ -1,8 +1,9 @@
 /* Choices kept only on this device. */
+import { MENU_KEYS } from './keytips';
 import { ChevronDown, ChevronUp, LayoutList } from 'lucide-react';
 import { useState } from 'react';
 import type { Overview } from '../core/read';
-import { getTheme, setTheme, type Theme } from '../theme';
+import { FONTS, getLook, getTheme, PALETTES, setLook, setTheme, SIZES, type Look, type Theme } from '../theme';
 import { choices, isMoney } from './entry';
 import { Field, Tick } from './kit';
 import { buzz, type Feel, feel, getPref, HOME_PARTS, homeOrder, saveHome, setFeel, setPref, START_PAGES } from './motion';
@@ -56,6 +57,11 @@ export function HomeParts() {
 
 export function DeviceChoices({ view }: { view: Overview }) {
   const [theme, pickTheme] = useState<Theme>(getTheme);
+  const [look, setLookState] = useState(() => ({ palette: getLook('palette'), font: getLook('font'), size: getLook('size') }));
+  const pickLook = (what: Look, value: string): void => {
+    setLook(what, value);
+    setLookState((x) => ({ ...x, [what]: value }));
+  };
   const [feels, setFeels] = useState(() => ({ motion: feel('motion'), vibration: feel('vibration'), keypad: feel('keypad'), swipe: feel('swipe'), zeros: feel('zeros') }));
   const [page, setPage] = useState(() => getPref('start'));
   const [account, setAccount] = useState(() => getPref('account'));
@@ -74,11 +80,16 @@ export function DeviceChoices({ view }: { view: Overview }) {
           }}><option value="">The last one I used</option><option value="none">None, so I choose each time</option>{money.map((a) => <option key={a.id} value={a.id}>Always {a.name}</option>)}</select>}</Field>
         </div>
         <p><a className="button" href="#/home"><LayoutList size={18} aria-hidden="true" /> Change what Home shows</a></p>
-        <p className="help">These choices, and the ones under Colours and Movement and touch, are kept only on this device.</p>
+        <p className="help">These choices, and the ones under Look and Movement and touch, are kept only on this device.</p>
       </section>
 
-      <section aria-labelledby="s6"><h2 id="s6">Colours</h2>
-        <fieldset className="tabs three-tabs"><legend className="sr">Colours</legend>{([['device', 'Same as device'], ['light', 'Light'], ['dark', 'Dark']] as [Theme, string][]).map(([id, text]) => <label key={id}><input type="radio" name="theme" value={id} checked={theme === id} onChange={() => {
+      <section aria-labelledby="s6"><h2 id="s6">Look</h2>
+        <fieldset><legend>Colour theme</legend><div className="look-pick">{PALETTES.map(([id, name, c]) => <label key={id}><input type="radio" name="palette" value={id} checked={look.palette === id} onChange={() => pickLook('palette', id)} />
+          <span><span className="swatch" aria-hidden="true">{c.map((x) => <i key={x} style={{ background: x }} />)}</span>{name}</span></label>)}</div></fieldset>
+        <fieldset><legend>Font style</legend><div className="look-pick">{FONTS.map(([id, name, family]) => <label key={id}><input type="radio" name="font" value={id} checked={look.font === id} onChange={() => pickLook('font', id)} />
+          <span><span className="font-sample" style={{ fontFamily: family }} aria-hidden="true">Aa ₹1,250</span>{name}</span></label>)}</div></fieldset>
+        <fieldset className="tabs three-tabs"><legend>Text size</legend>{SIZES.map(([id, text]) => <label key={id}><input type="radio" name="size" value={id} checked={look.size === id} onChange={() => pickLook('size', id)} /><span>{text}</span></label>)}</fieldset>
+        <fieldset className="tabs three-tabs"><legend>Light or dark</legend>{([['device', 'Same as device'], ['light', 'Light'], ['dark', 'Dark']] as [Theme, string][]).map(([id, text]) => <label key={id}><input type="radio" name="theme" value={id} checked={theme === id} onChange={() => {
           setTheme(id);
           pickTheme(id);
         }} /><span>{text}</span></label>)}</fieldset>
@@ -95,6 +106,28 @@ export function DeviceChoices({ view }: { view: Overview }) {
           if (id === 'vibration') buzz(12);
         }} />)}
       </section>
+      {matchMedia('(pointer: fine)').matches ? <Shortcuts /> : null}
     </>
+  );
+}
+
+const NAMES: Record<string, string> = { '#/': 'Home', '#/entries': 'Entries', '#/accounts': 'Accounts', '#/reports': 'Reports', '#/calendar': 'Calendar', '#/budgets': 'Budgets', '#/bills': 'Bills',
+  '#/goals': 'Goals', '#/debts': 'Loans and lending', '#/categories': 'Categories', '#/names': 'Shops and people', '#/backup': 'Backup', '#/companion': 'Companion', '#/connection': 'Connection',
+  '#/history': 'History', '#/import': 'Import a statement', '#/trash': 'Trash', '#/settings': 'Settings', '#/more': 'More', '#/new': 'New entry' };
+
+/* The keys, like the list in a desktop program's Help menu. Menu items that this app does not have are left out. */
+function Shortcuts() {
+  const here = (h: string): boolean => h === '#/new' || h === '#/' || !!document.querySelector(`a[href="${h}"]`);
+  return (
+    <section aria-labelledby="keys"><h2 id="keys">Keyboard shortcuts</h2>
+      <p>Press and let go of <kbd>Alt</kbd> to show a letter on every button and menu item. Type the letter to use it, or press <kbd>Esc</kbd> to hide them.</p>
+      <table className="keys-table"><tbody>
+        <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>S</kbd></th><td>Save the open form</td></tr>
+        <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>K</kbd></th><td>Search entries</td></tr>
+        <tr><th scope="row"><kbd>F1</kbd></th><td>All keyboard shortcuts</td></tr>
+        {Object.entries(MENU_KEYS).filter(([h]) => here(h)).map(([h, k]) => <tr key={h}><th scope="row"><kbd>Alt</kbd> + <kbd>{k}</kbd></th><td>{NAMES[h]}</td></tr>)}
+      </tbody></table>
+      <p><a href="#/legal/keyboard-shortcuts">See every keyboard shortcut</a></p>
+    </section>
   );
 }

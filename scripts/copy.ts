@@ -7,8 +7,8 @@ import { join, relative } from 'node:path';
 const HERE = join(import.meta.dirname, '..');
 const FROM = join(HERE, '..', 'nsbudget-work');
 
-/* NSBudget's own parts. The Companion has no backups, PIN, setup, history or settings. */
-const LEFT_OUT = /^(main\.tsx|lock\.ts|backup|companion|core[\\/](pin|starter)\.ts|ui[\\/](App|Backup|Pin|Settings|Setup)\.tsx)/;
+/* NSBudget's own parts. The Companion has no backups, PIN, setup, history, settings or statement import. */
+const LEFT_OUT = /^(main\.tsx|lock\.ts|backup|companion|import|core[\\/](pin|starter)\.ts|ui[\\/](App|Backup|Import|Pin|Settings|Setup)\.tsx)/;
 
 function files(dir: string, skip?: RegExp): Map<string, string> {
   const out = new Map<string, string>();

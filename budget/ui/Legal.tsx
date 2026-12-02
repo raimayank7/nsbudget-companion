@@ -1,0 +1,71 @@
+/* The privacy policy, terms of use, disclaimer and open-source licences, shown inside the app instead of a browser tab.
+   They are the same files as the website pages (scripts/make_legal.py), so there is only one text to keep true.
+   NSBudget lives in /app/, so its pages are one folder up. The Companion keeps its own copies next to it. */
+import { ArrowLeft } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+export const LEGAL: Record<string, string> = { help: 'Help', 'whats-new': "What's new", 'keyboard-shortcuts': 'Keyboard shortcuts', 'privacy-policy': 'Privacy policy', 'terms-of-use': 'Terms of use', disclaimer: 'Disclaimer', licences: 'Open-source licences' };
+const base = (): string => (location.pathname.includes('/app/') ? '../' : './');
+
+/* Links that open the pages inside the app. Inside the app's own screens they change the address. Elsewhere, pass show. */
+export function LegalLinks({ show }: { show?: (id: string) => void }) {
+  return (
+    <p className="legal">{Object.entries(LEGAL).map(([id, name], i) => <span key={id}>{i ? ' · ' : ''}<a href={'#/legal/' + id} onClick={show ? (e) => {
+      e.preventDefault();
+      show(id);
+    } : undefined}>{name}</a></span>)}</p>
+  );
+}
+
+type Got = { html: string } | { text: string } | { failed: true };
+
+export function LegalPage({ id, back }: { id: string; back?: () => void }) {
+  const [got, setGot] = useState<Got | null>(null);
+  useEffect(() => {
+    let on = true;
+    setGot(null);
+    const url = id === 'licences' ? './licences.txt' : `${base()}${id}/`;
+    fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then((t) => {
+      if (!on) return;
+      if (id === 'licences') return setGot({ text: t });
+      const main = new DOMParser().parseFromString(t, 'text/html').querySelector('main');
+      if (!main) throw new Error('No page');
+      main.querySelector('nav.legal')?.remove();
+      main.querySelector('h1')?.remove();
+      for (const a of main.querySelectorAll('a[href]')) {
+        const href = a.getAttribute('href')!;
+        const slug = /^\.\.\/([a-z-]+)\/$/.exec(href)?.[1];
+        if (slug && LEGAL[slug]) a.setAttribute('href', '#/legal/' + slug);
+        else if (href.endsWith('licences.txt')) a.setAttribute('href', '#/legal/licences');
+        else {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noreferrer');
+        }
+      }
+      for (const s of main.querySelectorAll('script, style, img')) s.remove();
+      setGot({ html: main.innerHTML });
+    }).catch(() => on && setGot({ failed: true }));
+    return () => {
+      on = false;
+    };
+  }, [id]);
+  const name = LEGAL[id] ?? 'Page not found';
+  return (
+    <div className="legal-page">
+      {back ? <button type="button" className="plain back" onClick={back}><ArrowLeft size={18} aria-hidden="true" /> Back</button> : null}
+      <h1 tabIndex={-1}>{name}</h1>
+      {!LEGAL[id] ? <p>This page does not exist.</p>
+        : !got ? <p className="soft">Opening…</p>
+        : 'failed' in got ? <p>This page could not be opened. It needs the internet the first time. Check your connection and try again.</p>
+        : 'text' in got ? <pre className="licences">{got.text}</pre>
+        : <div className="legal-text" onClick={back ? (e) => {
+          const a = (e.target as HTMLElement).closest('a');
+          const slug = a?.getAttribute('href')?.match(/^#\/legal\/([a-z-]+)$/)?.[1];
+          if (!slug) return;
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent('nsb-legal', { detail: slug }));
+        } : undefined} dangerouslySetInnerHTML={{ __html: got.html }} />}
+      <LegalLinks show={back ? (x) => window.dispatchEvent(new CustomEvent('nsb-legal', { detail: x })) : undefined} />
+    </div>
+  );
+}

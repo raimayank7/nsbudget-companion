@@ -41,9 +41,18 @@ const SPENDING: Record<string, number> = { H1: 8, H2: 5, H3: 7, H4: 4, H5: 2, H6
 const OF: Partial<Record<AccountType, number>> = { cash: 5, bank: 1, wallet: 2, savings: 6, investment: 4, thing: 7, lent: 8, waiting: 2, card: 2, loan: 3, borrowed: 3, advance: 7, income: 5, expense: 8, benefit: 1 };
 export const colourFor = (from: string, type?: AccountType): string => `c${type === 'income' ? 5 : SPENDING[from] ?? (type && type !== 'expense' ? OF[type] : undefined) ?? COLOURS[from[0] ?? ''] ?? 8}`;
 
-export function Mark({ name = '', from, type, tone = 'plain' }: { name?: string; from: string; type?: AccountType; tone?: string }) {
-  const brand = type && BRANDED.includes(type) ? brandOf(name) : undefined;
-  if (brand) return <span className="badge logo" title={brand.name}><img src={brand.file} alt="" width="26" height="26" loading="lazy" decoding="async" /></span>;
+/* The logo of a company named in a shop's or account's name, or nothing. */
+export function BrandLogo({ name }: { name: string }) {
+  const brand = brandOf(name);
+  return brand ? <span className="badge logo" title={brand.name}><img src={brand.file} alt="" width="26" height="26" loading="lazy" decoding="async" /></span> : null;
+}
+
+/* payee: a shop, company or person you pay, so a company's logo can show. */
+export function Mark({ name = '', from, type, tone = 'plain', payee = false }: { name?: string; from: string; type?: AccountType; tone?: string; payee?: boolean }) {
+  if (payee || (type && BRANDED.includes(type))) {
+    const logo = BrandLogo({ name });
+    if (logo) return logo;
+  }
   const Icon = iconFor(from, type);
   return <span className={'badge ' + (tone === 'plain' ? colourFor(from, type) : tone)}><Icon size={20} aria-hidden="true" /></span>;
 }

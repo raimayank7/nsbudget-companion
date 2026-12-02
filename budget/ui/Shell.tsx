@@ -1,4 +1,7 @@
 /* The menu and all the screens used by NSBudget and the Companion. */
+import { VERSION } from '../version';
+import { LegalPage } from './Legal';
+import { MENU_KEYS, startKeyTips } from './keytips';
 import { CalendarDays, ChartNoAxesColumn, ChartPie, ChevronRight, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { offlineState, onOffline, useUpdate } from '../../shared/offline';
@@ -75,7 +78,7 @@ function section(r: Route): string {
 const TITLES: Record<string, string> = {
   '': 'Home', entries: 'Entries', new: 'New entry', entry: 'Entry', accounts: 'Accounts', categories: 'Categories', account: 'Account', 'add-account': 'Add account or category',
   lists: 'Add from the lists', budgets: 'Budgets', budget: 'Budget', reports: 'Reports', bills: 'Bills', bill: 'Bill', calendar: 'Calendar', goals: 'Goals', goal: 'Goal', debts: 'Loans and lending', debt: 'Debt thread', names: 'Shops and people',
-  more: 'More', trash: 'Trash', settings: 'Settings', home: 'What Home shows',
+  more: 'More', legal: 'Privacy and terms', trash: 'Trash', settings: 'Settings', home: 'What Home shows',
 };
 
 type PageProps = { route: Route; view: Overview; hide: (on: boolean) => void; site: Site };
@@ -117,6 +120,7 @@ function Content({ route: r, view, hide, site }: PageProps) {
     case 'trash': return <TrashPage view={view} canDelete={!!site.canDelete} />;
     case 'settings': return site.settings(view);
     case 'home': return <HomeParts />;
+    case 'legal': return <LegalPage id={r.id} />;
     case 'more': return <MorePage items={[...MANAGE, ...site.manage]} />;
     default: return <><h1 tabIndex={-1}>Page not found</h1><a className="button" href="#/">Open Home</a></>;
   }
@@ -166,7 +170,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   const first = useRef(true);
   const lastKind = useRef<string>('');
   const here = section(route);
-  /* Ctrl+K opens the search, and Alt+N adds an entry. Neither key types a letter by itself. */
+  /* Ctrl+K opens the search, Alt+N adds an entry, Ctrl+S saves the open form and F1 shows the keys. None of them types a letter. */
   useEffect(() => {
     const press = (e: KeyboardEvent): void => {
       if (!main.current?.offsetParent || document.querySelector('dialog[open]')) return;
@@ -176,6 +180,16 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
         if (box) return box.select();
         go('/entries');
         setTimeout(() => document.querySelector<HTMLInputElement>('[name=search]')?.focus(), 150);
+      } else if (e.key === 'F1' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        go('/legal/keyboard-shortcuts');
+      } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
+        /* Saves the form that is open, like desktop programs. The browser's own "save page" is never wanted here. */
+        e.preventDefault();
+        /* The form being typed in comes first, then the first form on the page. */
+        const where = (document.activeElement as HTMLElement | null)?.closest('form') ?? main.current;
+        const save = [...where.querySelectorAll<HTMLButtonElement>('button[type=submit], form button:not([type]), .save-bar button.main')].find((b) => b.offsetParent && !b.disabled);
+        save?.click();
       } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyN' && !site.viewOnly) {
         e.preventDefault();
         if (location.hash !== '#/new') go('/new');
@@ -233,6 +247,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
       document.removeEventListener('visibilitychange', look);
     };
   }, []);
+  useEffect(() => startKeyTips(), []);
   useEffect(() => {
     document.title = `${site.pages[route.page]?.title ?? TITLES[route.page] ?? 'Page not found'} - ${site.name}`;
     if (first.current) {
@@ -252,8 +267,9 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
 
   if (view === undefined) return <Loading text="Opening your budget…" />;
   if (!view) return null;
+  const key = (to: string): string | undefined => MENU_KEYS['#' + to];
   const link = (phone: boolean) => ([to, name, Icon]: [string, string, LucideIcon]) => (
-    <a key={to} href={'#' + to} aria-current={(phone ? onPhone : here) === to ? 'page' : undefined} onClick={() => {
+    <a key={to} href={'#' + to} title={key(to) ? `${name} (Alt+${key(to)})` : undefined} aria-keyshortcuts={key(to) ? 'Alt+' + key(to) : undefined} aria-current={(phone ? onPhone : here) === to ? 'page' : undefined} onClick={() => {
       /* Tapping the open tab again goes to the top of the page. */
       if (route.key === to) scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
     }}><Icon size={22} aria-hidden="true" /><span>{name}</span></a>
@@ -261,6 +277,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   const sides = [...SIDE, ['Manage', [...MANAGE, ...site.manage]] as (typeof SIDE)[number]];
   return (
     <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '')}>
+      <div className="titlebar" aria-hidden="true"><img src="./brand/mark-dark.webp" alt="" width="28" height="20" /><span>{site.name}</span><span className="tb-page">{site.pages[route.page]?.title ?? TITLES[route.page] ?? ''}</span></div>
       <a className="skip" href="#main" onClick={(e) => {
         e.preventDefault();
         main.current?.focus();
@@ -280,10 +297,35 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
         {site.bar}
         <div key={kind || pageKey} data-route={route.key} className={'page on-' + (route.page || 'home')}>{kind ? <Workspace route={route} view={view} kind={kind} hide={hide} site={site} /> : <Page route={route} view={view} hide={hide} site={site} />}</div>
       </main>
+      <StatusBar />
       <nav aria-label="Main menu" className="bottom">
         {NAV.map(link(true))}
         <a className="plus" href="#/new"><Plus size={28} aria-hidden="true" /><span className="sr">New entry</span></a>
       </nav>
     </div>
+  );
+}
+
+/* A status bar along the bottom on a computer, like desktop programs have. */
+function StatusBar() {
+  const offline = useSyncExternalStore(onOffline, offlineState);
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const on = (): void => setOnline(navigator.onLine);
+    addEventListener('online', on);
+    addEventListener('offline', on);
+    return () => {
+      removeEventListener('online', on);
+      removeEventListener('offline', on);
+    };
+  }, []);
+  return (
+    <footer className="statusbar" aria-label="Status">
+      <span><i className={online ? 'dot on' : 'dot'} aria-hidden="true" />{online ? 'Online' : 'Offline'}</span>
+      <span>{offline.ready ? 'Works offline' : 'Saving files for offline use…'}</span>
+      <span className="grow" />
+      <span><kbd>Alt</kbd> shortcuts</span><span><kbd>Ctrl</kbd>+<kbd>K</kbd> search</span><span><kbd>Alt</kbd>+<kbd>N</kbd> new entry</span>
+      <span title={offline.version ? 'Build ' + offline.version : undefined}>Version {VERSION}</span>
+    </footer>
   );
 }

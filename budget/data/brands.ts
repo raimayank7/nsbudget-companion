@@ -1,5 +1,6 @@
-/* Banks and payment apps whose logos are in the app (public/app/logos). The files come from jothachil/FinAssets (MIT, commit 5aced4fb27)
-   and were checked for hidden pictures and code. Owner's decision (30 Nov 2026): logos are shown only beside the right name, to help people
+/* Banks, payment apps, card networks and everyday companies whose logos are in the app (public/app/logos). Bank, app and card files come
+   from jothachil/FinAssets (MIT, commit 5aced4fb27); everyday companies (si-*) from Simple Icons 16.39.0 (CC0). All were checked for hidden
+   pictures and code. Owner's decision (30 Nov 2026): logos are shown only beside the right name, to help people
    recognise their own accounts. A logo is never changed or used for another company. The names belong to their owners. */
 export type Brand = { name: string; file: string; also: string[] };
 
@@ -49,9 +50,47 @@ export const BRANDS: Brand[] = [
   b('Groww', 'app-groww'),
   b('Bajaj Finserv', 'app-bajaj-finserv', 'Bajaj Finance'),
   b('WhatsApp Pay', 'app-whatsapp'),
+  b('Visa', 'card-visa'),
+  b('Mastercard', 'card-mastercard'),
+  b('RuPay', 'card-rupay'),
+  b('American Express', 'card-american-express', 'Amex'),
+  b('Diners Club', 'card-diners'),
+  b('Swiggy', 'si-swiggy', 'Instamart'),
+  b('Zomato', 'si-zomato'),
+  b('BigBasket', 'si-bigbasket', 'bb now'),
+  b('Netflix', 'si-netflix'),
+  b('Spotify', 'si-spotify'),
+  b('YouTube', 'si-youtube', 'YouTube Premium'),
+  b('Audible', 'si-audible'),
+  b('Airtel', 'si-airtel', 'Airtel Xstream', 'Airtel broadband'),
+  b('Jio', 'si-jio', 'JioFiber', 'Jio Fiber'),
+  b('Vodafone', 'si-vodafone'),
+  b('Uber', 'si-uber'),
+  b('OYO', 'si-oyo'),
+  b('Airbnb', 'si-airbnb'),
+  b('Booking.com', 'si-bookingdotcom'),
+  b('BookMyShow', 'si-bookmyshow'),
+  b('Air India', 'si-airindia'),
+  b('IndiGo', 'si-indigo'),
+  b('KFC', 'si-kfc'),
+  b("McDonald's", 'si-mcdonalds', 'McDonalds'),
+  b('Burger King', 'si-burgerking'),
+  b('Starbucks', 'si-starbucks'),
+  b('IKEA', 'si-ikea'),
+  b('Coursera', 'si-coursera'),
+  b('Udemy', 'si-udemy'),
+  b('Unacademy', 'si-unacademy'),
+  b('Zerodha', 'si-zerodha'),
+  b('Zoom', 'si-zoom'),
+  b('Shell', 'si-shell', 'Shell petrol pump'),
+  b('Tata', 'si-tata'),
+  b('Google', 'si-google', 'Google One', 'Google Play'),
 ];
 
-const plain = (s: string): string => ` ${s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9.]+/g, ' ').trim()} `;
+/* Only these show in the "tap your bank" row of the account form. */
+export const ACCOUNT_BRANDS = BRANDS.filter((x) => /^(bank|app|card)-/.test(x.file.slice(8)));
+
+const plain = (s: string): string => ` ${s.toLowerCase().replace(/&/g, ' and ').replace(/'/g, '').replace(/[^a-z0-9.]+/g, ' ').trim()} `;
 const KEYS = BRANDS.flatMap((x) => [x.name, ...x.also].map((k) => ({ k: plain(k), x }))).sort((p, q) => q.k.length - p.k.length);
 
 /* The brand named in an account's name, such as "SBI savings" or "My HDFC Bank card". Whole words only. When two names fit,
@@ -71,5 +110,5 @@ export function findBrands(text: string): Brand[] {
   const t = plain(text).trim();
   if (t.length < 2) return [];
   const score = (x: Brand): number => Math.min(...[x.name, ...x.also].map((k) => { const p = plain(k).trim(); return p.startsWith(t) ? 0 : p.includes(t) ? 1 : 9; }));
-  return BRANDS.map((x) => ({ x, s: score(x) })).filter((y) => y.s < 9).sort((p, q) => p.s - q.s).map((y) => y.x).slice(0, 6);
+  return ACCOUNT_BRANDS.map((x) => ({ x, s: score(x) })).filter((y) => y.s < 9).sort((p, q) => p.s - q.s).map((y) => y.x).slice(0, 6);
 }

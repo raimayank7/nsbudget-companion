@@ -14,6 +14,7 @@ export function getTheme(): Theme {
 export function startTheme(t = getTheme()): void {
   if (t === 'device') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
+  startLook();
 }
 
 export function setTheme(t: Theme): void {
@@ -24,4 +25,48 @@ export function setTheme(t: Theme): void {
     /* The choice still works until the app is closed. */
   }
   startTheme(t);
+}
+
+/* Colour theme, font style and text size. Kept only on this device, like light and dark. */
+export const PALETTES = [
+  ['teal', 'Teal and gold', ['#05302b', '#13877a', '#e7c56d', '#f7f4ec']],
+  ['royal', 'Royal blue', ['#0b1f4d', '#2b5fd0', '#e7c56d', '#f4f6fb']],
+  ['plum', 'Plum', ['#3a0d35', '#93347f', '#e7c56d', '#f8f3f6']],
+  ['graphite', 'Graphite', ['#1b1f24', '#3f4a57', '#e7c56d', '#f4f4f2']],
+] as const;
+export const FONTS = [
+  ['classic', 'Classic', '"Fraunces Variable", Georgia, serif'],
+  ['modern', 'Modern', '"Inter Variable", system-ui, sans-serif'],
+  ['friendly', 'Friendly', '"Figtree Variable", system-ui, sans-serif'],
+  ['clear', 'Clear', '"Manrope Variable", system-ui, sans-serif'],
+  ['device', "Device's own", 'system-ui, sans-serif'],
+] as const;
+export const SIZES = [['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']] as const;
+export type Look = 'palette' | 'font' | 'size';
+const FIRST: Record<Look, string> = { palette: 'teal', font: 'classic', size: 'normal' };
+
+export function getLook(what: Look): string {
+  try {
+    return localStorage.getItem('nsbudget-' + what) || FIRST[what];
+  } catch {
+    return FIRST[what];
+  }
+}
+
+export function setLook(what: Look, value: string): void {
+  try {
+    if (value === FIRST[what]) localStorage.removeItem('nsbudget-' + what);
+    else localStorage.setItem('nsbudget-' + what, value);
+  } catch {
+    /* The choice still works until the app is closed. */
+  }
+  startLook();
+}
+
+export function startLook(): void {
+  for (const what of ['palette', 'font', 'size'] as Look[]) {
+    const v = getLook(what);
+    if (v === FIRST[what]) delete document.documentElement.dataset[what];
+    else document.documentElement.dataset[what] = v;
+  }
 }

@@ -10,7 +10,7 @@ import { choices, isMoney, shown, TYPES, typeName, hasThread } from './entry';
 import { EntryList } from './Entries';
 import { Mark } from './icons';
 import { Holdings } from './Holdings';
-import { BRANDS, brandOf, findBrands, type Brand } from '../data/brands';
+import { ACCOUNT_BRANDS, brandOf, findBrands, type Brand } from '../data/brands';
 import { CategoryTrend } from './Reports';
 import { Amount, back, Busy, Field, Loading, Money, Problem, saved, say, Text, Tick, useData, useDraft, useJob, When } from './kit';
 
@@ -177,7 +177,7 @@ export function AccountForm({ view, id, type }: { view: Overview; id: string; ty
 
 /* Tap a bank or app to use its name, and its logo is shown. Typing a few letters shows the ones that fit. */
 function Brands({ text, pick }: { text: string; pick: (x: Brand) => void }) {
-  const found = text.trim() ? findBrands(text) : BRANDS.slice(0, 8);
+  const found = text.trim() ? findBrands(text) : ACCOUNT_BRANDS.slice(0, 8);
   if (!found.length) return null;
   return (
     <div className="brands" role="group" aria-label={text.trim() ? 'Banks and apps that fit' : 'Popular banks'}>

@@ -1,4 +1,5 @@
 /* Shops, companies, employers and people, with an icon and usual category. */
+import { brandOf } from '../data/brands';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { apply, newId } from '../core/db';
@@ -7,7 +8,7 @@ import { GROUP_LIST, groupName, SECTIONS } from '../core/lists';
 import { RuleError } from '../core/model';
 import { usedWords, type Overview } from '../core/read';
 import { choices } from './entry';
-import { Mark } from './icons';
+import { BrandLogo, Mark } from './icons';
 import { Busy, Choose, count, Field, Problem, saved, say, Text, useData, useJob } from './kit';
 
 const EMPTY: Payee = { name: '', from: '', account: '' };
@@ -52,11 +53,11 @@ export function NamesPage({ view }: { view: Overview }) {
           <Busy text={job.busy} /><Problem text={job.problem} />
           <div className="row"><button className="main" disabled={!!job.busy}>{edit ? 'Save change' : 'Add name'}</button>{edit ? <button type="button" onClick={stop}>Cancel</button> : null}</div>
         </form>
-        {others.length && !edit ? <><h3>Already used in your entries</h3><div className="row tight">{others.map((o) => <button key={o} type="button" onClick={() => set({ name: o })}>{o}</button>)}</div></> : null}
+        {others.length && !edit ? <><h3>Already used in your entries</h3><div className="row tight">{others.map((o) => <button key={o} type="button" className={brandOf(o) ? 'brand-pick' : undefined} onClick={() => set({ name: o })}><BrandLogo name={o} />{o}</button>)}</div></> : null}
       </section>
       <section className="list" aria-label="Saved names"><h2><span>{count(all.length, 'saved name')}</span></h2>
         {all.length ? <ul className="rows simple">{all.map((x) => (
-          <li key={x.id} data-person={x.data.name}><Mark name={x.data.name} from={x.data.from} type="expense" /><span className="text"><strong>{x.data.name}</strong><small>{[groupName(x.data.from), view.byId.get(x.data.account)?.name].filter(Boolean).join(' · ')}</small></span>
+          <li key={x.id} data-person={x.data.name}><Mark name={x.data.name} from={x.data.from} type="expense" payee /><span className="text"><strong>{x.data.name}</strong><small>{[groupName(x.data.from), view.byId.get(x.data.account)?.name].filter(Boolean).join(' · ')}</small></span>
             <span className="row tight">
               <button type="button" onClick={() => {
                 setEdit(x);

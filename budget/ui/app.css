@@ -1,9 +1,13 @@
 @import '@fontsource-variable/plus-jakarta-sans/wght.css';
 @import '@fontsource-variable/fraunces/wght.css';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/figtree/wght.css';
+@import '@fontsource-variable/manrope/wght.css';
 :root{
   --bg:#f7f4ec;--card:#fffdf8;--band:#f1ebdd;--ink:#1a1f1c;--soft:#545a51;--line:#857f70;--thin:#e8dfcc;--field:#fffdf8;--sat:52%;--tint:92%;--tone:29%;--amber:#b7791f;--c-in:#00897a;--c-out:#bd6418;
   --ac:#0b5f56;--ac-soft:#e3efe9;--on:#fff;--bad:#a3132a;--bad-soft:#fdecee;--warn:#7a4700;--warn-soft:#fff3dc;--in:#0b5f56;--shadow:0 2px 10px #3a2c0a12;
-  --gold:#c4952f;--gold-hi:#e7c56d;--gold-ink:#1f1605;--deep:#05302b;--deep2:#063a34;
+  --gold:#c4952f;--gold-hi:#e7c56d;--gold-ink:#1f1605;--deep:#05302b;--deep2:#063a34;--deep3:#04241f;--hero-hi:#13877a;--on-deep:#cfe8e2;--side-ink:#b9d6d0;--side-dim:#7fa79f;--bar-ink:#9fc7bf;--gold-text:#f3d58a;
+  --font:"Plus Jakarta Sans Variable";--font-head:"Fraunces Variable";
   --r:12px;--bar:68px;--ease:cubic-bezier(.2,.7,.2,1);interpolate-size:allow-keywords;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){
   --c-in:#11a08a;--c-out:#d27c2b;color-scheme:dark;--bg:#0a1513;--card:#10201d;--band:#152a26;--ink:#e9f1ee;--soft:#a8beb8;--line:#6f8c86;--thin:#22403a;--field:#0c1a17;--sat:36%;--tint:20%;--tone:80%;--amber:#f0b24c;
@@ -270,7 +274,7 @@ table{width:100%;border-collapse:collapse}
 @media(min-width:960px){
   .shell{grid-template-columns:248px minmax(0,1fr)}.side{gap:12px;padding:18px 12px}.toast{left:248px}
   .side-nav{gap:10px}.side-nav p{margin:4px 14px 2px;font-size:.78rem;font-weight:650;color:var(--soft)}.side-nav a{min-height:44px;padding:6px 14px}
-  .add kbd{margin-left:auto;font:600 .75rem system-ui,sans-serif}.add{justify-content:flex-start}
+  .add kbd{margin-left:auto;font:600 .75rem var(--font),system-ui,sans-serif}.add{justify-content:flex-start}
 }
 /* The computer layout */
 @media(min-width:1200px){
@@ -366,22 +370,23 @@ button.wide{width:100%;max-width:420px}.or{max-width:420px;margin:12px 0;text-al
 @media print{.linked-bar{display:none}}
 
 /* Rich teal and gold (owner's choice, 2 Dec 2026): the colours of the NS logo. Dark teal menus, gold for the main action. */
-body{font-family:"Plus Jakarta Sans Variable",system-ui,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 0}
-h1,section>h2,.head h2,.page>h2,.hero h2{font-family:"Fraunces Variable",Georgia,serif;font-weight:620;letter-spacing:-.015em}
+body{font-family:var(--font),system-ui,"Segoe UI",Roboto,sans-serif;font-size:1rem;font-feature-settings:"tnum" 0}
+h1,h2,h3{font-family:var(--font-head),Georgia,serif;font-weight:620;letter-spacing:-.01em}h1{letter-spacing:-.015em}
+kbd,.keep,code,pre,textarea{font-family:var(--font),system-ui,sans-serif}.keep{font-variant-numeric:tabular-nums slashed-zero;letter-spacing:.04em}
 h1{font-size:1.6rem}.amount,.huge,.money input,td.n{font-variant-numeric:tabular-nums lining-nums}
 .home .huge .amount{font-weight:750;letter-spacing:-.02em}
 section,.rows,.bill,.period,.tools a,.table-box,.side-panel{border-color:var(--thin)}
-.hero{background:radial-gradient(120% 140% at 0 0,#13877a,var(--deep) 70%);color:#fff;border:0;border-radius:18px;box-shadow:0 8px 24px #05302b33}
-.hero *{color:#fff}.hero h2,.hero dt,.hero>p:first-child{color:#cfe8e2}.hero dl{border-color:#f3d58a44}.hero a{color:#f3d58a}
-.hero .huge .amount,.hero .huge .paise{color:#f3d58a}.hero progress::-webkit-progress-value{background:var(--gold-hi)}.hero progress::-moz-progress-bar{background:var(--gold-hi)}.hero progress::-webkit-progress-bar{background:#ffffff26}
+.hero{background:radial-gradient(120% 140% at 0 0,var(--hero-hi),var(--deep) 70%);color:#fff;border:0;border-radius:18px;box-shadow:0 8px 24px #05302b33}
+.hero *{color:#fff}.hero h2,.hero dt,.hero>p:first-child{color:var(--on-deep)}.hero dl{border-color:#f3d58a44}.hero a{color:#f3d58a}
+.hero .huge .amount,.hero .huge .paise{color:var(--gold-text)}.hero progress::-webkit-progress-value{background:var(--gold-hi)}.hero progress::-moz-progress-bar{background:var(--gold-hi)}.hero progress::-webkit-progress-bar{background:#ffffff26}
 .actions a{background:var(--card)}.actions .badge,.actions svg{color:var(--ac)}
 :is(.button,button).main,button[type=submit]:not(.plain):not(.link){background:linear-gradient(var(--gold-hi),var(--gold));color:var(--gold-ink);border-color:#b5862a}
 :is(.button,button).main:hover:not(:disabled){filter:brightness(1.05)}
-.bottom{background:var(--deep);border:0}.bottom a{color:#9fc7bf}.bottom a[aria-current]{color:#f3d58a}.bottom a:not(.plus)::before{background:#ffffff1a}
+.bottom{background:var(--deep);border:0}.bottom a{color:var(--bar-ink)}.bottom a[aria-current]{color:var(--gold-text)}.bottom a:not(.plus)::before{background:#ffffff1a}
 .bottom .plus{background:linear-gradient(var(--gold-hi),var(--gold));color:var(--deep)}
-.side{background:linear-gradient(var(--deep2),#04241f);border:0}.side .nslogo .on-light{display:none}.side .nslogo .on-dark{display:flex}.side,.side small{color:#b9d6d0}
-.side-nav a{color:#b9d6d0}.side-nav p{color:#7fa79f}.side-nav a:hover{background:#ffffff12}.side-nav a[aria-current]{background:#ffffff1c;color:#f3d58a;box-shadow:inset 3px 0 0 var(--gold-hi)}
-.side .add{background:linear-gradient(var(--gold-hi),var(--gold));border:0;color:var(--gold-ink)}.side .add kbd{color:var(--gold-ink);border-color:#1f160533}
+.side{background:linear-gradient(var(--deep2),var(--deep3));border:0}.side .nslogo .on-light{display:none}.side .nslogo .on-dark{display:flex}.side,.side small{color:var(--side-ink)}
+.side-nav a{color:var(--side-ink)}.side-nav p{color:var(--side-dim)}.side-nav a:hover{background:#ffffff12}.side-nav a[aria-current]{background:#ffffff1c;color:var(--gold-text);box-shadow:inset 3px 0 0 var(--gold-hi)}
+.side .add{background:linear-gradient(var(--gold-hi),var(--gold));border:0;color:var(--gold-ink)}.side .add kbd{color:var(--gold-ink);border-color:#1f160533;background:#ffffff40}
 .gate .notice{border-left:4px solid var(--gold)}
 @media(max-width:639px){.home-logo .nslogo img{height:30px;width:auto}.home-logo{margin-bottom:2px}}
 main.gate{max-width:860px}.gate>h1{font-size:clamp(1.8rem,5vw,2.4rem)}
@@ -405,3 +410,84 @@ button.link,button.icon.plain,.plot button,.bottom a,.side-nav a{box-shadow:none
 .brands{margin:-4px 0 14px}.brands p{margin:0 0 6px;font-size:.9rem}.brands>div{display:flex;flex-wrap:wrap;gap:8px}
 .brand-pick{min-height:44px;padding:6px 12px 6px 6px;gap:8px;font-size:.9rem}.brand-pick .badge{width:32px;height:32px;border-radius:9px}
 .badge.logo{background:#fff!important;border:1px solid #e3ddd0}.badge.logo img{width:72%;height:72%;object-fit:contain}
+.legal-page{max-width:760px}.legal-page .back{margin:0 0 8px;padding-left:4px}.legal-text h2{font-size:1.25rem;margin:26px 0 6px}.legal-text .date{color:var(--soft)}.legal-text .lead{font-size:1.05rem}
+.legal-text .key{background:var(--card);border:1px solid var(--thin);border-left:4px solid var(--gold);border-radius:12px;padding:2px 16px;margin:14px 0}.legal-text li{margin:5px 0}
+.legal-page>.legal{margin-top:26px;padding-top:12px;border-top:1px solid var(--thin)}pre.licences{white-space:pre-wrap;font-size:.8rem;line-height:1.5;background:var(--card);border:1px solid var(--thin);border-radius:12px;padding:14px;overflow-wrap:anywhere}
+
+/* Desktop software feel (owner, 2 Dec 2026). */
+/* Office-style key letters, shown after pressing and releasing Alt. */
+.keytips{position:fixed;inset:0;z-index:100;pointer-events:none}
+.keytip{position:fixed;min-width:20px;padding:1px 5px;border-radius:5px;background:#1f1605;color:#f3d58a;border:1px solid #e7c56d;font:700 .78rem/1.35 var(--font),system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px #0006;letter-spacing:.04em}
+.keytip.dim{opacity:.2}
+/* Title bar, drawn by the app when the installed window lets it (window controls overlay). */
+.titlebar{display:none}
+@media(display-mode:window-controls-overlay){
+  .titlebar{display:flex;align-items:center;gap:10px;position:fixed;z-index:20;top:env(titlebar-area-y,0);left:env(titlebar-area-x,0);width:env(titlebar-area-width,100%);height:env(titlebar-area-height,33px);padding:0 12px;background:#04241f;color:#cfe8e2;font-size:.85rem;font-weight:600;app-region:drag;-webkit-app-region:drag;user-select:none}
+  .titlebar img{height:18px;width:auto}.titlebar .tb-page{color:#8fb8af;font-weight:500}.titlebar .tb-page::before{content:"·";margin-right:10px}
+  .shell{padding-top:env(titlebar-area-height,33px)}.side{top:env(titlebar-area-height,33px);height:calc(100vh - env(titlebar-area-height,33px))}
+}
+/* Status bar along the bottom on a computer. */
+.statusbar{display:none}
+@media(min-width:960px) and (pointer:fine){
+  .statusbar{display:flex;align-items:center;gap:18px;position:fixed;z-index:6;left:248px;right:0;bottom:0;height:28px;padding:0 16px;background:var(--band);border-top:1px solid var(--thin);color:var(--soft);font-size:.78rem;user-select:none;cursor:default}
+  .statusbar .grow{flex:1}.statusbar kbd{font:600 .72rem "Plus Jakarta Sans Variable",sans-serif;padding:0 5px;border:1px solid var(--thin);border-bottom-width:2px;border-radius:4px;background:var(--card);color:var(--ink)}
+  .statusbar .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b5651d;margin-right:6px;vertical-align:1px}.statusbar .dot.on{background:#11a08a}
+  main{padding-bottom:52px}.toast{bottom:40px}
+}
+/* Feels like a program: no page text selection on menus and buttons, an arrow pointer on controls, quiet scroll bars. */
+.side,.bottom,.tabs,.chips,button,.button,.titlebar,.statusbar,.option,.tile{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+@media(pointer:fine){button,.button,.side-nav a,.tabs a,.tabs label,.chips label,.option,.tile,summary{cursor:default}}
+::selection{background:#e7c56d80;color:inherit}
+@media(pointer:fine){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ac) 45%,transparent) transparent}}
+/* Normal buttons: a gentle surface like a desktop toolbar button, pressed in when clicked. */
+button:not(.main):not(.link):not(.plain):not(.tile):not(.option):not(.icon),.button:not(.main){background:linear-gradient(var(--card),color-mix(in srgb,var(--card) 92%,var(--band)))}
+button:not(.main):active:not(:disabled),.button:not(.main):active{background:var(--band);box-shadow:inset 0 1px 3px #3a2c0a26;transform:translateY(1px)}
+.side-nav a{transition:background-color .12s,color .12s}.side-nav a:active{transform:none;background:#ffffff26}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--gold-hi) 85%,transparent);outline-offset:2px}
+/* The Companion inside NSBudget on a computer: it fills the window. */
+.pc-mode{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}.pc-frame{flex:1;width:100%;border:0;display:block}
+@media(display-mode:window-controls-overlay){.pc-mode{padding-top:env(titlebar-area-height,33px)}}
+[data-framed] .titlebar{display:none!important}[data-framed] .shell{padding-top:0!important}[data-framed] .side{top:0!important;height:100vh!important}
+/* Start screens (welcome, install, Companion) look like a program's start window, not a web page. */
+@media(min-width:760px){
+  body:has(main.gate,main.setup){background:radial-gradient(90% 60% at 50% -10%,color-mix(in srgb,#13877a 22%,var(--bg)),var(--bg) 70%) fixed}
+  main.setup.welcome{min-height:auto}
+  main.gate,main.setup{margin:40px auto;padding:34px 40px 40px;background:var(--card);border:1px solid var(--thin);border-radius:22px;box-shadow:0 1px 0 #ffffff80 inset,0 24px 60px -28px #05302b59}
+}
+.keys-table{border-collapse:collapse;width:100%;max-width:460px}.keys-table th,.keys-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--thin);font-weight:500}.keys-table th{white-space:nowrap;width:1%}
+kbd{display:inline-block;font:600 .8rem var(--font),system-ui,sans-serif;padding:1px 6px;border:1px solid var(--thin);border-bottom-width:2px;border-radius:5px;background:var(--card);color:var(--ink)}
+.legal-text table{border-collapse:collapse;width:100%;margin:8px 0}.legal-text th,.legal-text td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--thin);vertical-align:top}.legal-text thead th{font-size:.88rem;color:var(--soft)}.legal-text td:first-child{white-space:nowrap}
+
+/* Colour themes and font styles chosen in Settings (theme.ts). Each theme sets its own light and dark colours. */
+.titlebar{background:var(--deep3)!important}
+:root[data-palette=royal]{--bg:#f4f6fb;--card:#ffffff;--band:#eaeef7;--thin:#dde3ef;--field:#ffffff;--ink:#141b2b;--soft:#4e5873;--ac:#1d4fb8;--in:#1d4fb8;--ac-soft:#e6edfb;--deep:#0b1f4d;--deep2:#102a63;--deep3:#081638;--hero-hi:#2b5fd0;--on-deep:#d3def5;--side-ink:#c8d4ef;--side-dim:#8ea2cc;--bar-ink:#a9badf}
+:root[data-palette=plum]{--bg:#f8f3f6;--card:#fffcfd;--band:#f1e7ee;--thin:#e9dbe5;--field:#fffcfd;--ink:#22141f;--soft:#5d4a58;--ac:#7a2a6e;--in:#7a2a6e;--ac-soft:#f5e6f1;--deep:#3a0d35;--deep2:#4a1444;--deep3:#2a0826;--hero-hi:#93347f;--on-deep:#f0d6ea;--side-ink:#e5c9df;--side-dim:#b08aa8;--bar-ink:#d6b3cf}
+:root[data-palette=graphite]{--bg:#f4f4f2;--card:#ffffff;--band:#ebebe8;--thin:#e0e0dc;--field:#ffffff;--ink:#17191c;--soft:#555a60;--ac:#2f5d7c;--in:#2f5d7c;--ac-soft:#e5edf2;--deep:#1b1f24;--deep2:#22272e;--deep3:#121519;--hero-hi:#3f4a57;--on-deep:#d7dce2;--side-ink:#c9ced5;--side-dim:#8b939c;--bar-ink:#aeb5bd}
+@media(prefers-color-scheme:dark){
+  :root[data-palette=royal]:not([data-theme=light]){--bg:#0b1120;--card:#121a2e;--band:#18223a;--thin:#26324d;--field:#0e1526;--ink:#e8edf7;--soft:#a9b4cc;--ac:#8fb4ff;--in:#8fb4ff;--ac-soft:#1a2747;--on:#081638}
+  :root[data-palette=plum]:not([data-theme=light]){--bg:#150a14;--card:#1f101d;--band:#2a1527;--thin:#3d2238;--field:#190c17;--ink:#f3e7f0;--soft:#c4a9bd;--ac:#e7a6dc;--in:#e7a6dc;--ac-soft:#3a1a35;--on:#2a0826}
+  :root[data-palette=graphite]:not([data-theme=light]){--bg:#0f1113;--card:#171a1d;--band:#1e2226;--thin:#2c3136;--field:#121417;--ink:#eceef0;--soft:#a7adb4;--ac:#9cc3df;--in:#9cc3df;--ac-soft:#1f2c36;--on:#121519}
+}
+:root[data-palette=royal][data-theme=dark]{--bg:#0b1120;--card:#121a2e;--band:#18223a;--thin:#26324d;--field:#0e1526;--ink:#e8edf7;--soft:#a9b4cc;--ac:#8fb4ff;--in:#8fb4ff;--ac-soft:#1a2747;--on:#081638}
+:root[data-palette=plum][data-theme=dark]{--bg:#150a14;--card:#1f101d;--band:#2a1527;--thin:#3d2238;--field:#190c17;--ink:#f3e7f0;--soft:#c4a9bd;--ac:#e7a6dc;--in:#e7a6dc;--ac-soft:#3a1a35;--on:#2a0826}
+:root[data-palette=graphite][data-theme=dark]{--bg:#0f1113;--card:#171a1d;--band:#1e2226;--thin:#2c3136;--field:#121417;--ink:#eceef0;--soft:#a7adb4;--ac:#9cc3df;--in:#9cc3df;--ac-soft:#1f2c36;--on:#121519}
+:root[data-font=modern]{--font:"Inter Variable";--font-head:"Inter Variable"}:root[data-font=modern] :is(h1,h2,h3){font-weight:700;letter-spacing:-.02em}
+:root[data-font=friendly]{--font:"Figtree Variable";--font-head:"Figtree Variable"}:root[data-font=friendly] :is(h1,h2,h3){font-weight:750;letter-spacing:-.01em}
+:root[data-font=clear]{--font:"Manrope Variable";--font-head:"Manrope Variable"}:root[data-font=clear] :is(h1,h2,h3){font-weight:750;letter-spacing:-.015em}
+:root[data-font=device]{--font:system-ui;--font-head:system-ui}:root[data-font=device] :is(h1,h2,h3){font-weight:700;letter-spacing:0}
+:root[data-size=large]{font-size:112.5%}:root[data-size=larger]{font-size:125%}
+.look-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 14px}
+.look-pick label{display:block;position:relative;cursor:default}.look-pick input{position:absolute;inset:0;width:1px;height:1px;min-height:0;margin:0;padding:0;opacity:0;pointer-events:none}
+.look-pick span{display:flex;flex-direction:column;gap:8px;padding:10px;border:2px solid var(--thin);border-radius:14px;background:var(--card);font-weight:650;font-size:.92rem;min-height:44px}
+.look-pick input:checked+span{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}.look-pick input:focus-visible+span{outline:3px solid var(--gold-hi);outline-offset:2px}
+.swatch{display:flex;height:34px;border-radius:9px;overflow:hidden;border:1px solid #0001}.swatch i{flex:1}.swatch i:first-child{flex:2}
+.font-sample{font-size:1.35rem;line-height:1.1;font-weight:650}
+/* Import a bank statement */
+.imp-sum{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;background:var(--band);border:1px solid var(--thin);border-radius:var(--r);padding:12px 16px;margin:0 0 14px}.imp-sum p{margin:0}.imp-sum .good{color:var(--in)}.imp-sum .warn,.imp-list .warn{color:var(--warn)}
+.imp-list{list-style:none;margin:0 0 14px;padding:0;background:var(--card);border:1px solid var(--thin);border-radius:var(--r)}
+.imp-list li{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"tick who text amt" "tick who pick pick";gap:4px 10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--thin)}
+.imp-list li:last-child{border-bottom:0}.imp-list li.off{opacity:.62}.imp-list li.dup{background:var(--warn-soft)}
+.imp-tick{grid-area:tick;display:grid;place-items:center;min-width:44px;min-height:44px}.imp-tick input{width:22px;height:22px;min-height:0}
+.imp-who{grid-area:who}.imp-text{grid-area:text;min-width:0;display:grid}.imp-text small{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imp-list .amount{grid-area:amt;white-space:nowrap}.imp-list select{grid-area:pick;min-height:42px;font-size:.92rem}
+@media(min-width:960px){.imp-list li{grid-template-columns:auto auto minmax(0,1fr) 260px auto;grid-template-areas:"tick who text pick amt"}}

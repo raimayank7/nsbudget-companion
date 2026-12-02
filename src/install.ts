@@ -36,3 +36,15 @@ export async function install(): Promise<boolean> {
   return (await p.userChoice).outcome === 'accepted';
 }
 
+
+/* True when NSBudget shows the Companion inside itself. */
+export function framed(): boolean {
+  try {
+    return window.top !== window.self;
+  } catch {
+    return true;
+  }
+}
+
+/* Tells NSBudget to show the budget on this computer again. Only NSBudget listens, and it checks where the message came from. */
+export const leaveToBudget = (): void => window.parent.postMessage({ nsb: 'leave' }, '*');
