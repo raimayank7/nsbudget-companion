@@ -504,5 +504,6 @@ kbd{display:inline-block;font:600 .8rem var(--font),system-ui,sans-serif;padding
   .side-nav{gap:2px}.side-nav a{min-height:34px;padding:5px 12px;gap:10px}.side-nav p{margin:10px 12px 2px}
   .actions a{min-height:38px}.tools a{min-height:48px}.tools .badge{width:34px;height:34px}.toast button{min-height:36px}
   .big-money input,.big-money .money span{min-height:48px}.date-tile{min-height:40px}
-  h2{font-size:1.15rem}.statusbar{font-size:12px}.item{padding:4px 12px}
+  h1{font-size:1.3rem!important;margin-bottom:.5rem}h2{font-size:1.05rem}h3{font-size:.9rem}.statusbar{font-size:12px}.item{padding:4px 12px}
+  .huge,.spent .big{font-size:1.75rem!important}.hero dl .amount{font-size:1rem}.shell>main{padding:20px 26px 40px}.month h2{font-size:1.05rem}
 }
