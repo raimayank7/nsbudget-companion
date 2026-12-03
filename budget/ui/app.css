@@ -494,3 +494,15 @@ kbd{display:inline-block;font:600 .8rem var(--font),system-ui,sans-serif;padding
 
 /* audit 3 Dec: column headings of scrolling tables stay whole words */
 .scroll-x th{white-space:nowrap}
+/* Owner 3 Dec: on a computer with a mouse, sizes like desktop software (14 px text, 36-40 px rows). Phones and touch screens keep the larger sizes. */
+@media(min-width:960px) and (pointer:fine){
+  :root{font-size:87.5%}:root[data-size=large]{font-size:100%}:root[data-size=larger]{font-size:112.5%}
+  body{font-size:1rem!important}
+  button,.button,input,select{min-height:36px}button,.button{padding:6px 14px}input,select{padding:6px 10px}
+  .tick{min-height:34px}.tabs span,.tabs a,.chips span,.more summary,.info summary,.news a,.head>a:not(.button),.quick a,.info li a,.marked a{min-height:34px}
+  .news{min-height:38px}.item,.picker,.option,.share li>:is(a,div){min-height:42px}.choice,.bill summary{min-height:46px}
+  .side-nav{gap:2px}.side-nav a{min-height:34px;padding:5px 12px;gap:10px}.side-nav p{margin:10px 12px 2px}
+  .actions a{min-height:38px}.tools a{min-height:48px}.tools .badge{width:34px;height:34px}.toast button{min-height:36px}
+  .big-money input,.big-money .money span{min-height:48px}.date-tile{min-height:40px}
+  h2{font-size:1.15rem}.statusbar{font-size:12px}.item{padding:4px 12px}
+}
