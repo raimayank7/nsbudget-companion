@@ -1,6 +1,6 @@
 /* The menu and all the screens used by NSBudget and the Companion. */
 import { VERSION } from '../version';
-import { LegalPage } from './Legal';
+import { LegalPage, LEGAL } from './Legal';
 import { MENU_KEYS, startKeyTips } from './keytips';
 import { CalendarDays, ChartNoAxesColumn, ChartPie, ChevronRight, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -249,7 +249,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   }, []);
   useEffect(() => startKeyTips(), []);
   useEffect(() => {
-    document.title = `${site.pages[route.page]?.title ?? TITLES[route.page] ?? 'Page not found'} - ${site.name}`;
+    document.title = `${(route.page === 'legal' && (route as { id?: string }).id && LEGAL[(route as { id?: string }).id as string]) || site.pages[route.page]?.title || TITLES[route.page] || 'Page not found'} - ${site.name}`;   // audit 3 Dec: each in-app page has its own tab title
     if (first.current) {
       first.current = false;
       lastKind.current = kind;

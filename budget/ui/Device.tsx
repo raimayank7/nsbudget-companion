@@ -85,7 +85,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
 
       <section aria-labelledby="s6"><h2 id="s6">Look</h2>
         <fieldset><legend>Colour theme</legend><div className="look-pick">{PALETTES.map(([id, name, c]) => <label key={id}><input type="radio" name="palette" value={id} checked={look.palette === id} onChange={() => pickLook('palette', id)} />
-          <span><span className="swatch" aria-hidden="true">{c.map((x) => <i key={x} style={{ background: x }} />)}</span>{name}</span></label>)}</div></fieldset>
+          <span><span className="pal" aria-hidden="true">{c.map((x) => <i key={x} style={{ background: x }} />)}</span>{name}</span></label>)}</div></fieldset>
         <fieldset><legend>Font style</legend><div className="look-pick">{FONTS.map(([id, name, family]) => <label key={id}><input type="radio" name="font" value={id} checked={look.font === id} onChange={() => pickLook('font', id)} />
           <span><span className="font-sample" style={{ fontFamily: family }} aria-hidden="true">Aa ₹1,250</span>{name}</span></label>)}</div></fieldset>
         <fieldset className="tabs three-tabs"><legend>Text size</legend>{SIZES.map(([id, text]) => <label key={id}><input type="radio" name="size" value={id} checked={look.size === id} onChange={() => pickLook('size', id)} /><span>{text}</span></label>)}</fieldset>
