@@ -196,7 +196,7 @@ body:has([data-cover]) dialog{visibility:hidden}body:has(dialog[open]){overflow:
 /* Calculator */
 .money>.icon{margin-right:2px;color:var(--ac)}.sum{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;min-height:96px;padding:12px 16px;margin:0 0 10px;border-radius:var(--r);background:var(--card);font-variant-numeric:tabular-nums}.sum span{font-size:1.4rem;text-align:right;max-width:100%}.sum strong{font-size:1.7rem;min-height:1.5em;max-width:100%;text-align:right}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}.keys button{min-height:54px;font-size:1.25rem;border-color:var(--thin)}.keys .sign{background:var(--ac-soft);color:var(--ac)}.keys .wide-key{grid-column:span 2;font-size:1rem}.calculator .sheet-in{overflow-y:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}.calculator .main{min-height:54px}
-.hide-button{gap:7px;padding-right:0}@media(max-width:639px){.hide-button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hide-button{padding:0;width:46px;margin-right:-8px}.home-head p{margin-left:auto}}.home-head{align-items:center}.home-head h1{flex:1 1 150px}.welcome .stack+p{min-height:0}.after .row.tight{margin:0 0 12px}
+.hide-button{gap:7px;padding:6px 12px;border-radius:var(--r)}.hide-button:hover{background:var(--ac-soft)}@media(max-width:639px){.hide-button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hide-button{padding:0;width:46px;margin-right:-8px}.home-head p{margin-left:auto}}.home-head{align-items:center}.home-head h1{flex:1 1 150px}.welcome .stack+p{min-height:0}.after .row.tight{margin:0 0 12px}
 
 /* Page layout */
 main{display:block;max-width:860px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(var(--bar) + 100px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
@@ -440,7 +440,7 @@ button.link,button.icon.plain,.plot button,.bottom a,.side-nav a{box-shadow:none
 ::selection{background:#e7c56d80;color:inherit}
 @media(pointer:fine){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ac) 45%,transparent) transparent}}
 /* Normal buttons: a gentle surface like a desktop toolbar button, pressed in when clicked. */
-button:not(.main):not(.link):not(.plain):not(.tile):not(.option):not(.icon),.button:not(.main){background:linear-gradient(var(--card),color-mix(in srgb,var(--card) 92%,var(--band)))}
+button:not(.main):not([type=submit]):not(.link):not(.plain):not(.plain-button):not(.tile):not(.option):not(.icon):not([aria-pressed=true]):not(.calendar button),.button:not(.main){background:linear-gradient(var(--card),color-mix(in srgb,var(--card) 92%,var(--band)))}
 button:not(.main):active:not(:disabled),.button:not(.main):active{background:var(--band);box-shadow:inset 0 1px 3px #3a2c0a26;transform:translateY(1px)}
 .side-nav a{transition:background-color .12s,color .12s}.side-nav a:active{transform:none;background:#ffffff26}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--gold-hi) 85%,transparent);outline-offset:2px}
