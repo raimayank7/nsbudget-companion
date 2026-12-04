@@ -510,9 +510,11 @@ kbd{display:inline-block;font:600 .8rem var(--font),system-ui,sans-serif;padding
 /* Logo polish (owner 4 Dec 2026): a clear gap between the emblem's arrow and the word, the word lined up with the N and S
    (they sit a little below the emblem's middle), and a one-time drawing animation (Logo animate) */
 .nslogo .nslogo-words{position:relative}
-.nslogo-em{position:relative;display:inline-flex;flex:none;line-height:0}.nslogo-em>img:first-child{height:auto;max-width:100%}
+.nslogo-em{position:relative;display:inline-flex;flex:0 1 auto;min-width:0;line-height:0}
 .nslogo-draw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .nslogo-anim .nslogo-em>img:first-child{opacity:0;animation:nsl-in .5s ease 2.05s forwards}
 .nslogo-anim .nslogo-words{clip-path:inset(0 100% 0 0);animation:nsl-wipe .7s cubic-bezier(.6,0,.2,1) 2.25s forwards}
 @keyframes nsl-in{to{opacity:1}}@keyframes nsl-wipe{to{clip-path:inset(0 0 0 0)}}
 @media(prefers-reduced-motion:reduce){.nslogo-draw{display:none}.nslogo-anim .nslogo-em>img:first-child,.nslogo-anim .nslogo-words{opacity:1;clip-path:none;animation:none}}
+/* Pull down to refresh is off (owner 4 Dec 2026: it reloaded the app while scrolling up on phones). Scrolling itself is unchanged. */
+html,body{overscroll-behavior-y:none}
