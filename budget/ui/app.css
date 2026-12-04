@@ -518,3 +518,5 @@ kbd{display:inline-block;font:600 .8rem var(--font),system-ui,sans-serif;padding
 @media(prefers-reduced-motion:reduce){.nslogo-draw{display:none}.nslogo-anim .nslogo-em>img:first-child,.nslogo-anim .nslogo-words{opacity:1;clip-path:none;animation:none}}
 /* Pull down to refresh is off (owner 4 Dec 2026: it reloaded the app while scrolling up on phones). Scrolling itself is unchanged. */
 html,body{overscroll-behavior-y:none}
+/* Printed reports and statements carry the credit (owner 4 Dec 2026); hidden on screen */
+@media screen{.print-credit{display:none!important}}@media print{.print-credit{display:block!important;margin:18px 0 0;padding-top:8px;border-top:1px solid #ccc;font-size:10pt;color:#333;text-align:center}}

@@ -296,6 +296,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
         {offline.update ? <div className="notice news" data-update><span>An update is ready. Save what you are typing first.</span> <button type="button" onClick={useUpdate}>Use the update</button></div> : null}
         {site.bar}
         <div key={kind || pageKey} data-route={route.key} className={'page on-' + (route.page || 'home')}>{kind ? <Workspace route={route} view={view} kind={kind} hide={hide} site={site} /> : <Page route={route} view={view} hide={hide} site={site} />}</div>
+        <p className="print-credit" aria-hidden="true">Made with NSBudget · Designed &amp; Developed by: Nivesh Sahayak · www.niveshsahayak.in</p>
       </main>
       <StatusBar />
       <nav aria-label="Main menu" className="bottom">

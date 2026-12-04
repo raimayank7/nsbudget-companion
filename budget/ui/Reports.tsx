@@ -1,5 +1,5 @@
 /* Reports and charts. Every chart works with touch, a mouse or a keyboard, and its numbers can be shown as a table. */
-import { ArrowRight, ChevronLeft, ChevronRight, Store } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Printer, Store } from 'lucide-react';
 import { useState } from 'react';
 import { addDays } from '../core/extras';
 import { hidden, showDate, showMoney, today } from '../core/money';
@@ -139,7 +139,7 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
   };
   return (
     <>
-      <div className="head"><h1 tabIndex={-1}>Reports</h1></div>
+      <div className="head"><h1 tabIndex={-1}>Reports</h1><button type="button" className="noprint" onClick={() => print()}><Printer size={18} aria-hidden="true" /> Print</button></div>
       <fieldset className="tabs four-tabs"><legend className="sr">Time period</legend>{BYS.map(([id, text]) => <label key={id}><input type="radio" name="by" value={id} checked={by === id} onChange={() => open({ by: id })} /><span>{text}</span></label>)}</fieldset>
       {by === 'dates' ? <div className="grid pair"><When label="From" name="rfrom" value={from} set={(x) => isDay(x) && open({ from: x })} /><When label="To" name="rto" value={to} set={(x) => isDay(x) && open({ to: x })} /></div> : (
         <div className="month">

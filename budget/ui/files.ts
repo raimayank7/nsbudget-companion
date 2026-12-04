@@ -44,8 +44,11 @@ const csv = (v: string): string => (/^[=+\-@\t\r]/.test(v) ? `"'${v.replace(/"/g
 export function threadCsv(t: Thread, currency: string, what: (r: Thread['rows'][number]) => string): string {
   const money = (n: number): string => plainMoney(n, currency);
   const rows = t.rows.map((r) => [r.date, csv(what(r)), money(r.more), money(r.paid), money(r.off), money(r.cost), r.past ? '' : money(r.left), csv(r.entry?.note ?? r.past?.data.note ?? '')]);
-  return '﻿' + [['Date', 'Details', 'Added', 'Paid', 'Off the balance', 'Interest and fees', 'Balance left', 'Note'], ...rows].map((r) => r.join(',')).join('\r\n') + '\r\n';
+  return '﻿' + [['Date', 'Details', 'Added', 'Paid', 'Off the balance', 'Interest and fees', 'Balance left', 'Note'], ...rows].map((r) => r.join(',')).join('\r\n') + '\r\n' + CREDIT_CSV;
 }
+
+/* the last line of every statement CSV NSBudget makes (owner 4 Dec 2026: statements carry the credit) */
+const CREDIT_CSV = '\r\nMade with NSBudget,Designed & Developed by: Nivesh Sahayak,https://www.niveshsahayak.in/\r\n';
 
 /* Every day shown in the month, starting on a Monday. Days from other months are empty. */
 export function gridOf(month: string, week = 1): (string | null)[] {
