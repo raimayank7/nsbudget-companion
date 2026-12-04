@@ -1,8 +1,8 @@
 /* Small parts shared by all the screens. */
-import { Check, CheckCircle2, ChevronDown, CircleHelp, Ellipsis, Search } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, CircleHelp, Ellipsis, Plus, Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type DependencyList, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
-import { onChange, undo, type Result } from '../core/db';
-import { PlainError, RuleError, type Account } from '../core/model';
+import { apply, newId, onChange, undo, type Result } from '../core/db';
+import { PlainError, RuleError, type Account, type AccountType } from '../core/model';
 import { isSum, sumText } from '../core/calc';
 import { showMoney, symbol } from '../core/money';
 import { CalculatorButton } from './Calculator';
@@ -340,8 +340,10 @@ export const Info = ({ title = 'How this works', children }: { title?: string; c
 );
 
 /* Opens a searchable list with icons. quick shows a few choices as tiles first. */
-export function Choose({ label, help, name, value, set, options, empty = 'Choose…', quick }: {
+/* add: the pick list also offers "Add a new category" of that type, saved at once and chosen (owner 4 Dec 2026). */
+export function Choose({ label, help, name, value, set, options, empty = 'Choose…', quick, add }: {
   label: string; help?: ReactNode; name: string; value: string; set: (v: string) => void; options: Account[]; empty?: string; quick?: Account[];
+  add?: { type: AccountType; currency: string };
 }) {
   const id = useId();
   const sheet = useRef<HTMLDialogElement>(null);
@@ -403,8 +405,56 @@ export function Choose({ label, help, name, value, set, options, empty = 'Choose
               {types.map((t) => <div key={t}>{types.length > 1 ? <h3>{typeName(t)}</h3> : null}<ul className="plain">{found.filter((a) => a.type === t).map(row)}</ul></div>)}
               {found.length ? null : <p className="empty" role="status">{options.length ? 'No matches.' : 'There is nothing to choose yet.'}</p>}
             </div>
+            {add ? <AddChoice add={add} start={found.length ? '' : find.trim()} done={(id) => choose(id)} /> : null}
         </Sheet>
       ) : null}
+    </div>
+  );
+}
+
+/* A new category (or income reason) typed inside a pick list. It is saved at once, like one made in Categories,
+   and can be renamed or hidden there later. */
+function AddChoice({ add, start, done }: { add: { type: AccountType; currency: string }; start: string; done: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const what = add.type === 'income' ? 'income category' : 'category';
+  useEffect(() => {
+    if (open) box.current?.focus();
+  }, [open]);
+  const save = async (): Promise<void> => {
+    const name = text.trim();
+    if (!name) return setProblem(`Type a name for the new ${what}.`);
+    if (name.length > 60) return setProblem('Use a shorter name, up to 60 letters.');
+    setBusy(true);
+    setProblem('');
+    const id = newId();
+    try {
+      saved(await apply(newId(), [{ do: 'account.add', id, fields: { name, type: add.type, currency: add.currency, from: '', locked: false, hidden: false, note: '' } }]));
+      say(`${name} added.`);
+      done(id);
+    } catch (e) {
+      setProblem(e instanceof RuleError ? e.message.replace('an account with this name and type', `a ${what} with this name`) : 'It could not be added. Try again.');
+      setBusy(false);
+    }
+  };
+  if (!open) return <div className="add-choice"><button type="button" className="option" data-add-choice onClick={() => {
+    setText(start);
+    setOpen(true);
+  }}><span className="badge c1"><Plus size={18} aria-hidden="true" /></span><span>{start ? `Add "${start}" as a new ${what}` : `Add a new ${what}`}</span></button></div>;
+  return (
+    <div className="add-choice open">
+      <label className="name" htmlFor="add-choice">Name of the new {what}</label>
+      <div className="row tight"><input id="add-choice" ref={box} value={text} maxLength={60} autoComplete="off" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          void save();
+        }
+      }} /><button type="button" className="main" disabled={busy} onClick={() => void save()}>Add</button></div>
+      <p className="help">To rename or hide categories later, open Accounts › Categories.</p>
+      {problem ? <p className="problem" role="alert">{problem}</p> : null}
     </div>
   );
 }

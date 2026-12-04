@@ -1,7 +1,8 @@
 /* The list of entries, with search and filters. */
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleHelp, Flag, Search, Trash2, type LucideIcon } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleHelp, Flag, Paperclip, Search, Trash2, type LucideIcon } from 'lucide-react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { apply, newId } from '../core/db';
+import { fileCounts, filesVersion, onFiles } from '../core/files';
 import type { ExtraOf } from '../core/extras';
 import { groupOf, KINDS, OPENING, SORT, type Entry, type Kind } from '../core/model';
 import { readMoney, showDate, today } from '../core/money';
@@ -131,6 +132,8 @@ export function Rows({ entries, view, account = '', totals = false, more = false
     else days.push({ date: e.date, items: [e] });
   }
   const now = today();
+  const ver = useSyncExternalStore(onFiles, filesVersion);
+  const clips = useData(fileCounts, [ver]);
   return days.map((d, at) => {
     const show = totals && !(more && at === days.length - 1);
     const income = show ? totalOf(d.items, view.byId, 'income') : 0;
@@ -147,7 +150,7 @@ export function Rows({ entries, view, account = '', totals = false, more = false
             <Swipe key={e.id + e.rev} entry={e} name={s.title}>
               <a className="item" href={e.kind === 'opening' && e.lines.length === 2 ? `#/account/${e.accounts.find((x) => x !== OPENING)}/edit` : `#/entry/${e.id}`} data-entry={e.id}>
                 <span className={'badge ' + colour}><Icon size={20} aria-hidden="true" /></span>
-                <span className="text"><strong>{s.title}</strong><small>{s.sub}{e.note ? ` · ${e.note}` : ''}{e.who ? ` · ${e.who}` : ''}</small>
+                <span className="text"><strong>{s.title}{clips?.get(e.id) ? <span className="clip" title={`${clips.get(e.id)} file${clips.get(e.id) === 1 ? '' : 's'} attached`}><Paperclip size={14} aria-hidden="true" /><span className="sr">, {clips.get(e.id)} file{clips.get(e.id) === 1 ? '' : 's'} attached</span></span> : null}</strong><small>{s.sub}{e.note ? ` · ${e.note}` : ''}{e.who ? ` · ${e.who}` : ''}</small>
                   {s.tag || e.tags.length ? <span className="tags">{s.tag ? <em className="tag">{s.tag}</em> : null}{e.tags.map((t) => <em key={t} className="tag quiet">{t}</em>)}</span> : null}</span>
                 <Amount n={s.amount} currency={view.settings.currency} tone={account ? '' : s.tone} sign={account ? false : s.tone === 'in'} />
               </a>
@@ -178,6 +181,8 @@ function EntryTable({ entries, view, account, open, balances }: { entries: Entry
   const a = view.byId.get(account);
   const all = !!a && balances && isMoney(a) && a.type !== 'investment' && a.type !== 'thing';
   const now = today();
+  const ver = useSyncExternalStore(onFiles, filesVersion);
+  const clips = useData(fileCounts, [ver]);
   let left = a ? shown(a, view.balances.get(a.id) ?? 0) : 0;
   return (
     <div className="table-box"><table className={'entries' + (account ? ' passbook' : '')}>
@@ -197,7 +202,7 @@ function EntryTable({ entries, view, account, open, balances }: { entries: Entry
         return (
           <tr key={e.id} className={isNew(e.id) ? 'fresh' : ''} data-entry={e.id} aria-current={e.id === open || undefined} onClick={(x) => (x.target as Element).closest('a') || go(href.slice(1))}>
             <td className="nowrap">{showDate(e.date)}{e.date > now ? <small>Later date</small> : null}</td>
-            <td><div className="cell"><span className={'badge ' + colour}><Icon size={18} aria-hidden="true" /></span><span className="text"><a href={href}>{s.title}</a>{e.note || e.who ? <small>{[e.note, e.who].filter(Boolean).join(' · ')}</small> : null}
+            <td><div className="cell"><span className={'badge ' + colour}><Icon size={18} aria-hidden="true" /></span><span className="text"><a href={href}>{s.title}</a>{clips?.get(e.id) ? <span className="clip" title={`${clips.get(e.id)} file${clips.get(e.id) === 1 ? '' : 's'} attached`}><Paperclip size={14} aria-hidden="true" /><span className="sr">, {clips.get(e.id)} file{clips.get(e.id) === 1 ? '' : 's'} attached</span></span> : null}{e.note || e.who ? <small>{[e.note, e.who].filter(Boolean).join(' · ')}</small> : null}
               {s.tag || e.tags.length ? <span className="tags">{s.tag ? <em className="tag">{s.tag}</em> : null}{e.tags.map((t) => <em key={t} className="tag quiet">{t}</em>)}</span> : null}</span></div></td>
             <td className="col-cat">{part(false, 0) || KIND_NAMES[e.kind]}</td>
             <td className="col-acc">{from && to ? `${from} → ${to}` : from || to || '–'}</td>

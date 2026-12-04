@@ -520,3 +520,20 @@ kbd{display:inline-block;font:600 .8rem var(--font),system-ui,sans-serif;padding
 html,body{overscroll-behavior-y:none}
 /* Printed reports and statements carry the credit (owner 4 Dec 2026); hidden on screen */
 @media screen{.print-credit{display:none!important}}@media print{.print-credit{display:block!important;margin:18px 0 0;padding-top:8px;border-top:1px solid #ccc;font-size:10pt;color:#333;text-align:center}}
+/* Supporting files on entries (owner 4 Dec 2026) */
+.attach .files{display:grid;gap:8px;margin:0 0 10px}
+.attach .files li{display:flex;align-items:center;gap:6px;border:1px solid var(--thin);border-radius:12px;background:var(--card);padding:4px 4px 4px 6px}
+.file-open{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;box-shadow:none;padding:4px;text-align:left;color:var(--ink);min-height:48px}
+.file-open>span:last-child{min-width:0;display:flex;flex-direction:column}.file-open strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.file-open small{color:var(--soft)}
+.file-thumb,.file-pdf{flex:none;width:44px;height:44px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:var(--band);color:var(--c-out)}
+.file-thumb img{width:100%;height:100%;object-fit:cover}
+.attach-add{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.attach-add:focus-within{outline:2px solid var(--ac,#0e746a);outline-offset:2px}
+.file-big{max-height:70vh;overflow:auto;border-radius:10px;background:var(--band);margin:0 0 12px}.file-big img{display:block;max-width:100%;height:auto;margin:0 auto}
+.clip{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--soft)}
+/* Add a new category inside a pick list (owner 4 Dec 2026) */
+.add-choice{border-top:1px solid var(--thin);padding:10px 0 2px;margin-top:6px}.add-choice.open .row input{flex:1;min-width:0}
+/* The phone can disconnect the computer from any screen (owner 4 Dec 2026) */
+.linked-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}.linked-row .linked-bar{margin:0}
+.linked-off{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 14px;border-radius:99px;font-size:.92rem}
+@media print{.linked-row{display:none}}
+.budget-id{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.budget-id code{font-size:1.05rem;font-weight:700;letter-spacing:.06em;padding:6px 12px;border-radius:8px;background:var(--band);color:var(--ink)}

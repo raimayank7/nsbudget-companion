@@ -12,6 +12,8 @@ import {
   ACTIONS, build, buildPay, buildSpecial, choices, describe, emptyForm, emptyPay, emptySpecial, fitsAction, isMoney, KIND_NAMES, takeHome, toForm, toPay, toSpecial, whenOf,
   type Action, type Form, type Pay, type Special, type Tab,
 } from './entry';
+import { AttachPart, noPending, type Pending } from './Attach';
+import { FileError, saveFiles } from '../core/files';
 import { Amount, back, Busy, Choose, Field, Info, Loading, markNew, Money, Problem, refresh, saved, say, swap, Text, Tick, useData, useDraft, useJob, When } from './kit';
 import { feel, getPref, isTouch } from './motion';
 import { loadBudgets, type BudgetRow } from './Plans';
@@ -99,7 +101,7 @@ function MainFields({ view, f, set, first, tabs, links, pad = 0 }: Parts<Form> &
         {f.parts.map((p, i) => (
           <div key={i} className={split ? 'part' : ''}>
             {split ? <Money label={`Amount ${i + 1}`} name={'amount' + i} currency={currency} value={p.amount} set={(amount) => part(i, { amount })} /> : null}
-            <Choose label={split ? `Category ${i + 1}` : 'Category'} name={'category' + i} value={p.account} set={(account) => part(i, { account })} options={spending(p.account)} quick={split ? undefined : usual} />
+            <Choose label={split ? `Category ${i + 1}` : 'Category'} name={'category' + i} value={p.account} set={(account) => part(i, { account })} options={spending(p.account)} quick={split ? undefined : usual} add={{ type: 'expense', currency }} />
             {left ? <BudgetLeft rows={[...left.spend, ...(left.all ? [left.all] : [])]} id={p.account} currency={currency} /> : null}
             {split ? <button type="button" className="link" onClick={() => {
               const parts = f.parts.filter((_, n) => n !== i);
@@ -114,7 +116,7 @@ function MainFields({ view, f, set, first, tabs, links, pad = 0 }: Parts<Form> &
       </> : null}
 
       {f.tab === 'income' ? <>
-        <Choose label="What was it for?" name="income" value={f.income} set={(income) => set({ income })} options={all((a) => a.type === 'income', f.income)} quick={earned} />
+        <Choose label="What was it for?" name="income" value={f.income} set={(income) => set({ income })} options={all((a) => a.type === 'income', f.income)} quick={earned} add={{ type: 'income', currency }} />
         <Choose label="Received in" name="account" value={f.account} set={(account) => set({ account })} options={money} />
         {links ? <Info title="Full salary, advances and more"><ul className="plain">{OTHER_INCOME.map(([href, text]) => <li key={href}><a href={href} onClick={(e) => {
           e.preventDefault();
@@ -130,7 +132,7 @@ function MainFields({ view, f, set, first, tabs, links, pad = 0 }: Parts<Form> &
         {loan && f.costUnknown ? null : <>
           <Money label={loan ? 'Interest and fees in this payment' : 'Transfer fee (optional)'} name="cost" currency={currency} value={f.cost} set={(cost) => set({ cost })}
             help={loan ? 'Check your loan statement. Type 0 if there were none. The rest will reduce the loan.' : 'This is paid on top of the amount above.'} />
-          {f.cost.trim() && readMoney(f.cost, currency, true) !== 0 ? <Choose label={loan ? 'Category for interest and fees' : 'Category for the fee'} name="costAccount" value={f.costAccount} set={(costAccount) => set({ costAccount })} options={spending(f.costAccount)} /> : null}
+          {f.cost.trim() && readMoney(f.cost, currency, true) !== 0 ? <Choose label={loan ? 'Category for interest and fees' : 'Category for the fee'} name="costAccount" value={f.costAccount} set={(costAccount) => set({ costAccount })} options={spending(f.costAccount)} add={{ type: 'expense', currency }} /> : null}
         </>}
       </> : null}
 
@@ -167,7 +169,7 @@ function SpecialFields({ view, f, set, first }: Parts<Special>) {
       {none ? <p>{addLink(type, text)}</p> : null}
       {f.action === 'back' ? <>
         <Money label="Interest received (optional)" name="cost" currency={currency} value={f.cost} set={(cost) => set({ cost })} help="Type this only if you were paid more than you lent. It is extra to the amount above." />
-        {f.cost.trim() && readMoney(f.cost, currency, true) !== 0 ? <Choose label="Income category for the interest" name="costAccount" value={f.costAccount} set={(costAccount) => set({ costAccount })} options={choices(view.accounts, (x) => x.type === 'income', f.costAccount)} /> : null}
+        {f.cost.trim() && readMoney(f.cost, currency, true) !== 0 ? <Choose label="Income category for the interest" name="costAccount" value={f.costAccount} set={(costAccount) => set({ costAccount })} options={choices(view.accounts, (x) => x.type === 'income', f.costAccount)} add={{ type: 'income', currency }} /> : null}
       </> : null}
     </>
   );
@@ -187,7 +189,7 @@ function PayFields({ view, f, set, first }: Parts<Pay>) {
       <p className="lead">Type the amounts from your payslip. The full salary is income once, and each deduction goes where it belongs.</p>
       <div className="big-money"><Money label="Total salary, before deductions" name="total" currency={currency} value={f.total} set={(total) => set({ total })} ref={first} help="Do not include your employer's PF share." /></div>
       <div className="grid">
-        <Choose label="Income category" name="income" value={f.income} set={(income) => set({ income })} options={choices(view.accounts, (a) => a.type === 'income', f.income)} />
+        <Choose label="Income category" name="income" value={f.income} set={(income) => set({ income })} options={choices(view.accounts, (a) => a.type === 'income', f.income)} add={{ type: 'income', currency }} />
         <Choose label="Received in" name="account" value={f.account} set={(account) => set({ account })} options={choices(view.accounts, (a) => ['bank', 'cash', 'wallet'].includes(a.type), f.account)} />
       </div>
       <fieldset><legend>Deductions</legend>
@@ -267,7 +269,7 @@ export function CommonFields({ view, value, set, noDate, children }: { view: Ove
 /* ---- New and changed entries ---- */
 
 type Employer = { on: boolean; amount: string; account: string; other: string };
-type Draft = { any: Any; saveId: string; id: string; rev: string; keep: boolean; keepName: string; whole: boolean; employer: Employer };
+type Draft = { any: Any; saveId: string; id: string; rev: string; keep: boolean; keepName: string; whole: boolean; employer: Employer; files: Pending };
 type Bill = { repeat: ExtraOf<'repeat'>; date: string; amount: number; paid: number };
 
 const ready = (a: Account): boolean => a.type === 'cash' || a.type === 'bank' || a.type === 'wallet' || a.type === 'card';
@@ -360,7 +362,7 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
 }) {
   const { currency } = view.settings;
   const fresh = (any: Any, rev = entry?.rev ?? ''): Draft => ({
-    any, saveId: newId(), id: entry?.id ?? newId(), rev, keep: false, keepName: '', whole: true, employer: { on: false, amount: '', account: '', other: '' },
+    any, saveId: newId(), id: entry?.id ?? newId(), rev, keep: false, keepName: '', whole: true, employer: { on: false, amount: '', account: '', other: '' }, files: noPending(),
   });
   const draft = useDraft<Draft>(entry ? 'entry ' + entry.id : 'new ' + name, () => fresh(start));
   const { any, saveId, id, rev, employer } = draft.value;
@@ -389,6 +391,15 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
       commands.push({ do: 'extra.add', id: id + '-k', fields: { kind: 'repeat', data: { name: keepName, entry: { ...fields, due: '' }, every: 'none', step: 1, start: fields.date, end: '', vary: false } } });
     }
     saved(await apply(saveId, commands));
+    const files = draft.value.files;
+    let fileProblem = '';
+    if (files.add.length || files.remove.length) {
+      try {
+        await saveFiles(id, files.add, files.remove);
+      } catch (e) {
+        fileProblem = e instanceof FileError ? `The entry was saved, but not its files: ${e.message}` : 'The entry was saved, but its files could not be saved. Attach them again.';
+      }
+    }
     markNew(id);
     if (entry) setDone(true);
     else if (any.is === 'form') {
@@ -397,7 +408,7 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
     }
     const next: Any = any.is === 'form' ? { is: 'form', f: { ...emptyForm(any.f.account), tab: any.f.tab, date: any.f.date, out: any.f.out } } : start;
     draft.clear(fresh(next, ''));
-    say(entry ? 'Changes saved.' : bill && draft.value.whole ? 'Entry saved, and the bill is marked as paid.' : 'Entry saved.');
+    say(fileProblem ? fileProblem : entry ? 'Changes saved.' : bill && draft.value.whole ? 'Entry saved, and the bill is marked as paid.' : 'Entry saved.');
     if (another && padFirst) setPad((n) => n + 1);
     else if (another) first.current?.focus();
     else back(bill ? '/bills' : '/entries');
@@ -442,6 +453,8 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
             {draft.value.keep ? <Text label="Name for the saved entry (optional)" name="keepName" value={draft.value.keepName} set={(keepName) => draft.set({ keepName })} /> : null}
           </> : null}
         </CommonFields>
+
+        <AttachPart entry={entry?.id ?? ''} value={draft.value.files ?? noPending()} set={(files) => draft.set({ files })} />
 
         {!bill && linked ? <p className="notice">Linked to the bill "{linked.data.name}" for {showDate(any.f.due.split(':')[1]!)}. <button type="button" className="link" onClick={() => set(withPart(any, { due: '' }))}>Remove the link</button></p> : null}
         {bill ? <Tick name="whole" label={`This completes the bill for ${showDate(bill.date)}`} on={draft.value.whole} set={(whole) => draft.set({ whole })}

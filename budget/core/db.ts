@@ -3,6 +3,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import { random, sha256, toHex, utf8 } from '../../shared/bytes';
 import { checkExtra, isExtraFields, keyOf, SAME, usesOf, type Extra, type ExtraFields, type ExtraOf } from './extras';
+import { dropOrphans, filesChanged, filesForBackup, fromBackup, type FileData, type FileRow } from './files';
 import { periodOf } from './period';
 import {
   accountsOf, checkRules, groupOf, isAccountFields, isEntryFields, isId, isSettingsFields, isValueFields, OPENING, RuleError, SORT,
@@ -36,8 +37,10 @@ export type TotalRow = { key: string; account: string; month: string; sum: numbe
 
 /* Everything in a backup. */
 export type BackupData = {
-  format: 'nsbudget-data'; version: 2;
+  format: 'nsbudget-data'; version: 2 | 3;
   settings: Settings; accounts: Account[]; entries: Entry[]; values: Value[]; extras: Extra[]; history: HistoryRow[]; saves: SaveRow[];
+  /* Version 3 only: the supporting files of entries. A budget without files still makes a version 2 backup. */
+  files?: FileData[];
   /* Used to check that nothing is missing. */
   counts: number[]; total: string;
 };
@@ -61,6 +64,8 @@ class BudgetDb extends Dexie {
   /* Things that belong to this device only. They are never in backups. */
   device!: EntityTable<{ key: string; value: unknown }, 'key'>;
   safety!: EntityTable<{ key: 'last'; at: string; data: BackupData }, 'key'>;
+  /* Supporting files of entries (files.ts). In backups, not in saves or undo. */
+  files!: EntityTable<FileRow, 'id'>;
 
   constructor() {
     super('nsbudget', { chromeTransactionDurability: 'strict' });
@@ -69,6 +74,7 @@ class BudgetDb extends Dexie {
       extras: 'id, kind, key, state, *accounts',
       totals: 'key, account, month', history: '++seq, batch, id', saves: 'saveId', device: 'key', safety: 'key',
     });
+    this.version(2).stores({ files: 'id, entry' });
   }
 }
 
@@ -456,7 +462,9 @@ export async function emptyTrash(): Promise<Result> {
     return all.filter((x) => x.kind !== 'due' || !bills.has(x.data.repeat)).map(({ id, rev }) => ({ do: 'extra.purge', id, rev }));
   };
   const commands = [...await list('entry', db.entries), ...await list('value', db.values), ...await extras(), ...await list('account', db.accounts)];
-  return commands.length ? apply(newId(), commands) : { ok: true, again: false, revs: [] };
+  const r: Result = commands.length ? await apply(newId(), commands) : { ok: true, again: false, revs: [] };
+  await dropOrphans().catch(() => 0);   /* deleted entries take their files with them */
+  return r;
 }
 
 /* ---- Starting a budget ---- */
@@ -529,6 +537,11 @@ export async function checkTotals(): Promise<{ entries: number; wrong: number }>
 /* ---- All of the data, for backups ---- */
 
 export async function readAll(): Promise<BackupData> {
+  const data = await readBudget();
+  const files = await filesForBackup();
+  return files.length ? { ...data, version: 3, files } : data;
+}
+async function readBudget(): Promise<BackupData> {
   return db.transaction('r', BUDGET_TABLES, async () => {
     const [settings, accounts, entries, values, extras, history, saves] = await Promise.all([
       db.settings.get('settings'), db.accounts.toArray(), db.entries.toArray(), db.values.toArray(), db.extras.toArray(), db.history.toArray(), db.saves.toArray(),
@@ -543,9 +556,12 @@ export async function readAll(): Promise<BackupData> {
    data must have passed checkData(). The old budget is saved in the same step, so a restore can be undone. */
 export async function replaceAll(data: BackupData): Promise<void> {
   const totals = totalRows(totalsOf(data.entries, data.settings.monthStart ?? 1));
-  await db.transaction('rw', [...BUDGET_TABLES, db.safety], async () => {
-    if (await hasBudget()) await db.safety.put({ key: 'last', at: new Date().toISOString(), data: await readAll() });
-    await Promise.all(BUDGET_TABLES.map((t) => t.clear()));
+  const files = fromBackup(data.files ?? []);
+  const before = (await hasBudget()) ? await readAll() : null;
+  await db.transaction('rw', [...BUDGET_TABLES, db.safety, db.files], async () => {
+    if (before) await db.safety.put({ key: 'last', at: new Date().toISOString(), data: before });
+    await Promise.all([...BUDGET_TABLES, db.files].map((t) => t.clear()));
+    if (files.length) await db.files.bulkAdd(files);
     await db.settings.add(data.settings);
     await db.accounts.bulkAdd(data.accounts);
     await db.entries.bulkAdd(data.entries);
@@ -555,6 +571,7 @@ export async function replaceAll(data: BackupData): Promise<void> {
     await db.history.bulkPut(data.history);
     await db.saves.bulkAdd(data.saves);
   });
+  filesChanged();
   tellSaved('all');
 }
 
