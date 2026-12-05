@@ -537,3 +537,8 @@ html,body{overscroll-behavior-y:none}
 .linked-off{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 14px;border-radius:99px;font-size:.92rem}
 @media print{.linked-row{display:none}}
 .budget-id{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.budget-id code{font-size:1.05rem;font-weight:700;letter-spacing:.06em;padding:6px 12px;border-radius:8px;background:var(--band);color:var(--ink)}
+
+/* Screen lock: the recovery code shown once (5 Dec 2026) */
+.pin-code .code-box{margin:12px 0;text-align:center}
+.pin-code .code-box code{display:inline-block;font-size:1.35rem;letter-spacing:.08em;padding:10px 16px;border:1px dashed var(--line,#ccc);border-radius:10px;background:var(--surface,transparent);user-select:all;word-break:break-all}
+.lock .link{margin-top:8px}
