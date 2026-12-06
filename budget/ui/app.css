@@ -732,3 +732,5 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .first-steps li{margin:2px 0}.first-steps a{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
 .first-steps .fs-dot{width:18px;height:18px;flex:none;border:2px solid var(--line);border-radius:50%}
 .first-steps .fs-done{display:flex;align-items:center;gap:10px;min-height:40px;color:var(--soft)}.first-steps .fs-done svg{color:var(--c-in)}
+/* the phone's Disconnect button keeps a full 44 px tap area (Companion screen test, 7 Dec 2026) */
+@media not ((min-width:960px) and (pointer:fine)){.linked-off{min-height:44px}}
