@@ -78,15 +78,41 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 </ol>
 <p>While you add an entry, you can also make a new category right in the list: open <strong>Category</strong> (or <strong>What was it for?</strong> for income) and choose <strong>Add a new category</strong>. To rename a category or hide one you no longer use, open it under <strong>Accounts</strong>, <strong>Categories</strong>, and choose <strong>Change</strong>.</p>
 
-<h2 id="import">4. Import a bank statement</h2>
+<h2 id="import">4. Import a bank statement or your own sheet</h2>
 <ol>
 <li>Download the statement from your bank's website or app as CSV, Excel or PDF.</li>
-<li>In NSBudget, open <strong>More</strong>, then <strong>Import a statement</strong>.</li>
+<li>In NSBudget, open <strong>More</strong>, then <strong>Import entries</strong>, and choose <strong>A bank statement</strong>.</li>
 <li>Choose the account the statement belongs to, then the file. If the PDF has a password, type it. It is not saved.</li>
 <li>Check the lines. Change a category where needed: other lines of the same shop change too. Lines that may already be in NSBudget are not ticked.</li>
 <li>Choose <strong>Add</strong>. If something looks wrong, choose <strong>Undo</strong>, or find the change in <strong>History</strong>.</li>
 </ol>
 <p>The file is read on your device only. Lines NSBudget is not sure about go to <strong>To sort</strong>. A scanned picture of a statement cannot be read: use the CSV or Excel version.</p>
+<h3>Your own sheet, or another budget app</h3>
+<ol>
+<li>Open <strong>More</strong>, then <strong>Import entries</strong>, and choose <strong>My own sheet or another app</strong>. If you are starting a sheet, press <strong>Download the template</strong>: it opens in Excel with the right columns and four examples.</li>
+<li>Choose the Excel or CSV file. An export from Money Manager or another budget app works too.</li>
+<li>Check <strong>Which column is which</strong>. NSBudget matches the columns by their headings; change any that are wrong.</li>
+<li>Check <strong>What each name becomes</strong>: each account and category in the sheet is matched to yours by name. A name NSBudget does not have is added as a new account or category, or you can pick one of yours, or To sort.</li>
+<li>Check the lines and choose <strong>Add</strong>. Lines that may already be in NSBudget are not ticked. Everything, including new accounts and categories, is one change that <strong>Undo</strong> takes back.</li>
+</ol>
+
+<h2 id="photo">Read a bill photo</h2>
+<ol>
+<li>Open a new entry and press <strong>Read a bill photo</strong>. Take a picture of the bill, or choose one.</li>
+<li>NSBudget reads the total, the shop and the date and fills them in. The photo is attached to the entry. Check, choose the category and save.</li>
+</ol>
+<p>The photo is read on your phone. The first time, NSBudget downloads its reading files (about 7 MB) from its own website and keeps them for next time. A sharp, straight photo in good light reads best; long or crumpled bills may need the amount typed.</p>
+
+<h2 id="message">Fill an entry from a bank message</h2>
+<ol>
+<li>In your Messages or UPI app, copy the message about the payment.</li>
+<li>In NSBudget, open a new entry and press <strong>Fill from a bank message</strong> (or long-press the NSBudget icon and choose <strong>Add from a bank message</strong>).</li>
+<li>Paste the message and press <strong>Fill the entry</strong>. The amount, money in or out, the shop or person, the date and the account (from its last numbers) are filled in. Check them, choose the category if needed, and save.</li>
+</ol>
+<p>The message is read on your phone only and is not kept. A web app cannot read your SMS by itself, so the message has to be copied.</p>
+
+<h2 id="summary">Month summary</h2>
+<p>Open <strong>More</strong>, then <strong>Month summary</strong>. It shows one month on one page. Press <strong>Print or save as PDF</strong> to keep it, or <strong>Share</strong> to send it as text, for example on WhatsApp.</p>
 
 <h2 id="budgets">5. Budgets, bills and goals</h2>
 <ul>
@@ -96,7 +122,7 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 </ul>
 
 <h2 id="loans">6. Loans and lending</h2>
-<p>Open <strong>Loans and lending</strong> and choose <strong>Add a loan or person</strong>. Money you lend or borrow is never spending or income. For a loan payment, only the interest and fees count as spending. Each loan or person keeps a history of every payment.</p>
+<p>To share a bill, add the spending as usual and tick <strong>Split with friends</strong>: your share stays spending, and each friend's share is added here as money they owe you. Open <strong>Loans and lending</strong> and choose <strong>Add a loan or person</strong>. Money you lend or borrow is never spending or income. For a loan payment, only the interest and fees count as spending. Each loan or person keeps a history of every payment.</p>
 
 <h2 id="reports">7. Reports</h2>
 <p>Open <strong>Reports</strong> to see spending and income by week, month, year or any dates, by category, shop or account. Tap a total to see the entries behind it. Charts have <strong>Show the numbers</strong> under them, for a table of the same figures.</p>
@@ -123,6 +149,7 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 <li>In <strong>Settings</strong>, under <strong>Screen lock (PIN)</strong>, choose <strong>Set a PIN</strong>. Nobody can then open NSBudget on this device without your PIN: not when the app starts, and not after you leave it. Under <em>Lock the app</em> choose when it locks again (at once when you leave it, or after 1, 5 or 15 minutes).</li>
 <li>When you set the PIN, NSBudget shows a <strong>recovery code</strong> once. Write it down and keep it away from the phone. If you forget the PIN, choose <em>Forgot your PIN?</em> and type the code: the app opens and the PIN is removed, so you can set a new one. <em>New recovery code</em> in Settings makes a new one (the old one stops working).</li>
 <li>The locked screen has a number pad. NSBudget opens as soon as the whole PIN is typed; to press <em>Open</em> yourself instead, turn off <em>Open as soon as the PIN is typed</em> in Settings, under Screen lock (PIN).</li>
+<li>On a phone or computer with a fingerprint reader, face unlock or Windows Hello, tick <em>Unlock with fingerprint or face</em> under Screen lock (PIN). NSBudget then asks for it when you open the app; the PIN still works if it does not.</li>
 <li>After 5 wrong tries the app makes you wait, longer each time. The PIN does not lock the saved data, so also use a screen lock on your phone.</li>
 <li>Choose the eye button on Home to hide amounts when others can see your screen.</li>
 <li>Your <strong>NSBudget ID</strong> is in <strong>Settings</strong>. If you ask us for help, you can share it so we know which budget you mean. Never send us your entries or backups.</li>

@@ -132,6 +132,10 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
   const positive = rows.reduce((n, r) => n + Math.max(0, r.n), 0);
   const last = periodOf(to) < periodOf(now) ? periodOf(to) : periodOf(now);
   const months = ready ? monthly(ready.totals, view.byId, last, isWide ? 12 : 6) : [];
+  /* what you own minus what you owe over a longer time (owner 6 Dec 2026): 6 months to 5 years */
+  const [span, setSpan] = useState(() => Number(localStorage.getItem('nsbudget-net-span')) || (isWide ? 12 : 6));
+  const nets = ready ? monthly(ready.totals, view.byId, last, span) : [];
+  const netChange = nets.length > 1 ? nets.at(-1)!.net - nets[0]!.net : 0;
   const title = by === 'month' ? monthName(periodOf(at)) : by === 'year' ? at.slice(0, 4) : `${showDate(from)} to ${showDate(to)}`;
   const link = (r: { key: string; name: string }): string => {
     const q = new URLSearchParams({ from, to, ...(group === 'payee' ? { find: r.name } : { in: r.key }) });
@@ -172,7 +176,10 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
             <section aria-labelledby="r-months"><h2 id="r-months">Income and spending each month</h2>
               <Bars title="Income and spending each month" names={['Income', 'Spending']} currency={currency} items={months.map((m) => ({ key: m.month, label: shortMonth(m.month), full: monthName(m.month), n: [m.income, m.spending] }))} /></section>
             <section aria-labelledby="r-net"><h2 id="r-net">What you own minus what you owe</h2>
-              <Bars line title="What you own minus what you owe" names={['At the end of the month']} currency={currency} items={months.map((m) => ({ key: m.month, label: shortMonth(m.month), full: monthName(m.month), n: [m.net] }))} />
+              <div className="seg net-span" role="group" aria-label="How far back">{[[6, '6 months'], [12, '1 year'], [24, '2 years'], [60, '5 years']].map(([n, l]) => (
+                <button key={n} type="button" aria-pressed={span === n} onClick={() => { setSpan(n as number); try { localStorage.setItem('nsbudget-net-span', String(n)); } catch { /* fine */ } }}>{l}</button>))}</div>
+              {nets.length > 1 ? <p className="help" data-net-change={netChange}>{netChange >= 0 ? 'Up' : 'Down'} <Amount n={Math.abs(netChange)} currency={currency} /> from {monthName(nets[0]!.month)} to {monthName(nets.at(-1)!.month)}.</p> : null}
+              <Bars line title="What you own minus what you owe" names={['At the end of the month']} currency={currency} items={nets.map((m) => ({ key: m.month, label: span > 24 ? (m.month.endsWith('-01') ? m.month.slice(0, 4) : '') : span > 12 ? (Number(m.month.slice(5)) % 3 === 1 ? shortMonth(m.month) : '') : shortMonth(m.month), full: monthName(m.month), n: [m.net] }))} />
               <p className="help">From your entries. Values you typed for investments and belongings are not included here.</p></section>
           </div>
         </div>

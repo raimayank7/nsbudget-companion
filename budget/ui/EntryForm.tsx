@@ -7,7 +7,7 @@ import { groupOf, RuleError, type Account, type Entry, type EntryFields } from '
 import { plainMoney, readMoney, showDate, showMoney, today } from '../core/money';
 import { periodOf } from '../core/period';
 import { listBills, usedWords, type Overview } from '../core/read';
-import { employerBenefit, percentOf } from '../core/rules';
+import { employerBenefit, lendTo, percentOf } from '../core/rules';
 import {
   ACTIONS, build, buildPay, buildSpecial, choices, describe, emptyForm, emptyPay, emptySpecial, fitsAction, isMoney, KIND_NAMES, takeHome, toForm, toPay, toSpecial, whenOf,
   type Action, type Form, type Pay, type Special, type Tab,
@@ -17,6 +17,11 @@ import { FileError, saveFiles } from '../core/files';
 import { Amount, back, Busy, Choose, Field, Info, Loading, markNew, Money, Problem, refresh, saved, say, swap, Text, Tick, useData, useDraft, useJob, When } from './kit';
 import { feel, getPref, isTouch } from './motion';
 import { loadBudgets, type BudgetRow } from './Plans';
+import { nameKey, readMessage } from '../core/sms';
+import { readBill } from '../core/billtext';
+import { hooks } from '../core/hooks';
+import { prepare } from '../core/files';
+import { brandOf } from '../data/brands';
 
 /* ---- Any kind of form ---- */
 
@@ -269,7 +274,23 @@ export function CommonFields({ view, value, set, noDate, children }: { view: Ove
 /* ---- New and changed entries ---- */
 
 type Employer = { on: boolean; amount: string; account: string; other: string };
-type Draft = { any: Any; saveId: string; id: string; rev: string; keep: boolean; keepName: string; whole: boolean; employer: Employer; files: Pending };
+type Friend = { name: string; amount: string };
+type Friends = { on: boolean; equal: boolean; list: Friend[] };
+const noFriends: Friends = { on: false, equal: true, list: [{ name: '', amount: '' }] };
+type Draft = { any: Any; saveId: string; id: string; rev: string; keep: boolean; keepName: string; whole: boolean; employer: Employer; files: Pending; friends?: Friends };
+
+/* Each friend's share and yours, in paise. Equal: the bill split by everyone (you too); any paisa left over is yours. */
+export function shares(total: number, f: Friends, currency: string): { mine: number; each: { name: string; n: number }[] } | null {
+  const people = f.list.filter((x) => x.name.trim());
+  if (!people.length || !(total > 0)) return null;
+  if (f.equal) {
+    const one = Math.floor(total / (people.length + 1));
+    return { mine: total - one * people.length, each: people.map((x) => ({ name: x.name.trim(), n: one })) };
+  }
+  const each = people.map((x) => ({ name: x.name.trim(), n: readMoney(x.amount, currency) ?? NaN }));
+  if (each.some((x) => !(x.n > 0))) return null;
+  return { mine: total - each.reduce((n, x) => n + x.n, 0), each };
+}
 type Bill = { repeat: ExtraOf<'repeat'>; date: string; amount: number; paid: number };
 
 const ready = (a: Account): boolean => a.type === 'cash' || a.type === 'bank' || a.type === 'wallet' || a.type === 'card';
@@ -379,6 +400,34 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
   const save = (another: boolean): void => void job.run('Saving…', async () => {
     const fields = buildAny(any, view.byId, currency);
     const commands: Command[] = [entry ? { do: 'entry.edit', id, rev, fields } : { do: 'entry.add', id, fields }];
+    /* Split with friends: your share stays spending; the friends' shares are one entry of money lent to them (owner 6 Dec 2026) */
+    const fr = draft.value.friends;
+    if (!entry && !bill && fr?.on && any.is === 'form' && any.f.tab === 'spend' && any.f.parts.length === 1) {
+      const total = readMoney(any.f.amount, currency) ?? 0;
+      const sh = shares(total, fr, currency);
+      if (!sh) throw new RuleError("Type each friend's name, and their share if the bill is not split equally.");
+      if (sh.mine < 0) throw new RuleError("The friends' shares add up to more than the bill.");
+      const made: Command[] = [];
+      const lent: { account: string; amount: number }[] = [];
+      for (const x of sh.each) {
+        const key = x.name.toLowerCase();
+        let aid = view.accounts.find((a) => a.state === 'live' && a.type === 'lent' && a.name.trim().toLowerCase() === key)?.id
+          ?? made.find((c) => c.do === 'account.add' && (c.fields as { name: string }).name.toLowerCase() === key)?.id;
+        if (!aid) {
+          aid = newId();
+          made.push({ do: 'account.add', id: aid, fields: { name: x.name.slice(0, 80), type: 'lent', currency, from: '', locked: false, hidden: false, note: '' } });
+        }
+        const same = lent.find((l) => l.account === aid);
+        if (same) same.amount += x.n;
+        else lent.push({ account: aid, amount: x.n });
+      }
+      const tags = [any.f.tags, 'split'].filter(Boolean).join(', ');
+      commands.length = 0;
+      commands.push(...made);
+      if (sh.mine > 0) commands.push({ do: 'entry.add', id, fields: build({ ...any.f, amount: plainMoney(sh.mine, currency), tags }, view.byId, currency) });
+      const w = whenOf({ ...any.f, tags });
+      commands.push({ do: 'entry.add', id: id + '-s', fields: lendTo({ ...w, note: (w.note ? w.note + ' · ' : '') + 'Their share of the bill' }, any.f.account, lent) });
+    }
     if (any.is === 'pay' && !entry && employer.on) {
       const amount = readMoney(employer.amount, currency);
       if (amount === null || !view.byId.get(employer.account) || !view.byId.get(employer.other)) throw new RuleError('Complete the employer\'s share, or untick it.');
@@ -437,6 +486,7 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
           back(bill ? '/bills' : '/entries');
         }}>Cancel</button></div>
       {bill ? <p className="notice" data-bill={bill.date}>Bill date: <strong>{showDate(bill.date)}</strong>. {bill.paid ? `${showMoney(bill.paid, currency)} of ${showMoney(bill.amount, currency)} has been added.` : `Usual amount: ${showMoney(bill.amount, currency)}.`} NSBudget keeps a record, but does not make the payment.</p> : null}
+      {!entry && !bill && any.is === 'form' ? <PasteMessage view={view} f={any.f} set={(p) => set(withPart(any, p))} open={location.hash.includes('paste=1')} attach={(row) => { const fl = draft.value.files ?? noPending(); draft.set({ files: { ...fl, add: [...fl.add, row] } }); }} /> : null}
       {draft.changed && !job.busy ? <p className="help" data-draft>Not saved yet. Your typing is kept while the app is open.</p> : null}
       {old ? <div className="notice"><p>This entry has changed since you started editing it. Your typing has not been saved.</p>
         <button type="button" onClick={() => draft.clear(fresh(start))}>Use the newest version</button></div> : null}
@@ -446,6 +496,7 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
       }}>
         <EntryDay value={any.f.date}><AnyFields view={view} value={any} set={set} tabs={tabs} first={first} links={links} pad={pad} /></EntryDay>
 
+        {!entry && !bill && any.is === 'form' && any.f.tab === 'spend' && any.f.parts.length === 1 ? <SplitFriends view={view} total={readMoney(any.f.amount, currency) ?? 0} value={draft.value.friends ?? noFriends} set={(p) => draft.set({ friends: { ...(draft.value.friends ?? noFriends), ...p } })} /> : null}
         {any.is === 'pay' && !entry ? <EmployerPart view={view} value={employer} set={(p) => draft.set({ employer: { ...employer, ...p } })} /> : null}
         <CommonFields view={view} value={any} set={set}>
           {!entry && !bill && !(any.is === 'form' && any.f.tab === 'unsure') ? <>
@@ -497,4 +548,115 @@ function help(a: Account | undefined, side: 'from' | 'to'): string {
   if (a.type === 'loan') return side === 'from' ? 'This is new loan money. It raises what you owe.' : '';
   if (a.type === 'advance') return side === 'from' ? 'This is a new advance. It is not income until you earn it.' : 'This is an advance you paid back.';
   return a.locked && groupOf(a.type) === 'own' ? 'This money is locked, so it is not shown as ready to spend.' : '';
+}
+
+/* Fill the form from a bank SMS or UPI app message the person pastes (owner 6 Dec 2026). Read on this device only; the person checks
+   the form and saves it as usual. The account is found by the last numbers in its name or note; the category by a shop or person
+   given one before. */
+function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overview; f: Form; set: (p: Partial<Form>) => void; open: boolean; attach: (row: Awaited<ReturnType<typeof prepare>>) => void }) {
+  const [open, setOpen] = useState(startOpen);
+  const [text, setText] = useState('');
+  const [note, setNote] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (open) box.current?.focus(); }, [open]);
+  const { currency } = view.settings;
+  const fill = (t: string): void => {
+    const m = readMessage(t);
+    if (!m.amount) { setNote('No amount was found in this message. Paste the whole message from your bank or UPI app.'); return; }
+    const live = view.accounts.filter((a) => a.state === 'live');
+    const acct = m.last4 ? live.find((a) => isMoney(a) && (a.name + ' ' + a.note).includes(m.last4)) : undefined;
+    const name = brandOf(m.payee)?.name ?? m.payee;
+    const core = nameKey(name);
+    const known = core ? view.extras.find((x): x is ExtraOf<'payee'> => x.kind === 'payee' && nameKey(x.data.name) === core) : undefined;
+    const cat = known?.data.account ? view.byId.get(known.data.account) : undefined;
+    const p: Partial<Form> = { amount: plainMoney(m.amount, currency), payee: name, ...(m.date && { date: m.date }), ...(m.ref && !f.note && { note: 'Ref ' + m.ref }), ...(acct && { account: acct.id }) };
+    if (m.dir === 'in') { p.tab = 'income'; if (cat?.type === 'income') p.income = cat.id; }
+    else { p.tab = 'spend'; if (cat?.type === 'expense') p.parts = [{ account: cat.id, amount: '' }]; }
+    set(p);
+    setOpen(false);
+    setText('');
+    setNote(`Filled from the message: ${m.dir === 'in' ? 'money in' : 'money out'} ${showMoney(m.amount, currency)}${name ? ', ' + name : ''}${m.date ? ', ' + showDate(m.date) : ''}${acct ? ', ' + acct.name : m.last4 ? ` (no account ending ${m.last4} found: choose it)` : ''}. Check it and save.`);
+  };
+  /* A bill photo (NSBudget only): the text is read on this device, the total, date and shop fill the form, the photo is attached. */
+  const [reading, setReading] = useState('');
+  const photo = (file: File): void => {
+    setNote('');
+    setReading('Getting the photo ready…');
+    void (async () => {
+      try {
+        const row = await prepare(file);
+        attach(row);
+        setReading('Reading the bill… (the first time takes longer)');
+        const ocr = await hooks.ocr!();
+        const text = await ocr.readPhoto(row.blob, (p) => setReading(`Reading the bill… ${Math.round(p * 100)}%`));
+        const b = readBill(text);
+        const p: Partial<Form> = { tab: 'spend', ...(b.amount && { amount: plainMoney(b.amount, currency) }), ...(b.shop && !f.payee && { payee: b.shop }), ...(b.date && { date: b.date }) };
+        const known = b.shop ? view.extras.find((x): x is ExtraOf<'payee'> => x.kind === 'payee' && nameKey(x.data.name) === nameKey(b.shop)) : undefined;
+        const cat = known?.data.account ? view.byId.get(known.data.account) : undefined;
+        if (cat?.type === 'expense') p.parts = [{ account: cat.id, amount: '' }];
+        set(p);
+        setNote(b.amount ? `Read from the photo: ${showMoney(b.amount, currency)}${b.shop ? ', ' + b.shop : ''}${b.date ? ', ' + showDate(b.date) : ''}. The photo is attached. Check it and save.` : 'The total could not be read from this photo. The photo is attached; type the amount. A sharp, straight photo in good light reads best.');
+      } catch (e) {
+        setNote('The photo could not be read: ' + ((e as Error).message || 'try again') + '.');
+      } finally {
+        setReading('');
+      }
+    })();
+  };
+  if (!open) {
+    return (
+      <div className="paste-msg">
+        <div className="row">
+          <button type="button" className="plain-button" data-paste-open onClick={() => setOpen(true)}>Fill from a bank message</button>
+          {hooks.ocr ? <label className="button plain-button" data-bill-photo>Read a bill photo<input type="file" accept="image/*" capture="environment" className="sr" name="billphoto" disabled={!!reading} onChange={(e) => { const fl = e.target.files?.[0]; e.target.value = ''; if (fl) photo(fl); }} /></label> : null}
+        </div>
+        {reading ? <p className="soft" role="status" data-reading>{reading}</p> : null}
+        {note ? <p className="help" data-paste-note>{note}</p> : null}
+      </div>
+    );
+  }
+  return (
+    <div className="paste-msg open" data-paste>
+      <label htmlFor="paste-text"><strong>Paste the SMS or UPI app message</strong></label>
+      <textarea id="paste-text" name="pastetext" ref={box} rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Rs.450.00 debited from A/c XX1234 on 05-12-26 to VPA shop@bank…" />
+      <p className="help">Copy the message in your Messages or UPI app, then paste it here. It is read on this phone only and is not kept.</p>
+      {note ? <p className="problem">{note}</p> : null}
+      <div className="row">
+        <button type="button" className="main" onClick={() => fill(text)} disabled={!text.trim()}>Fill the entry</button>
+        {navigator.clipboard?.readText ? <button type="button" onClick={() => void navigator.clipboard.readText().then((t) => { setText(t); fill(t); }, () => setNote('NSBudget was not allowed to read the copied text. Paste it into the box instead.'))}>Paste and fill</button> : null}
+        <button type="button" className="plain-button" onClick={() => { setOpen(false); setNote(''); }}>Close</button>
+      </div>
+    </div>
+  );
+}
+
+/* Split a bill with friends (owner 6 Dec 2026): you paid the whole bill; your share is spending, theirs is money lent to them and
+   shows in Loans and lending until they pay you back. Friends are the people you lend to; a new name becomes a new person there. */
+function SplitFriends({ view, total, value, set }: { view: Overview; total: number; value: Friends; set: (p: Partial<Friends>) => void }) {
+  const { currency } = view.settings;
+  const people = view.accounts.filter((a) => a.state === 'live' && a.type === 'lent').map((a) => a.name).sort();
+  const sh = value.on ? shares(total, value, currency) : null;
+  const row = (i: number, p: Partial<Friend>): void => set({ list: value.list.map((x, j) => (j === i ? { ...x, ...p } : x)) });
+  return (
+    <div className="friends" data-friends>
+      <Tick name="friends" label="Split with friends" help="You paid the whole bill. Your share is spending; each friend's share is money they owe you, in Loans and lending." on={value.on} set={(on) => set({ on })} />
+      {value.on ? <>
+        <datalist id="friend-names">{people.map((n) => <option key={n} value={n} />)}</datalist>
+        <Tick name="friendsequal" label="Split equally between everyone, you too" on={value.equal} set={(equal) => set({ equal })} />
+        <ul className="friend-list">
+          {value.list.map((x, i) => (
+            <li key={i}>
+              <label className="sr" htmlFor={'fr-' + i}>Friend {i + 1}</label>
+              <input id={'fr-' + i} name={'friend' + i} list="friend-names" autoComplete="off" maxLength={80} placeholder="Friend's name" value={x.name} onChange={(e) => row(i, { name: e.target.value })} />
+              {value.equal ? <span className="friend-share">{sh && x.name.trim() ? showMoney(sh.each[value.list.filter((y, j) => j < i && y.name.trim()).length]?.n ?? 0, currency) : ''}</span>
+                : <input name={'friendamt' + i} inputMode="decimal" aria-label={`${x.name || 'Friend ' + (i + 1)}'s share`} placeholder="Share" value={x.amount} onChange={(e) => row(i, { amount: e.target.value })} />}
+              {value.list.length > 1 ? <button type="button" className="icon plain-button" aria-label={`Remove ${x.name || 'this friend'}`} onClick={() => set({ list: value.list.filter((_, j) => j !== i) })}><X size={18} aria-hidden="true" /></button> : null}
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="plain-button" onClick={() => set({ list: [...value.list, { name: '', amount: '' }] })}>Add a friend</button>
+        {sh ? <p className={'help' + (sh.mine < 0 ? ' problem' : '')} data-split-mine={sh.mine}>{sh.mine < 0 ? "The friends' shares add up to more than the bill." : <>Your share: <strong>{showMoney(sh.mine, currency)}</strong> (spending). Lent: {sh.each.map((e) => `${e.name} ${showMoney(e.n, currency)}`).join(', ')}.</>}</p> : null}
+      </> : null}
+    </div>
+  );
 }

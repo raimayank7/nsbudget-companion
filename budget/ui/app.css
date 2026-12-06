@@ -561,3 +561,29 @@ main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:
 .pinpad>.link{margin-top:auto;padding-top:18px}
 @media(max-height:640px){main.lock.pinpad{padding-top:16px}.pinpad .nslogo{margin-bottom:10px}.keypad{--k:64px;gap:10px 22px}.keypad button{font-size:1.5rem}}
 @media(min-width:960px) and (pointer:fine){.keypad{--k:64px;gap:10px 18px}.keypad button{font-size:1.4rem}}
+/* Import: what kind, and your own sheet (6 Dec 2026) */
+.imp-what{border:0;padding:0;margin:0 0 18px;display:grid;gap:8px}.imp-what legend{font-weight:650;margin-bottom:6px}
+.imp-what label{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--thin);border-radius:var(--r);background:var(--card);cursor:pointer}
+.imp-what label:has(input:checked){border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}.imp-what input{margin-top:4px}.imp-what small{display:block}
+.sh-part{margin:0 0 22px}.sh-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 14px}
+.sh-names{list-style:none;margin:0 0 10px;padding:0;border:1px solid var(--thin);border-radius:var(--r);background:var(--card)}
+.sh-names li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--thin)}.sh-names li:last-child{border:0}
+.sh-names li>span{flex:1 1 160px;min-width:0}.sh-names select{flex:1 1 170px;min-width:0;max-width:100%}
+.imp-list .bad{color:var(--bad)}
+.sh-fold>summary{cursor:pointer;color:var(--ac);font-weight:600;min-height:44px;display:flex;align-items:center}.sh-fold[open]>summary{margin-bottom:8px}
+/* Fill an entry from a bank message */
+.paste-msg{margin:0 0 12px}.paste-msg.open{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--thin);border-radius:var(--r);background:var(--band)}
+.paste-msg textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--field);color:var(--ink);resize:vertical}
+/* Month summary: one A4 page to print, save as PDF or share */
+.summary .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.summary .head .row{display:flex;gap:8px;flex-wrap:wrap}
+.sum-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px}
+.sum-big p{margin:0;padding:12px 14px;border:1px solid var(--thin);border-radius:var(--r);background:var(--card)}.sum-big strong{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums}.sum-big .in{color:var(--c-in)}.sum-big .bad{color:var(--bad)}
+.sum-table{width:100%;border-collapse:collapse;margin:0 0 16px}.sum-table :is(th,td){padding:7px 8px;border-bottom:1px solid var(--thin);text-align:start;vertical-align:top}.sum-table th[scope=row]{font-weight:500;position:relative}
+.sum-table .n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}.sum-table thead th{font-size:.82rem;color:var(--soft);font-weight:600}.sum-table tr.over td{color:var(--bad)}
+.sum-bar{display:block;height:4px;margin-top:4px;border-radius:2px;background:var(--c-out);min-width:2px}
+.print-only{display:none}
+@media print{.print-only{display:block}.summary .month{display:none}.summary h1{font-size:16pt}.sum-big p{border:1px solid #999;background:none}.sum-table :is(th,td){padding:4px 6px}.sum-bar{print-color-adjust:exact;-webkit-print-color-adjust:exact}.summary section{break-inside:avoid}@page{size:A4;margin:14mm}}
+.net-span{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.net-span button{min-height:44px;padding:4px 14px;font-size:.9rem}@media(min-width:960px) and (pointer:fine){.net-span button{min-height:34px}}.net-span button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}
+/* Split a bill with friends */
+.friends{margin:6px 0 12px}.friend-list{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}.friend-list li{display:flex;gap:6px;align-items:center}.friend-list input{flex:1 1 auto;min-width:0}.friend-list input[name^=friendamt]{flex:0 0 7.5em}.friend-share{flex:0 0 auto;min-width:6em;text-align:end;font-variant-numeric:tabular-nums;color:var(--soft)}
+.pinpad .bio-btn{margin-top:18px;gap:8px;border-radius:999px;padding:10px 20px}

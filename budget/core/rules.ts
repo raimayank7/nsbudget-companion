@@ -28,6 +28,9 @@ export const spend = (w: When, from: string, parts: Part[]): EntryFields => make
 export const refund = (w: When, into: string, parts: Part[]): EntryFields => make('refund', w, [{ account: into, amount: sum(parts) }], parts);
 export const earn = (w: When, into: string, income: string, amount: number): EntryFields => make('income', w, [{ account: into, amount }], [{ account: income, amount }]);
 
+/* Money lent to one or more people at once, such as their shares of a bill you paid (owner 6 Dec 2026). Not spending. */
+export const lendTo = (w: When, from: string, parts: Part[]): EntryFields => make('lend', w, parts, [{ account: from, amount: sum(parts) }]);
+
 /* Money received or paid for a reason that is not known yet. It is not income or spending until it is sorted. */
 export const unknownIn = (w: When, into: string, amount: number): EntryFields => make('sort', w, [{ account: into, amount }], [{ account: SORT, amount }], true);
 export const unknownOut = (w: When, from: string, amount: number): EntryFields => make('sort', w, [{ account: SORT, amount }], [{ account: from, amount }], true);
