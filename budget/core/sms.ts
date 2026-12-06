@@ -18,7 +18,7 @@ export function dateOf(s: string): string {
   return '';
 }
 /* Names compared without case, spaces, signs or words like Pvt Ltd. */
-export const nameKey = (s: string): string => s.toLowerCase().replace(/(pvt|private|ltd|limited|llp|inc|co|company|the|stores?|shop)/g, '').replace(/[^a-z0-9]+/g, '');
+export const nameKey = (s: string): string => s.toLowerCase().replace(/\b(pvt|private|ltd|limited|llp|inc|co|company|the|stores?|shop)\b/g, '').replace(/[^a-z0-9]+/g, '');
 
 export type Message = { dir: 'in' | 'out' | ''; amount: number; payee: string; date: string; last4: string; ref: string };
 

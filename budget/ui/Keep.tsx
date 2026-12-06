@@ -46,7 +46,7 @@ export function KeepParts({ view }: { view: Overview }) {
   const live = view.accounts.filter((a) => a.state === 'live');
   const spendCats = live.filter((a) => a.type === 'expense');
   const golds = view.extras.filter((x): x is ExtraOf<'holding'> => x.kind === 'holding' && x.state === 'live' && !!x.data.karat);
-  const goldAccounts = live.filter((a) => a.type === 'investment' || a.type === 'thing');
+  const goldAccounts = live.filter((a) => a.type === 'investment');
   const last = useData(() => getDevice<{ rate: number; date: string }>('gold-rate'), [view.extras]);
   const now = today();
   const states = useData(async () => {

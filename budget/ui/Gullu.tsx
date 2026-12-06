@@ -11,7 +11,7 @@ import { useEffect, useRef } from 'react';
 type Act = 'in' | 'blink' | 'blink2' | 'look' | 'hop' | 'wave' | 'tilt' | 'shiver';
 /* Settings › Show animations off marks the page data-still (motion.ts) */
 const calm = (): boolean => 'still' in document.documentElement.dataset || matchMedia('(prefers-reduced-motion: reduce)').matches;
-function useLife(mood: Mood, poke: number): { ref: React.RefObject<SVGSVGElement | null>; tap: () => void } {
+function useLife(mood: Mood, poke: number, lively: boolean): { ref: React.RefObject<SVGSVGElement | null>; tap: () => void } {
   const ref = useRef<SVGSVGElement>(null);
   const play = (act: Act, ms: number): void => {
     const el = ref.current;
@@ -36,15 +36,28 @@ function useLife(mood: Mood, poke: number): { ref: React.RefObject<SVGSVGElement
       t += 1300 + Math.random() * 2600;
       at(t, () => play(act, ms));
     }
-    return () => timers.forEach(clearTimeout);
-  }, [mood]);
+    /* lively (the companion on Home): small actions keep coming at uneven times while the page is in view */
+    let loop = 0;
+    if (lively && mood !== 'sleep') {
+      const acts: [Act, number][] = [['blink', 260], ['look', 1700], ['blink2', 520], ['blink', 260], ['look', 1700], ['hop', 800], ['tilt', 2400]];
+      const next = (): void => {
+        loop = window.setTimeout(() => {
+          if (document.visibilityState === 'visible') { const [act, ms] = acts[Math.floor(Math.random() * acts.length)]!; play(act, ms); }
+          next();
+        }, 6000 + Math.random() * 9000);
+      };
+      next();
+    }
+    return () => { timers.forEach(clearTimeout); clearTimeout(loop); };
+  }, [mood, lively]);
   /* poke: the parent asks for a hop (something was saved) */
   useEffect(() => { if (poke) play('hop', 800); }, [poke]);
   return { ref, tap: () => { play('hop', 800); if (mood === 'wave') window.setTimeout(() => play('wave', 1900), 300); } };
 }
 
-export function Gullu({ mood = 'happy', size = 96, label, poke = 0 }: { mood?: Mood; size?: number; label?: string; poke?: number }) {
-  const { ref, tap } = useLife(mood, poke);
+/* look: where to look, -1 to 1 on each side (the companion looks towards a tap) */
+export function Gullu({ mood = 'happy', size = 96, label, poke = 0, lively = false, look }: { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null }) {
+  const { ref, tap } = useLife(mood, poke, lively);
   const ink = '#3b2418';
   const eyes = mood === 'sleep'
     ? <g stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none"><path d="M43 60q5 4 10 0" /><path d="M67 60q5 4 10 0" /></g>
@@ -58,7 +71,7 @@ export function Gullu({ mood = 'happy', size = 96, label, poke = 0 }: { mood?: M
   const brows = mood === 'worry' ? <g stroke={ink} strokeWidth="2.6" strokeLinecap="round"><path d="M42 52l9-4" /><path d="M78 52l-9-4" /></g>
     : mood === 'think' ? <path d="M66 49q6-3 11 0" stroke={ink} strokeWidth="2.6" strokeLinecap="round" fill="none" /> : null;
   return (
-    <svg ref={ref} onPointerDown={tap} className={'gullu g-' + mood} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg ref={ref} onPointerDown={tap} style={look ? ({ '--lx': `${(look.x * 3).toFixed(2)}px`, '--ly': `${(look.y * 2).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'gullu g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <ellipse cx="60" cy="113" rx="32" ry="4.5" fill="#000" opacity=".12" className="g-shadow" />
       <g className="g-hop"><g className="g-body">
         {/* feet */}

@@ -10,6 +10,7 @@ import { choices, isMoney, shown, TYPES, typeName, hasThread } from './entry';
 import { EntryList } from './Entries';
 import { Mark } from './icons';
 import { Holdings } from './Holdings';
+import { PayCard, PAY_TYPES } from './Pay';
 import { ACCOUNT_BRANDS, brandOf, findBrands, type Brand } from '../data/brands';
 import { CategoryTrend } from './Reports';
 import { Amount, back, Busy, Field, Loading, Money, Problem, saved, say, Text, Tick, useData, useDraft, useJob, When } from './kit';
@@ -93,6 +94,7 @@ export function AccountPage({ view, id }: { view: Overview; id: string }) {
         {a.note ? <p>{a.note}</p> : null}
       </section>
       {isCategory ? null : <p className="row"><a className="button main" href={'#/new?account=' + id}>Add entry</a>{hasThread(a) ? <a className="button" href={'#/debt/' + id}>Open debt thread</a> : null}</p>}
+      {PAY_TYPES.includes(a.type) ? <PayCard view={view} account={a} /> : null}
       {a.type === 'expense' || a.type === 'income' ? <CategoryTrend key={id} id={id} name={a.name} currency={currency} income={a.type === 'income'} /> : null}
       {a.type === 'investment' ? <Holdings view={view} account={a} /> : null}
       {valued && !w?.items ? <Values view={view} account={a} /> : null}

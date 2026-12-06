@@ -24,7 +24,13 @@ export type Past = { account: string; date: string; paid: number; cost: number; 
 /* units is text, so it stays exactly as typed. */
 export type Holding = { account: string; name: string; from: string; units: string; cost: number; value: number; date: string; karat?: 24 | 22 | 18 | 14 };
 
-export type ExtraMap = { plan: Plan; repeat: Repeat; due: Due; goal: Goal; payee: Payee; past: Past; holding: Holding; auto: Auto };
+/* Payment details of one own account (owner 6 Dec 2026): shared with one tap, and the UPI ID makes a QR to receive money.
+   Kept on this device and in backups like everything else. Each part may be empty. */
+export type PayInfo = { account: string; holder: string; bank: string; number: string; ifsc: string; upi: string; branch: string };
+export const isIfsc = (v: string): boolean => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v);
+export const isUpi = (v: string): boolean => /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$/.test(v);
+
+export type ExtraMap = { plan: Plan; repeat: Repeat; due: Due; goal: Goal; payee: Payee; past: Past; holding: Holding; auto: Auto; payinfo: PayInfo };
 export type ExtraKind = keyof ExtraMap;
 export type ExtraFields = { [K in ExtraKind]: { kind: K; data: ExtraMap[K] } }[ExtraKind];
 /* key stops two of the same thing. accounts lists every account it uses. Both are worked out from the data. */
@@ -53,6 +59,8 @@ const PARTS: Record<ExtraKind, Check> = {
   payee: shape({ name: text(80, 1), from: isFrom, account: (v) => v === '' || isId(v) }),
   past: shape({ account: isId, date: isDate, paid: isWhole(1, MAX_AMOUNT), cost: money, note: text(500) }),
   holding: shape({ account: isId, name: text(80, 1), from: isFrom, units: (v) => typeof v === 'string' && /^(\d{1,12}(\.\d{1,8})?)?$/.test(v), cost: money, value: money, date: isDate }, { karat: (v) => [24, 22, 18, 14].includes(v as number) }),
+  payinfo: shape({ account: isId, holder: text(80), bank: text(80), number: (v) => typeof v === 'string' && /^(\d{6,18})?$/.test(v),
+    ifsc: (v) => typeof v === 'string' && (v === '' || isIfsc(v)), upi: (v) => typeof v === 'string' && (v === '' || isUpi(v)), branch: text(80) }),
   auto: shape({ name: text(80, 1), how: one('regular', 'doc', 'limit', 'interest', 'move', 'emi', 'value', 'rise', 'card', 'salary', 'trip', 'challenge', 'tax'), account: (v) => v === '' || isId(v), on: bool, start: isDate }, {
     end: dateOrNone, section: one('80c', '80d'),
     every: one('week', 'month', 'quarter', 'half', 'year'), flow: one('out', 'in', 'move'),
@@ -76,6 +84,7 @@ export function keyOf(x: ExtraFields): string {
   if (x.kind === 'plan') return `plan|${x.data.account}|${x.data.from}`;
   if (x.kind === 'due') return `due|${x.data.repeat}|${x.data.date}`;
   if (x.kind === 'payee') return `payee|${x.data.name.trim().toLowerCase()}`;
+  if (x.kind === 'payinfo') return `payinfo|${x.data.account}`;
   return '';
 }
 
@@ -135,6 +144,8 @@ export function checkExtra(x: ExtraFields, find: (id: string) => Account | undef
     if (g !== 'expense' && g !== 'income') throw new RuleError('Choose a spending or income category.');
   } else if (x.kind === 'auto') {
     for (const id of [x.data.account, x.data.other ?? '', x.data.into ?? ''].filter(Boolean)) live(id);
+  } else if (x.kind === 'payinfo') {
+    if (!['bank', 'wallet', 'savings'].includes(live(x.data.account).type)) throw new RuleError('Payment details can be kept only on a bank, wallet or savings account.');
   } else if (x.kind === 'past') {
     if (!['loan', 'borrowed', 'card', 'lent'].includes(live(x.data.account).type)) throw new RuleError('Earlier payments can be added only to money owed or lent.');
   } else if (live(x.data.account).type !== 'investment') throw new RuleError('Only an investment account can have a list of investments.');

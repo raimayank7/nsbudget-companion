@@ -22,6 +22,9 @@ export const TIPS: string[] = [
   'Swipe the month on Home left or right to see another month.',
   'A SIP can go up by itself every year: add a top-up in Recurring entries.',
   'Save a backup after a big change. A backup file is the only way to move your budget.',
+  'Getting paid? Long-press the NSBudget icon and choose Receive money to show your UPI QR.',
+  'Keep your account number, IFSC and UPI ID on the account, and share them with one tap.',
+  'Hold me down to open Tell me straight away.',
 ];
 
 /* What Gullu would say now, most useful first. Pure, so it can be tested. */

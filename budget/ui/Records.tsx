@@ -11,7 +11,7 @@ import { Ask, Busy, count, Loading, Problem, saved, say, showTime, useData, useJ
 
 type Kind = 'entry' | 'account' | 'value' | 'extra';
 
-const EXTRAS: Record<Extra['kind'], string> = { plan: 'Budget', repeat: 'Bill or saved entry', due: 'Bill date', goal: 'Goal', payee: 'Saved name', past: 'Older payment', holding: 'Investment', auto: 'Worked out by NSBudget' };
+const EXTRAS: Record<Extra['kind'], string> = { plan: 'Budget', repeat: 'Bill or saved entry', due: 'Bill date', goal: 'Goal', payee: 'Saved name', past: 'Older payment', holding: 'Investment', auto: 'Worked out by NSBudget', payinfo: 'Payment details' };
 
 function extraLine(x: Extra, view: Overview): string {
   const { currency } = view.settings;
@@ -24,6 +24,7 @@ function extraLine(x: Extra, view: Overview): string {
   if (x.kind === 'goal') return `${x.data.name}, ${showMoney(x.data.target, currency)}`;
   if (x.kind === 'past') return `${name(x.data.account)}, ${showMoney(x.data.paid, currency)} on ${showDate(x.data.date)}`;
   if (x.kind === 'holding') return `${x.data.name}, ${showMoney(x.data.value, currency)}`;
+  if (x.kind === 'payinfo') return `Payment details of ${name(x.data.account)}`;
   return x.data.name;
 }
 

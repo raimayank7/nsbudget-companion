@@ -564,7 +564,7 @@ main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:
 /* Import: what kind, and your own sheet (6 Dec 2026) */
 .imp-what{border:0;padding:0;margin:0 0 18px;display:grid;gap:8px}.imp-what legend{font-weight:650;margin-bottom:6px}
 .imp-what label{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--thin);border-radius:var(--r);background:var(--card);cursor:pointer}
-.imp-what label:has(input:checked){border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}.imp-what input{margin-top:4px}.imp-what small{display:block}
+.imp-what label:has(input:checked){border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}.imp-what input{flex:none;width:22px;height:22px;min-height:0;padding:0;margin:3px 0 0;accent-color:var(--ac)}.imp-what label>span{flex:1;min-width:0}.imp-what small{display:block}
 .sh-part{margin:0 0 22px}.sh-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 14px}
 .sh-names{list-style:none;margin:0 0 10px;padding:0;border:1px solid var(--thin);border-radius:var(--r);background:var(--card)}
 .sh-names li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--thin)}.sh-names li:last-child{border:0}
@@ -671,5 +671,23 @@ html[data-still] .bubble{animation:none}@media (prefers-reduced-motion:reduce){.
 .badges .badge-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--band);color:var(--soft)}.badges .got .badge-ic{background:linear-gradient(var(--gold-hi),var(--gold));color:var(--gold-ink)}
 .badges small{color:var(--soft)}
 /* Gullu steps aside while a note (toast) is showing in the same corner */
-.buddy{transition:opacity .2s,transform .2s}body:has(.toast [data-toast] p) .buddy:not(:has(.bubble)){opacity:0;transform:translateY(12px);pointer-events:none}
-@media(min-width:960px){body:has(.toast [data-toast] p) .buddy:not(:has(.bubble)){opacity:1;transform:none;pointer-events:auto}}
+.buddy{transition:opacity .2s,transform .2s}body:has(.toast [data-toast] p) .buddy:not(:has(.bubble)){transform:translateY(-64px)}
+@media(min-width:960px){body:has(.toast [data-toast] p) .buddy:not(:has(.bubble)){transform:none}}
+/* Payment details and Receive money (6 Dec 2026) */
+.pay-card dl{margin:0 0 12px;display:block;grid-template-columns:none}
+.pay-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--thin)}.pay-row:last-child{border:0}
+.pay-row dt{color:var(--soft);font-size:.92rem}.pay-row dd{margin:0;display:flex;align-items:center;gap:2px;font-weight:600;min-width:0;text-align:right}
+.pay-row dd span{overflow-wrap:anywhere}.pay-row .icon{min-width:40px;min-height:40px}
+.receive-box{margin-top:12px}
+.receive{display:grid;gap:16px;align-items:start}
+@media(min-width:720px){.receive{grid-template-columns:minmax(0,1fr) 300px}}
+.qr-card{margin:0;padding:16px;border-radius:16px;background:#fff;color:#111;border:1px solid var(--thin);box-shadow:0 8px 24px #0001;text-align:center;max-width:320px;justify-self:center;width:100%}
+.qr-card .qr{width:100%;max-width:260px;height:auto;display:block;margin:0 auto}
+.qr-card figcaption{display:flex;flex-direction:column;gap:2px;margin-top:8px}.qr-card figcaption span{color:#444;font-size:.92rem;overflow-wrap:anywhere}.qr-card b{font-size:1.25rem;margin-top:4px}.qr-card small{color:#555}
+/* Gullu, livelier (6 Dec 2026): a short word, eyes towards a tap, ducking while the page scrolls */
+.quip{margin:0;max-width:220px;padding:7px 12px;border-radius:14px 14px 14px 4px;background:var(--ink);color:var(--bg);font-weight:600;font-size:.92rem;box-shadow:0 6px 18px #0003;animation:bubble .3s cubic-bezier(.3,1.4,.5,1) both;transform-origin:16px 100%}
+@media(min-width:960px){.quip{border-radius:14px 14px 4px 14px;transform-origin:calc(100% - 16px) 100%}}
+.buddy.ducked{transform:translateY(46px);opacity:.55}
+.gullu .g-look{transition:transform .35s cubic-bezier(.3,.7,.4,1)}.gullu.g-looking:not([data-look]) .g-look{transform:translate(var(--lx),var(--ly))}
+.buddy-button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.quip{animation:none}.buddy,.gullu .g-look{transition:none}}
