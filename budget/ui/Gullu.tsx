@@ -74,7 +74,7 @@ export function Gullu({ mood = 'happy', size = 96, label, poke = 0 }: { mood?: M
         <rect x="42" y="19" width="36" height="9" rx="4.5" fill="#0e7c6f" />
         <rect x="52" y="21.5" width="16" height="3.6" rx="1.8" fill="#063a34" />
         {/* the coin in the slot */}
-        <g className="g-coin"><circle cx="60" cy="15" r="7.5" fill="#e7c56d" stroke="#c4952f" strokeWidth="2" /><text x="60" y="18.6" textAnchor="middle" fontSize="10" fontWeight="800" fill="#7a5a14" fontFamily="system-ui,sans-serif">₹</text></g>
+        <g className="g-coin"><circle cx="60" cy="15" r="7.5" fill="#e7c56d" stroke="#c4952f" strokeWidth="2" /><path d="M56.6 11.4h6.8M56.6 13.8h6.8M57.6 11.4c3.6 0 3.6 4.8 0 4.8h-1l5.2 3.4" stroke="#7a5a14" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" /></g>
         {/* face */}
         <circle cx="38" cy="70" r="5.5" fill="#f08a7e" opacity=".55" /><circle cx="82" cy="70" r="5.5" fill="#f08a7e" opacity=".55" />
         {eyes}{brows}
