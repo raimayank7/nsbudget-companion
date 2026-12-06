@@ -1,11 +1,14 @@
 /* The Companion uses NSBudget's own screens and money rules, so both apps look and count the same.
    Never change anything in budget/ or shared/ here. Change it in NSBudget, then run: npm run copy
    "npm run copy -- check" only compares them. Both project folders must be next to each other. */
+import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const HERE = join(import.meta.dirname, '..');
 const FROM = join(HERE, '..', 'nsbudget-work');
+/* Say which NSBudget version this copies, so a stale nsbudget-work is seen at once (6 Dec 2026: a publish once copied an old one). */
+try { console.log('Copying from nsbudget-work at ' + execFileSync('git', ['-C', FROM, 'log', '-1', '--format=%h %s'], { encoding: 'utf8' }).trim().slice(0, 100)); } catch { console.log('Copying from nsbudget-work (its version could not be read)'); }
 
 /* NSBudget's own parts. The Companion has no backups, PIN, setup, history, settings or statement import. */
 const LEFT_OUT = /^(main\.tsx|lock\.ts|backup|companion|import|core[\\/](pin|starter|bio)\.ts|ui[\\/](App|Backup|Buddy|Import|ImportSheet|Pin|Settings|Setup)\.tsx)/;
