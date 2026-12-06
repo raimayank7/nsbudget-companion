@@ -606,14 +606,14 @@ main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:
 html[data-still] .tip{animation:none!important}
 @media (prefers-reduced-motion:reduce){.tip{animation:none!important}}
 /* Gullu, NSBudget's character: blinks, bobs, waves, cheers and sleeps; still when movement is off */
-.gullu{flex:none;overflow:visible}.gullu .g-body{transform-origin:60px 110px;animation:g-bob 2.6s ease-in-out infinite}@keyframes g-bob{50%{transform:translateY(-2.5px) scaleY(1.015)}}
-.gullu .g-eyes{transform-origin:60px 59px;animation:g-blink 4.5s infinite}@keyframes g-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.gullu{flex:none;overflow:visible}.gullu .g-body{transform-origin:60px 110px;animation:g-bob 2.6s ease-in-out 3}@keyframes g-bob{50%{transform:translateY(-2.5px) scaleY(1.015)}}
+.gullu .g-eyes{transform-origin:60px 59px;animation:g-blink 4.5s 2}@keyframes g-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .g-wave .g-arm-r{transform-origin:96px 74px;animation:g-wave 1.2s ease-in-out 3 alternate}@keyframes g-wave{50%{transform:rotate(-22deg)}}
-.g-cheer .g-coin{animation:g-hop .55s ease-in-out infinite alternate}@keyframes g-hop{to{transform:translateY(-7px)}}
-.g-cheer .g-body{animation:g-jump .55s ease-in-out infinite alternate}@keyframes g-jump{to{transform:translateY(-6px)}}
-.g-sleep .g-z text{animation:g-z 2.4s ease-in-out infinite}.g-sleep .g-z text+text{animation-delay:1.2s}@keyframes g-z{0%{opacity:0;transform:translateY(4px)}50%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
-.g-think .g-dots circle{animation:twinkle 1.2s ease-in-out infinite alternate}.g-think .g-dots circle:nth-child(2){animation-delay:.3s}.g-think .g-dots circle:nth-child(3){animation-delay:.6s}
-.g-worry .g-drop{animation:g-drop 1.6s ease-in infinite}@keyframes g-drop{to{transform:translateY(10px);opacity:0}}
+.g-cheer .g-coin{animation:g-hop .55s ease-in-out 4 alternate}@keyframes g-hop{to{transform:translateY(-7px)}}
+.g-cheer .g-body{animation:g-jump .55s ease-in-out 4 alternate}@keyframes g-jump{to{transform:translateY(-6px)}}
+.g-sleep .g-z text{animation:g-z 2.4s ease-in-out 3}.g-sleep .g-z text+text{animation-delay:1.2s}@keyframes g-z{0%{opacity:0;transform:translateY(4px)}50%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.g-think .g-dots circle{animation:twinkle 1.2s ease-in-out 4 alternate}.g-think .g-dots circle:nth-child(2){animation-delay:.3s}.g-think .g-dots circle:nth-child(3){animation-delay:.6s}
+.g-worry .g-drop{animation:g-drop 1.6s ease-in 3}@keyframes g-drop{to{transform:translateY(10px);opacity:0}}
 .cheer-gullu{position:fixed;left:50%;bottom:90px;z-index:51;pointer-events:none;transform:translateX(-50%);animation:g-pop 1.9s var(--ease) both}@keyframes g-pop{0%{opacity:0;transform:translate(-50%,40px) scale(.6)}15%,80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,20px) scale(.9)}}
 .greeting .gullu{margin:-6px 0 -6px -4px}.tip .gullu{margin-top:-2px}#h-rules .gullu{vertical-align:middle;margin:-8px 4px -8px 0}
 html[data-still] .gullu *{animation:none!important}@media (prefers-reduced-motion:reduce){.gullu *{animation:none!important}}
