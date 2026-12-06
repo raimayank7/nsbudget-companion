@@ -542,3 +542,22 @@ html,body{overscroll-behavior-y:none}
 .pin-code .code-box{margin:12px 0;text-align:center}
 .pin-code .code-box code{display:inline-block;font-size:1.35rem;letter-spacing:.08em;padding:10px 16px;border:1px dashed var(--line,#ccc);border-radius:10px;background:var(--surface,transparent);user-select:all;word-break:break-all}
 .lock .link{margin-top:8px}
+/* The lock screen as a PIN pad (owner 6 Dec 2026) */
+main.lock.pinpad{max-width:400px;min-height:100dvh;padding:max(7vh,calc(20px + env(safe-area-inset-top))) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;text-align:center}
+.pinpad .nslogo{margin:0 0 22px}.pinpad h1{font-family:var(--font-head);font-size:1.6rem;margin:0}.pinpad>.soft{margin:6px 0 20px}
+.pinpad form{width:100%;display:flex;flex-direction:column;align-items:center}
+.pin-in{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.pin-dots{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;max-width:300px;min-height:22px;padding:10px 16px;border-radius:14px;cursor:text}
+.pin-dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--line);transition:background .12s,border-color .12s,transform .12s}
+.pin-dots i.on{background:var(--gold);border-color:var(--gold);transform:scale(1.08)}
+.pinpad form:has(.pin-in:focus-visible) .pin-dots{outline:3px solid var(--ac);outline-offset:2px}
+.pin-dots.shake{animation:pinshake .42s}
+@keyframes pinshake{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.pin-msg{min-height:30px;margin:6px 0 4px;width:100%}.pin-msg .problem{padding:6px 12px;font-size:.92rem}
+.keypad{--k:76px;display:grid;grid-template-columns:repeat(3,var(--k));gap:14px 26px;justify-content:center;margin-top:8px}
+.keypad button,main.lock.pinpad form .keypad .main{width:var(--k);height:var(--k);min-height:0;padding:0;border-radius:50%;font-size:1.75rem;font-weight:600;font-variant-numeric:tabular-nums;border-color:var(--thin);background:var(--card);box-shadow:var(--shadow)}
+.keypad button.key-x{border-color:transparent;background:none;box-shadow:none;color:var(--soft)}
+main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:linear-gradient(var(--gold-hi),var(--gold));color:var(--gold-ink);border-color:#b5862a}
+.pinpad>.link{margin-top:auto;padding-top:18px}
+@media(max-height:640px){main.lock.pinpad{padding-top:16px}.pinpad .nslogo{margin-bottom:10px}.keypad{--k:64px;gap:10px 22px}.keypad button{font-size:1.5rem}}
+@media(min-width:960px) and (pointer:fine){.keypad{--k:64px;gap:10px 18px}.keypad button{font-size:1.4rem}}
