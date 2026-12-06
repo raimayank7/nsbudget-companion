@@ -1,5 +1,5 @@
 /* Reads used by the screens. Nothing here changes the budget. */
-import { db, onChange, SETUP, type HistoryRow, type Thing } from './db';
+import { db, entryWriteCount, onChange, SETUP, type HistoryRow, type Thing } from './db';
 import { addDays, billDates, holdingsOf, type BillDate, type Extra, type ExtraOf } from './extras';
 import { today } from './money';
 import { periodOf, setStarts } from './period';
@@ -123,8 +123,8 @@ const textOf = (e: Entry, name: (id: string) => string): string => `${e.payee} $
 async function searchIndex(byId: Map<string, Account>): Promise<Words[]> {
   if (!watching) { watching = true; onChange(() => { index = null; }); }
   const names = new Map([...byId].map(([id, a]) => [id, a.name]));
-  /* every change adds history rows, so their count also catches changes made by another tab or the Companion */
-  const stamp = `${await db.history.count()}:${await db.entries.count()}`;
+  /* every write in this tab is counted; history rows also catch changes made by another tab */
+  const stamp = `${entryWriteCount()}:${await db.history.count()}:${await db.entries.count()}`;
   const same = index && index.stamp === stamp && index.names.size === names.size && [...names].every(([id, n]) => index!.names.get(id) === n);
   if (!index || !same) {
     const rows: Words[] = [];

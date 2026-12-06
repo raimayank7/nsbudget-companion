@@ -75,8 +75,16 @@ class BudgetDb extends Dexie {
       totals: 'key, account, month', history: '++seq, batch, id', saves: 'saveId', device: 'key', safety: 'key',
     });
     this.version(2).stores({ files: 'id, entry' });
+    /* counts every write to entries, however it is made (a save, a restore, the Companion's copy), for the search index */
+    this.use({ stack: 'dbcore', name: 'count-entry-writes', create: (down) => ({ ...down, table: (name) => {
+      const t = down.table(name);
+      return name === 'entries' ? { ...t, mutate: (req) => { entryWrites++; return t.mutate(req); } } : t;
+    } }) });
   }
 }
+let entryWrites = 0;
+/* Goes up with every write to the entries of this tab's database. */
+export const entryWriteCount = (): number => entryWrites;
 
 export const db = new BudgetDb();
 export const BUDGET_TABLES = [db.settings, db.accounts, db.entries, db.values, db.extras, db.totals, db.history, db.saves];
