@@ -87,7 +87,7 @@ const KINDS: { how: AutoHow; kind?: Auto['kind']; name: string; help: string; ty
   { how: 'salary', name: 'Salary day', help: 'A reminder on payday to add your saved salary.', types: [] },
 ];
 const REMIND: AutoHow[] = ['card', 'rise', 'salary'];
-const PLANS: AutoHow[] = ['trip', 'challenge', 'tax'];
+const PLANS: AutoHow[] = ['trip', 'challenge', 'tax', 'doc', 'limit'];
 const kindOf = (a: Auto): number => Math.max(0, KINDS.findIndex((y) => y.how === a.how && (y.kind ?? '') === (a.kind ?? '')));
 const EVERY: Record<NonNullable<Auto['every']>, string> = { week: 'Every week', month: 'Every month', quarter: 'Every 3 months', half: 'Every 6 months', year: 'Every year' };
 
@@ -252,7 +252,7 @@ export function AutoPage({ view }: { view: Overview }) {
   })();
   const fyStart = (() => { const t = today(); return (t.slice(5) >= '04-01' ? t.slice(0, 4) : String(+t.slice(0, 4) - 1)) + '-04-01'; })();
   const tds = useData(async () => {
-    const list = await db.entries.where('state').equals('live').filter((e) => e.date >= fyStart && e.tags.includes('auto') && /FD interest|RD interest|Savings interest/.test(e.note)).toArray();
+    const list = await db.entries.where('state').equals('live').filter((e) => e.date >= fyStart && e.tags.includes('auto') && /FD interest|RD interest/.test(e.note)).toArray();
     const by = new Map<string, number>();
     for (const e of list) { const a = e.lines.find((l) => l.value > 0); if (a) by.set(a.account, (by.get(a.account) ?? 0) + a.value); }
     return [...by].filter(([, n]) => n > 5_000_000);
@@ -295,7 +295,7 @@ export function AutoPage({ view }: { view: Overview }) {
     <>
       <h1 tabIndex={-1}>Recurring entries</h1>
       <p className="lead">Entries that repeat, added by NSBudget on their dates: rent, salary, SIPs (with top-up), EMIs, interest. Every entry it adds is tagged <em>auto</em>, added once only, and can be changed or deleted like any other.</p>
-      {tds?.length ? <p className="notice" data-tds>Interest this year passes ₹50,000 on {tds.map(([id]) => view.byId.get(id)?.name).join(', ')}. Banks usually cut 10% TDS on it (the limit is ₹1,00,000 for senior citizens), unless you gave them Form 15G or 15H. Add the TDS the bank cut as spending, or tell your tax filer.</p> : null}
+      {tds?.length ? <p className="notice" data-tds>Interest this year passes ₹50,000 on {tds.map(([id]) => view.byId.get(id)?.name).join(', ')}. Banks usually cut 10% TDS on it (the limit is ₹1,00,000 for senior citizens), unless you gave them Form 121 (it replaced Forms 15G and 15H from April 2026). Savings account interest is not counted here: banks do not usually cut TDS on it. Add the TDS the bank cut as spending, or tell your tax filer.</p> : null}
       {!f ? <p><button type="button" className="main" data-auto-add onClick={() => { setDel(null); setF(blank()); }}>Add a recurring entry</button></p> : (
         <section aria-labelledby="au-h" className="auto-form"><h2 id="au-h">{f.id ? `Change ${f.name || 'recurring entry'}` : 'Add a recurring entry'}</h2>
           {f.id ? <p className="help">Entries already added stay as they are. The changes count from the next date.</p> : null}

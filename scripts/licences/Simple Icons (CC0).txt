@@ -1,0 +1,7 @@
+Shop and service logos (files named si-*): Simple Icons 16.39.0 (https://simpleicons.org)
+
+The Simple Icons files are released under CC0 1.0 Universal (public domain dedication):
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The logos themselves are trademarks of their owners. NSBudget shows them only beside the right name, to help people
+recognise their own accounts; showing them does not mean any of these companies made, supports or works with NSBudget.

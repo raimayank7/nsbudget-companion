@@ -15,6 +15,11 @@ function licences(): string {
     if (!texts.length) throw new Error('No licence text found for ' + name);
     parts.push(`${'='.repeat(60)}\n${name} ${version} (${license})\n${'='.repeat(60)}\n\n${texts.join('\n\n')}`);
   }
+  /* parts that are not libraries: the logos (scripts/licences, legal review 6 Dec 2026) */
+  const extra = resolve('scripts', 'licences');
+  if (existsSync(extra)) for (const f of readdirSync(extra).filter((x) => x.endsWith('.txt')).sort()) {
+    parts.push(`${'='.repeat(60)}\n${f.replace(/\.txt$/, '')}\n${'='.repeat(60)}\n\n${readFileSync(join(extra, f), 'utf8').replace(/\r\n/g, '\n').trim()}`);
+  }
   return parts.join('\n\n') + '\n';
 }
 

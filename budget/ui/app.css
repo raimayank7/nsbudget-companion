@@ -604,7 +604,6 @@ main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:
    a wave that eases out and a coin that wobbles after a hop. Gullu.tsx starts the actions; each plays once; still when movement is off */
 .gullu{flex:none;overflow:visible;-webkit-tap-highlight-color:transparent}
 .gullu .g-hop,.gullu .g-body,.gullu .g-shadow{transform-box:view-box;transform-origin:60px 112px}
-.gullu .g-body{animation:g-breathe 3.4s cubic-bezier(.45,0,.55,1) 3}
 @keyframes g-breathe{0%,100%{transform:none}45%{transform:translateY(-1.6px) scale(1.012,1.022)}}
 .gullu .g-eyes{transform-box:view-box;transform-origin:60px 59px}
 .gullu[data-blink] .g-eyes{animation:g-blink .24s cubic-bezier(.4,0,.6,1)}
@@ -630,8 +629,7 @@ main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:
 @keyframes g-tilt{0%,100%{transform:none}25%,70%{transform:rotate(-5deg)}}
 .gullu[data-shiver] .g-hop{animation:g-shiver .7s linear}
 @keyframes g-shiver{0%,100%{transform:none}10%,50%,90%{transform:translateX(-1.2px)}30%,70%{transform:translateX(1.2px)}}
-.g-sleep .g-body{animation:g-breathe 4.6s cubic-bezier(.45,0,.55,1) 3}
-.g-sleep .g-z text{animation:g-z 2.8s cubic-bezier(.45,0,.55,1) 3}.g-sleep .g-z text+text{animation-delay:1.4s}@keyframes g-z{0%{opacity:0;transform:translateY(4px)}40%{opacity:1}100%{opacity:0;transform:translate(3px,-10px)}}
+.g-sleep .g-z path{animation:g-z 2.8s cubic-bezier(.45,0,.55,1) 3}.g-sleep .g-z path+path{animation-delay:1.4s}@keyframes g-z{0%{opacity:0;transform:translateY(4px)}40%{opacity:1}100%{opacity:0;transform:translate(3px,-10px)}}
 .g-think .g-dots circle{transform-box:fill-box;transform-origin:center;animation:g-dot .5s cubic-bezier(.3,1.5,.5,1) backwards}.g-think .g-dots circle:nth-child(2){animation-delay:.35s}.g-think .g-dots circle:nth-child(3){animation-delay:.7s}@keyframes g-dot{from{opacity:0;transform:scale(.3)}}
 .g-worry .g-drop{animation:g-drop 1.8s cubic-bezier(.5,0,.75,0) 2}@keyframes g-drop{0%{opacity:0}20%{opacity:1}100%{transform:translateY(10px);opacity:0}}
 .cheer-gullu{position:fixed;left:50%;bottom:90px;z-index:51;pointer-events:none;transform:translateX(-50%);animation:g-pop 1.9s cubic-bezier(.3,1.3,.5,1) both}@keyframes g-pop{0%{opacity:0;transform:translate(-50%,40px) scale(.6)}15%,80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,20px) scale(.9)}}
@@ -641,7 +639,7 @@ html[data-still] .gullu *{animation:none!important}@media (prefers-reduced-motio
 /* Gullu as a floating companion (6 Dec 2026): bottom left above the tab bar on phones (the + button is on the right), bottom right on computers */
 .buddy{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));bottom:calc(var(--bar) + 14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 .buddy>*{pointer-events:auto}
-.buddy-button{width:66px;height:66px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 50% 60%,var(--card) 55%,transparent 72%);box-shadow:none;display:grid;place-items:center;filter:drop-shadow(0 4px 10px #0002)}
+.buddy-button{width:66px;height:66px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;display:grid;place-items:center;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}.buddy-button:hover,.buddy-button:active{background:none;box-shadow:none;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}
 .buddy-button:focus-visible{outline:3px solid var(--c-in);outline-offset:2px}
 .bubble{position:relative;max-width:min(320px,calc(100vw - 32px));padding:12px 34px 12px 14px;border-radius:16px 16px 16px 4px;background:var(--card);color:var(--ink);border:1px solid var(--thin);box-shadow:0 10px 30px #0002;animation:bubble .32s cubic-bezier(.3,1.4,.5,1) both;transform-origin:20px 100%}
 .bubble p{margin:0 0 8px;line-height:1.4}.bubble p:last-child{margin:0}.bubble .row{gap:8px;flex-wrap:wrap}.bubble .button,.bubble button:not(.close){min-height:40px;padding:6px 14px}
@@ -691,3 +689,46 @@ html[data-still] .bubble{animation:none}@media (prefers-reduced-motion:reduce){.
 .gullu .g-look{transition:transform .35s cubic-bezier(.3,.7,.4,1)}.gullu.g-looking:not([data-look]) .g-look{transform:translate(var(--lx),var(--ly))}
 .buddy-button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.quip{animation:none}.buddy,.gullu .g-look{transition:none}}
+/* Phone walk-through fixes (6 Dec 2026) */
+.sum-table th small{display:block;color:var(--soft);font-size:.8rem}
+.legal-text .toc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}.legal-text .toc a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--thin);border-radius:999px;background:var(--card);text-decoration:none;font-size:.9rem}
+.form-page .bottom .plus{display:none}
+/* Desktop-software sizes for the 1.9 parts (owner rule 3 Dec 2026: computers use program sizes, not blog sizes) */
+@media(min-width:960px) and (pointer:fine){
+  .pay-row{padding:2px 0}.pay-row .icon{min-width:30px;min-height:30px;padding:4px}.pay-row dt,.pay-row dd{font-size:.92rem}
+  .list-pane .head h2,.list-pane>h2,.list-pane h1{font-size:1.3rem!important}
+  .receive .qr-card{max-width:280px}.quip{font-size:.85rem}
+}
+/* Phone sizes like everyday Android budget apps (owner 6 Dec 2026: "comparing to Tarsi, Money Manager and TimelyBills they are
+   still big"): 14 px text, 20 px page titles, 16 px headings, buttons and fields 44 px (the smallest comfortable tap area). */
+@media not ((min-width:960px) and (pointer:fine)){
+  :root{font-size:87.5%}:root[data-size=large]{font-size:100%}:root[data-size=larger]{font-size:112.5%}
+  h1{font-size:1.43rem!important}h2{font-size:1.14rem}h3{font-size:1rem}
+  button,.button{min-height:44px;padding:7px 14px}input,select{min-height:44px;padding:8px 11px}
+  .tick{min-height:44px}.news,.more summary,.actions a,.toast button,.file-open,.date-tile,.chart figcaption>div{min-height:44px}
+  .side-nav a{min-height:44px}
+}
+/* Gullu's motion engine sets the parts' transforms itself; its walk moves the row it sits in */
+.gullu [data-p=talk]{transition:none}.buddy-row{will-change:transform}
+/* the engine works out every pivot itself, so the parts keep the plain SVG origin; Gullu stands on the page, no circle */
+.gullu [data-p]{transform-origin:0 0!important;transform-box:view-box!important}
+.buddy .buddy-button,.buddy .buddy-button:hover,.buddy .buddy-button:active{background:none!important;box-shadow:none!important;border:0!important}
+.bubble .to-type{visibility:hidden}
+/* a soft halo in the page colour that follows Gullu's outline, so text behind it never runs through it */
+.buddy .buddy-button,.buddy .buddy-button:hover,.buddy .buddy-button:active{filter:drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 5px var(--bg)) drop-shadow(0 0 9px var(--bg)) drop-shadow(0 3px 5px #0003)!important}
+/* streak calendar: weekday letters, days under their weekday, today outlined (6 Dec 2026) */
+.streak-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:420px;margin:8px 0 0;color:var(--soft);font-size:.75rem;font-weight:700;text-align:center}
+.streak-days .sd-pad{background:none}
+.streak-days .sd-now{outline:3px solid var(--c-in);outline-offset:2px;font-weight:800}
+.streak-key .sd-now::before{outline:2px solid var(--c-in);outline-offset:1px}
+/* the phone keyboard: the bottom menu steps aside, and a form's Save row stays in reach (6 Dec 2026) */
+@media (max-width:959px) and (pointer:coarse){
+  html[data-kb] .bottom{display:none}html[data-kb]{--bar:0px}html[data-kb] .buddy{display:none}
+  .row.save{position:sticky;z-index:4;bottom:calc(var(--bar) + env(safe-area-inset-bottom));margin:18px -16px 0;padding:10px 16px;background:var(--bg);border-top:1px solid var(--thin)}
+}
+/* First steps on Home (6 Dec 2026) */
+.first-steps{border:1px solid var(--thin);border-radius:var(--r);background:var(--card);padding:12px 16px;margin:0 0 16px}
+.first-steps .head{display:flex;align-items:center;gap:10px}.first-steps .head h2{margin:0;flex:1}.first-steps progress{width:100%;height:6px;margin:8px 0 4px;accent-color:var(--c-in)}
+.first-steps li{margin:2px 0}.first-steps a{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.first-steps .fs-dot{width:18px;height:18px;flex:none;border:2px solid var(--line);border-radius:50%}
+.first-steps .fs-done{display:flex;align-items:center;gap:10px;min-height:40px;color:var(--soft)}.first-steps .fs-done svg{color:var(--c-in)}

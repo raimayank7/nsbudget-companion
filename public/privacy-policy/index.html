@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https://budget.niveshsahayak.in; font-src https://budget.niveshsahayak.in; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#05302b">
 <title>Privacy policy | NSBudget</title>
@@ -49,7 +49,7 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 <h1>Privacy policy</h1>
 <p class="date">Last updated: 6 December 2026</p>
 <p class="lead">NSBudget is a home budget app. NSBudget Companion lets you see and use that budget on a computer. Both are made by <a href="https://www.niveshsahayak.in/">Nivesh Sahayak</a>. In this policy, "we" means Nivesh Sahayak.</p>
-<div class="key"><p><strong>In short:</strong> your budget is saved only on your own device. We have no account system, no ads and no trackers, and we never receive your entries.</p></div>
+<div class="key"><p><strong>In short:</strong> your budget is saved only on your own device. We have no account system, no ads and no trackers, and we never receive your entries unless you send them to us yourself.</p></div>
 
 <h2>1. Your budget stays on your device</h2>
 <p>Everything you enter (accounts, entries, budgets, bills, goals, loans, categories and settings) is saved in your browser's storage on the device where you installed NSBudget. It is not sent to us, and we have no server that holds budgets.</p>
@@ -57,11 +57,11 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 <li>The budget saved on your device is <strong>not encrypted</strong>. Anyone who can open your device and your browser may be able to see it. Use a screen lock on your device.</li>
 <li>The optional screen lock (a PIN) stops other people from opening NSBudget on your device. It does not encrypt the saved budget. The PIN and its recovery code are kept on your device only as scrambled values (a one-way hash), never as typed, and never sent to us.</li>
 <li>Bill photos you read are read on your device. The reading files come from NSBudget's own website, not another company, and the photo is never sent anywhere. A pasted bank message is also read on your device and is not kept.</li>
-<li>The problem log in Settings stays on your device. It holds only what went wrong and on which screen, with long numbers hidden; it is sent only if you press Send on WhatsApp, and then WhatsApp's own privacy terms apply.</li>
-<li>Something you share into NSBudget from another app is read on your device and is not kept after it fills the entry.</li>
+<li>The problem log in Settings stays on your device. It holds only what went wrong and on which screen. Long numbers are hidden, but short ones or words in a message may remain, so have a look before you send it. It is sent only if you press Send on WhatsApp; then WhatsApp's own privacy terms apply, and section 13 explains what we receive.</li>
+<li>Something you share into NSBudget from another app is read on your device. Shared text is not kept. A shared photo is attached to the new entry, so it stays with your budget and goes into your backups.</li>
 <li><strong>Say it</strong> uses your phone's speech recognition. In Chrome, what you say is sent to Google's speech service to be turned into text; NSBudget then reads only that text on your device. If you do not want this, type the entry instead.</li>
-<li>Recurring entries, planning, spending rules and gold values are worked out on your device from your own entries. Photos of documents, and the payment details you add to accounts (account number, IFSC, UPI ID), stay on your device and go into your backups like everything else; the UPI QR is made on your device. Nothing is sent anywhere.</li>
-<li>Unlock with fingerprint or face uses your device's own lock through the browser. Your fingerprint or face never reaches NSBudget: the device only answers that it recognised you, and NSBudget checks that answer on the device. Nothing is sent to us.</li>
+<li>Recurring entries, planning, spending rules and gold values are worked out on your device from your own entries. Photos of documents, and the payment details you add to accounts (account number, IFSC, UPI ID), stay on your device and go into your backups like everything else; the UPI QR is made on your device. Nothing is sent anywhere, unless you press Share, which sends them to the app and person you choose.</li>
+<li>Unlock with fingerprint or face uses your device's own lock through the browser. Your fingerprint or face never reaches NSBudget: the device only answers that it recognised you, and NSBudget checks that answer on the device. Nothing is sent to us. On some devices, the phone or computer may save this unlock key in its own password manager; that key holds no fingerprint or face, and nothing from your budget.</li>
 <li>A few choices for one device only, such as dark mode or hidden amounts, are kept in that browser's storage.</li>
 <li>Files you attach to an entry, such as bill photos or PDF receipts, are kept on your device with the budget, the same way, and go into your backups. Photos are made smaller first. They are never sent to us.</li>
 <li>Your NSBudget ID (like NSBG-7K3P-9QXM-4D2F, in Settings) is worked out from your budget on your device. It is never sent anywhere. You may share it with us yourself when you ask for help.</li>
@@ -82,21 +82,21 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 <ul>
 <li>On a computer you have not marked as trusted, the budget is kept only while the Companion is open, in the computer's memory.</li>
 <li>Attached files stay on your phone. The Companion does not receive them.</li>
-<li>On a computer you mark as trusted, the Companion keeps a locked copy of the budget and any changes still waiting for your phone. The copy is deleted after 7 days without connecting. Waiting changes are kept until your phone saves them or you choose Clear this PC.</li>
+<li>On a computer you mark as trusted, the Companion keeps a locked copy of the budget and any changes still waiting for your phone. The key that opens it is kept in the same browser, so anyone who can use that computer's browser may be able to open it. The copy is deleted after 7 days without connecting. Waiting changes are kept until your phone saves them or you choose Clear this PC.</li>
 <li>Use the Companion only on your own computer.</li>
 </ul>
 
 <h2>5. The pairing helper</h2>
 <p>When you connect a new computer with a QR code or six digits, a small online helper passes connection details between your phone and your computer. These details are the devices' addresses on your Wi-Fi and one-time connection codes. They contain nothing from your budget, and the codes stop working after a few minutes.</p>
 <ul>
-<li>The helper runs on Cloudflare Workers. Our helper does not save or log these details.</li>
+<li>The helper is run by us on Cloudflare Workers; Cloudflare handles these details for us. Our helper does not save or log them.</li>
 <li>To stop misuse, the helper counts requests from each internet address for 10 minutes. These counts are kept only in memory.</li>
 <li>Cloudflare receives each device's internet (IP) address and may keep its own records, under the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</li>
 <li>Trusted computers and the "two codes" way of connecting do not use the helper.</li>
 </ul>
 
 <h2>6. The camera</h2>
-<p>The camera is used only to scan a connection code, and only after you press the scan button. The picture is read on your device. Nothing from the camera is saved or sent anywhere.</p>
+<p>NSBudget uses the camera only when you press a button: to scan a connection code, to take a bill photo, or to add a photo to an entry or a document. A connection code picture is read and not kept. Bill and document photos are kept on your device with your budget and go into your backups. Nothing from the camera is sent to us.</p>
 
 <h2>7. Hosting</h2>
 <p>GitHub Pages hosts the files of NSBudget, NSBudget Companion and this website. When you open them, GitHub receives your internet (IP) address and basic browser details, under the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>. GitHub does not receive your entries.</p>
@@ -104,7 +104,8 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 <h2>8. What we do not do</h2>
 <ul>
 <li>No sign-up, account, email or phone number is needed.</li>
-<li>No advertising, analytics, tracking, cookies or third-party scripts.</li>
+<li>No advertising, analytics or tracking, and no cookies (only the browser storage described above).</li>
+<li>No scripts are loaded from other companies' websites. The open-source code NSBudget uses is served from our own site.</li>
 <li>We do not sell, share or look at your budget, because we never have it.</li>
 </ul>
 
@@ -112,13 +113,17 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 <p>Your budget is under your control on your own device. You can change, export or delete it at any time in the app. Because we do not hold your budget, we cannot see, correct or delete it for you. Under India's Digital Personal Data Protection Act, 2023 and other laws, you may contact us with any question about your information.</p>
 
 <h2>10. Children</h2>
-<p>NSBudget is meant for adults. Someone under 18 should use it only with a parent or guardian.</p>
+<p>NSBudget is meant for adults. Someone under 18 should use it only with a parent or guardian. We do not knowingly take messages from children; a parent or guardian should write to us for them.</p>
 
 <h2>11. Changes to this policy</h2>
 <p>If we change how information is handled, we will update this page and the date at the top.</p>
 
-<h2>12. Contact</h2>
+<h2>12. Contact and complaints</h2>
 <p>For questions about this policy, use the <a href="https://www.niveshsahayak.in/p/contact.html">Nivesh Sahayak contact page</a>. Please never send us your entries, codes, password, recovery code or backups.</p>
+<p><strong>Grievance contact:</strong> Love Rai, Nivesh Sahayak, <a href="mailto:loveraimfd@gmail.com">loveraimfd@gmail.com</a>. We reply within 30 days.</p>
+
+<h2>13. What we receive when you contact us</h2>
+<p>If you send us the problem log on WhatsApp, or write to us on the contact page, we receive what you send and your WhatsApp number, name or email. We use it only to answer you and to fix the problem. We keep it for up to 12 months, then delete it. You can ask us to delete your messages at any time. Do not include your entries, backups, passwords or codes.</p>
 <nav class="legal" aria-label="More pages"><a href="../">NSBudget Companion</a><a href="../help/">Help</a><a href="../whats-new/">What's new</a><a href="../keyboard-shortcuts/">Keyboard shortcuts</a><a href="../privacy-policy/" aria-current="page">Privacy policy</a><a href="../terms-of-use/">Terms of use</a><a href="../disclaimer/">Disclaimer</a></nav>
 </main>
 <footer class="wrap"><p>&copy; 2026 Nivesh Sahayak. All rights reserved.</p><p>Designed &amp; Developed by: <a href="https://www.niveshsahayak.in/">Nivesh Sahayak</a></p></footer>

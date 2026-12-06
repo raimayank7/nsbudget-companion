@@ -92,7 +92,7 @@ export function SummaryPage({ view }: { view: Overview }) {
 
       {big.length ? (
         <section aria-labelledby="sum-big"><h2 id="sum-big">Biggest spends</h2>
-          <table className="sum-table"><tbody>{big.map(({ e, n }) => <tr key={e.id}><th scope="row">{e.payee || e.lines.map((l) => byId.get(l.account)).find((a) => a?.type === 'expense')?.name || e.note || 'Entry'}<small> · {showDate(e.date)}</small></th><td className="n">{m(n)}</td></tr>)}</tbody></table>
+          <table className="sum-table"><tbody>{big.map(({ e, n }) => <tr key={e.id}><th scope="row">{e.payee || e.lines.map((l) => byId.get(l.account)).find((a) => a?.type === 'expense')?.name || e.note || 'Entry'}<small>{showDate(e.date)}</small></th><td className="n">{m(n)}</td></tr>)}</tbody></table>
         </section>
       ) : null}
     </div>

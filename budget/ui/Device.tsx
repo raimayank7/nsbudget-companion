@@ -11,10 +11,11 @@ import { buzz, type Feel, feel, getPref, HOME_PARTS, homeOrder, saveHome, setFee
 const FEELS: [Feel, string, string][] = [
   ['motion', 'Show animations', 'If your device is set to reduce motion, animations stay off.'],
   ['vibration', 'Vibrate gently when I tap or save', 'This works on Android phones that support it.'],
-  ['keypad', 'Open the keypad first for a new entry', 'This works on phones.'],
+  ['keypad', 'Open the number pad first for a new entry', 'On phones, a new entry starts with the number pad for the amount. Off: the form opens first, and the calculator button beside the amount opens the pad.'],
   ['swipe', 'Swipe left or right to change the month', 'The arrow buttons always work too.'],
   ['zeros', '', ''],
   ['gullu', 'Show Gullu', 'Gullu, the little gullak in the corner, gives tips and suggestions and asks short questions. Nothing leaves this device.'],
+  ['gsound', "Gullu's sounds", 'Small sounds when Gullu jumps, giggles or a coin goes in. Made on this device, quiet, and only after you tap.'],
   ['streak', 'Show my streak', 'A small flame beside Gullu counts the days in a row you recorded something, with rest days and badges. Just for you; nothing is shared.'],
 ];
 
@@ -64,7 +65,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
     setLook(what, value);
     setLookState((x) => ({ ...x, [what]: value }));
   };
-  const [feels, setFeels] = useState(() => ({ motion: feel('motion'), vibration: feel('vibration'), keypad: feel('keypad'), swipe: feel('swipe'), zeros: feel('zeros'), gullu: feel('gullu'), streak: feel('streak') }));
+  const [feels, setFeels] = useState(() => ({ motion: feel('motion'), vibration: feel('vibration'), keypad: feel('keypad'), swipe: feel('swipe'), zeros: feel('zeros'), gullu: feel('gullu'), streak: feel('streak'), gsound: feel('gsound') }));
   const [page, setPage] = useState(() => getPref('start'));
   const [account, setAccount] = useState(() => getPref('account'));
   const money = choices(view.accounts, isMoney, '');

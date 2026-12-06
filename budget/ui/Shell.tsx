@@ -17,6 +17,7 @@ import { EditEntry, NewEntry } from './EntryForm';
 import Home, { type News } from './Home';
 import { back, go, isReturning, later, Loading, loadLater, refresh, returnToPlace, swap, useData, useRoute, useWide, type Route } from './kit';
 import { getPref, START_PAGES, still } from './motion';
+import { setCoinCurrency } from './Gullu';
 import { BudgetForm, BudgetsPage, GoalForm, GoalsPage } from './Plans';
 import { ReportsPage } from './Reports';
 
@@ -168,6 +169,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   const isWide = useWide();
   const kind = beside(route, isWide);
   const view = useData(() => overview(), []);
+  setCoinCurrency(view?.settings.currency);   /* Gullu's coin shows the budget's currency */
   const offline = useSyncExternalStore(onOffline, offlineState);
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -240,6 +242,17 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
       removeEventListener('scroll', look);
     };
   }, []);
+  /* While the phone keyboard is open, the bottom menu steps aside and a form's Save row stays just above the keyboard
+     (found in the phone walk-through, 6 Dec 2026). Only on touch screens; a computer keyboard changes nothing. */
+  useEffect(() => {
+    if (!matchMedia('(pointer: coarse)').matches) return;
+    const typing = (el: Element | null): boolean => !!el && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]), textarea, [contenteditable=true]');
+    const on = (): void => { document.documentElement.toggleAttribute('data-kb', typing(document.activeElement)); };
+    const off = (): void => void setTimeout(on, 120);
+    addEventListener('focusin', on);
+    addEventListener('focusout', off);
+    return () => { removeEventListener('focusin', on); removeEventListener('focusout', off); document.documentElement.removeAttribute('data-kb'); };
+  }, []);
   /* The month may have changed while the app was out of sight or the PC was asleep. */
   useEffect(() => {
     let day = today();
@@ -284,7 +297,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   );
   const sides = [...SIDE, ['Manage', [...MANAGE, ...site.manage]] as (typeof SIDE)[number]];
   return (
-    <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '')}>
+    <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '') + (route.page === 'add-account' || route.more === 'edit' || (route.page === 'bill' && route.id === 'new') ? ' form-page' : '')}>
       <div className="titlebar" aria-hidden="true"><img src="./brand/mark-dark.webp" alt="" width="28" height="20" /><span>{site.name}</span><span className="tb-page">{(route.page === 'legal' && (route as { id?: string }).id && LEGAL[(route as { id?: string }).id as string]) || site.pages[route.page]?.title || TITLES[route.page] || ''}</span></div>
       <a className="skip" href="#main" onClick={(e) => {
         e.preventDefault();

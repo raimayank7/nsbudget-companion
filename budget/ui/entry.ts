@@ -39,10 +39,17 @@ export const whenOf = (f: Pick<Form, 'date' | 'payee' | 'note' | 'tags' | 'who' 
 };
 const whenBack = (e: EntryFields): Pick<Form, 'date' | 'payee' | 'note' | 'tags' | 'who' | 'due'> => ({ date: e.date, payee: e.payee, note: e.note, tags: e.tags.join(', '), who: e.who, due: e.due });
 
+/* The example in the message follows the currency: yen has no smaller unit, a dinar has three decimals (sweep, 6 Dec 2026). */
+export function amountHelp(what: string, currency: string): string {
+  let d = 2;
+  try { d = new Intl.NumberFormat('en-IN', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2; } catch { /* two */ }
+  return d === 0 ? `Type the ${what} as a whole number above 0, such as 1,250.` : `Type the ${what} as a number above 0, such as 1,250.${'5'.padEnd(d, '0')}.`;
+}
+
 export function build(f: Form, byId: Find, currency: string): EntryFields {
   const money = (text: string, what: string): number => {
     const n = readMoney(text, currency);
-    if (n === null) throw new RuleError(`Type the ${what} as a number above 0, such as 1,250.50.`);
+    if (n === null) throw new RuleError(amountHelp(what, currency));
     return n;
   };
   const pick = (id: string, what: string): Account => {
@@ -129,7 +136,7 @@ export const fitsAction = (action: Action, side: 'account' | 'other') => (a: Acc
 
 export function buildSpecial(f: Special, byId: Find, currency: string): EntryFields {
   const amount = readMoney(f.amount, currency);
-  if (amount === null) throw new RuleError('Type the amount as a number above 0, such as 1,250.50.');
+  if (amount === null) throw new RuleError(amountHelp('amount', currency));
   const pick = (id: string, what: string): string => {
     if (!byId.get(id)) throw new RuleError(`Choose an answer for "${what}".`);
     return id;

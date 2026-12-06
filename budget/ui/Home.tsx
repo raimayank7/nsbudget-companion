@@ -1,3 +1,4 @@
+import { FirstSteps } from './FirstSteps';
 import { PlanCards } from './Planning';
 import { useCheer } from './Friendly';
 import { RuleCards } from './Keep';
@@ -120,6 +121,8 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
       <nav className="actions" aria-label="Quick actions">
         {ACTIONS.map(([to, text, Icon, colour]) => <a key={to} href={to}><span className={'badge ' + colour}><Icon size={23} aria-hidden="true" /></span><span>{text}</span></a>)}
       </nav>
+
+      <FirstSteps view={view} />
 
       {owes ? (
         <section className="todo" aria-labelledby="h-todo"><h2 id="h-todo">Needs your attention</h2>

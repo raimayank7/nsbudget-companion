@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https://budget.niveshsahayak.in; font-src https://budget.niveshsahayak.in; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#05302b">
 <title>Help | NSBudget</title>
@@ -110,7 +110,7 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 <ul>
 <li><strong>Trips and events:</strong> give it a name, a budget and dates. While it is on, new spending has a tick <em>Part of …</em>; ticked spending counts towards it, and Home shows how much is left.</li>
 <li><strong>Savings challenges:</strong> choose the amount to add each week and the account. Home shows the week and how much should be saved by now.</li>
-<li><strong>Tax saving:</strong> choose the savings and categories that count for 80C or 80D. NSBudget adds up what went into them since 1 April. This is for the old tax regime only; check with your tax filer.</li>
+<li><strong>Tax saving:</strong> choose the savings and categories that count for section 123 (earlier 80C) or section 126 (earlier 80D) of the Income-tax Act, 2025. NSBudget adds up what went into them since 1 April. This is for the old tax regime only; check with your tax filer.</li>
 <li><strong>Documents and renewals:</strong> insurance, vehicle PUC, passport, licence or a warranty, with its date, how often it renews and a photo. Home reminds you before the date (30 days by default).</li>
 <li><strong>Spending rules:</strong> a category, a shop name or both, and the most to spend in a month, for example "Swiggy, ₹3,000". Home warns you at 80% and when it is over.</li>
 <li><strong>Gold by weight:</strong> add jewellery or coins with their weight and purity (24K, 22K, 18K, 14K). Type today's rate for 1 gram of 24K and press <strong>Value my gold</strong>; 22K is valued at 22/24 of it. Making charges are not counted.</li>
@@ -127,6 +127,7 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 
 <h2 id="gullu">Gullu</h2>
 <p>Gullu is the little clay gullak in the corner of Home and the main lists. Tap it for a tip or the most useful suggestion; tap again to close. Now and then it speaks up by itself: at most once each time you open NSBudget and three times a day, never on a form, and never the same suggestion twice in a day. It works everything out on your device from your own budget; nothing is sent anywhere. To hide it, turn off <strong>Settings › Show Gullu</strong>.</p>
+<p>Gullu reacts to what you do: it hops in and waves when you open Home, the coin jingles when money comes in, it gives a thumbs up after a spend, looks worried when a spending rule goes over, wears a party hat on a streak milestone, points at + when you have nothing recorded yet, and moves its mouth while it talks. Now and then it hops a few steps along the bottom and comes back. It rests when nothing happens, and stays still when <strong>Settings › Show animations</strong> is off. Small sounds are off until you turn on <strong>Settings › Gullu's sounds</strong>; they are made on your phone, and nothing is downloaded or sent.</p>
 
 <h2 id="pay">Payment details and Receive money</h2>
 <ol>
@@ -186,7 +187,7 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 
 <h2 id="backup">8. Backups and moving to a new phone</h2>
 <ol>
-<li>Open <strong>Backup</strong> and press <strong>Save a backup</strong>. Keep the file somewhere other than the phone, such as Google Drive or a computer.</li>
+<li>Open <strong>Backup</strong> and press <strong>Save a backup</strong>. Keep the file somewhere other than the phone, such as Google Drive or a computer. If you keep it in online storage, add a backup password first: a backup without a password can be read by anyone who gets the file.</li>
 <li>On a computer or an Android phone, choose <strong>Choose a folder</strong> under <em>Save copies by themselves</em> and pick a place such as Documents. NSBudget makes its own <strong>NSBudget</strong> folder there and keeps only that folder: the browser does not let it see or change anything outside it. It saves a copy there after each change while it is open (on Android, once a day on your first tap).</li>
 <li>On a new phone, install NSBudget, choose <strong>Restore a backup</strong> and pick the file.</li>
 </ol>
@@ -203,7 +204,7 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 <h2 id="look">10. Look and safety</h2>
 <ul>
 <li>Open <strong>Settings</strong>, then <strong>Look</strong>, to choose a colour theme, a font style, the text size, and light or dark.</li>
-<li>In <strong>Settings</strong>, under <strong>Screen lock (PIN)</strong>, choose <strong>Set a PIN</strong>. Nobody can then open NSBudget on this device without your PIN: not when the app starts, and not after you leave it. Under <em>Lock the app</em> choose when it locks again (at once when you leave it, or after 1, 5 or 15 minutes).</li>
+<li>In <strong>Settings</strong>, under <strong>Screen lock (PIN)</strong>, choose <strong>Set a PIN</strong>. Other people then cannot open NSBudget on this device without your PIN: not when the app starts, and not after you leave it. Under <em>Lock the app</em> choose when it locks again (at once when you leave it, or after 1, 5 or 15 minutes). The PIN does not lock the saved data itself, so also keep a screen lock on your phone.</li>
 <li>When you set the PIN, NSBudget shows a <strong>recovery code</strong> once. Write it down and keep it away from the phone. If you forget the PIN, choose <em>Forgot your PIN?</em> and type the code: the app opens and the PIN is removed, so you can set a new one. <em>New recovery code</em> in Settings makes a new one (the old one stops working).</li>
 <li>The locked screen has a number pad. NSBudget opens as soon as the whole PIN is typed; to press <em>Open</em> yourself instead, turn off <em>Open as soon as the PIN is typed</em> in Settings, under Screen lock (PIN).</li>
 <li>On a phone or computer with a fingerprint reader, face unlock or Windows Hello, tick <em>Unlock with fingerprint or face</em> under Screen lock (PIN). NSBudget then asks for it when you open the app; the PIN still works if it does not.</li>
