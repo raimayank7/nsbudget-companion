@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 
 /* ---- Choices kept on this device ---- */
 
-export type Feel = 'motion' | 'vibration' | 'keypad' | 'swipe' | 'zeros';
+export type Feel = 'motion' | 'vibration' | 'keypad' | 'swipe' | 'zeros' | 'gullu';
 const read = (name: Feel): boolean => {
   try {
     return localStorage.getItem('nsbudget-no-' + name) !== 'yes';
@@ -12,7 +12,7 @@ const read = (name: Feel): boolean => {
     return true;
   }
 };
-const on: Record<Feel, boolean> = { motion: read('motion'), vibration: read('vibration'), keypad: read('keypad'), swipe: read('swipe'), zeros: read('zeros') };
+const on: Record<Feel, boolean> = { motion: read('motion'), vibration: read('vibration'), keypad: read('keypad'), swipe: read('swipe'), zeros: read('zeros'), gullu: read('gullu') };
 const mark = (): void => {
   if (on.motion) delete document.documentElement.dataset.still;
   else document.documentElement.dataset.still = '';

@@ -14,6 +14,7 @@ const FEELS: [Feel, string, string][] = [
   ['keypad', 'Open the keypad first for a new entry', 'This works on phones.'],
   ['swipe', 'Swipe left or right to change the month', 'The arrow buttons always work too.'],
   ['zeros', '', ''],
+  ['gullu', 'Show Gullu', 'Gullu, the little gullak in the corner, gives tips and suggestions and asks short questions. Nothing leaves this device.'],
 ];
 
 /* Choose what Home shows, and in what order. */
@@ -62,7 +63,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
     setLook(what, value);
     setLookState((x) => ({ ...x, [what]: value }));
   };
-  const [feels, setFeels] = useState(() => ({ motion: feel('motion'), vibration: feel('vibration'), keypad: feel('keypad'), swipe: feel('swipe'), zeros: feel('zeros') }));
+  const [feels, setFeels] = useState(() => ({ motion: feel('motion'), vibration: feel('vibration'), keypad: feel('keypad'), swipe: feel('swipe'), zeros: feel('zeros'), gullu: feel('gullu') }));
   const [page, setPage] = useState(() => getPref('start'));
   const [account, setAccount] = useState(() => getPref('account'));
   const money = choices(view.accounts, isMoney, '');

@@ -1,11 +1,11 @@
 /* A friendlier NSBudget (owner 6 Dec 2026): Gullu greets by the time of day, sits on empty pages and tips, and jumps up with a
    burst of colour when a goal is reached. All drawn for NSBudget; nothing copied from other apps.
    Movement stops when the device asks for less motion or Settings › Show animations is off. */
-import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Gullu } from './Gullu';
 import { feel } from './motion';
+export { greeting } from '../core/talk';
 
 const store = {
   get: (k: string): string => { try { return localStorage.getItem('nsbudget-' + k) ?? ''; } catch { return ''; } },
@@ -13,47 +13,9 @@ const store = {
 };
 const still = (): boolean => !feel('motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function greeting(hour = new Date().getHours()): { text: string; time: 'morning' | 'day' | 'evening' | 'night' } {
-  if (hour < 5) return { text: 'Good night', time: 'night' };
-  if (hour < 12) return { text: 'Good morning', time: 'morning' };
-  if (hour < 17) return { text: 'Good afternoon', time: 'day' };
-  if (hour < 21) return { text: 'Good evening', time: 'evening' };
-  return { text: 'Good night', time: 'night' };
-}
-
 /* A page with nothing yet: a drawing, a line and what to do. */
 export function EmptyPicture({ name, title, children }: { name: string; title: string; children?: React.ReactNode }) {
   return <div className="empty-pic" data-empty-pic={name}><Gullu mood="think" size={92} /><p><strong>{title}</strong></p>{children}</div>;
-}
-
-/* Home: "Good morning" with a drawing for the time of day. */
-export function Greeting({ date }: { date: string }) {
-  const g = greeting();
-  return <p className="greeting" data-greeting={g.time}><Gullu mood={g.time === 'morning' ? 'wave' : g.time === 'night' ? 'sleep' : 'happy'} size={46} /><span><strong>{g.text}</strong><small>{date}</small></span></p>;
-}
-
-const TIPS = [
-  'Long-press the NSBudget icon to add spending without opening the app first.',
-  'Recurring entries add rent, salary and SIPs by themselves. More › Recurring entries.',
-  'Share a bank SMS to NSBudget and the entry fills itself in.',
-  'Say it: on a new entry, press Say it and say "200 on tea, cash".',
-  'Mark who spent it (More details on an entry), then Reports shows each family member.',
-  'Spending rules warn you before a shop eats your budget. More › Planning.',
-  'Keep a photo of your insurance or PUC and NSBudget reminds you before it runs out.',
-  'Save a backup after a big change. A backup file is the only way to move your budget.',
-  'Press the eye on Home to hide the amounts when others are around.',
-  'Make this recurring: open any entry and repeat it every month with one tap.',
-];
-
-/* Home: one tip a day, which can be closed for the day. */
-export function TipOfDay({ day }: { day: string }) {
-  const [gone, setGone] = useState(() => store.get('tip-gone') === day || store.get('tips') === 'off');
-  if (gone) return null;
-  const n = Math.floor(Date.parse(day) / 864e5);
-  return (
-    <aside className="tip" aria-label="Tip of the day" data-tip><Gullu mood="happy" size={42} /><p><strong>Tip</strong> {TIPS[n % TIPS.length]}</p>
-      <button type="button" className="icon plain-button" onClick={() => { store.set('tip-gone', day); setGone(true); }}><X size={18} aria-hidden="true" /><span className="sr">Close the tip for today</span></button></aside>
-  );
 }
 
 /* A short burst of colour, once for each key on this device (a goal reached, a challenge finished). */

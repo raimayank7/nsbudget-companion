@@ -11,7 +11,7 @@ import { useEffect, useRef } from 'react';
 type Act = 'in' | 'blink' | 'blink2' | 'look' | 'hop' | 'wave' | 'tilt' | 'shiver';
 /* Settings › Show animations off marks the page data-still (motion.ts) */
 const calm = (): boolean => 'still' in document.documentElement.dataset || matchMedia('(prefers-reduced-motion: reduce)').matches;
-function useLife(mood: Mood): { ref: React.RefObject<SVGSVGElement | null>; tap: () => void } {
+function useLife(mood: Mood, poke: number): { ref: React.RefObject<SVGSVGElement | null>; tap: () => void } {
   const ref = useRef<SVGSVGElement>(null);
   const play = (act: Act, ms: number): void => {
     const el = ref.current;
@@ -38,11 +38,13 @@ function useLife(mood: Mood): { ref: React.RefObject<SVGSVGElement | null>; tap:
     }
     return () => timers.forEach(clearTimeout);
   }, [mood]);
+  /* poke: the parent asks for a hop (something was saved) */
+  useEffect(() => { if (poke) play('hop', 800); }, [poke]);
   return { ref, tap: () => { play('hop', 800); if (mood === 'wave') window.setTimeout(() => play('wave', 1900), 300); } };
 }
 
-export function Gullu({ mood = 'happy', size = 96, label }: { mood?: Mood; size?: number; label?: string }) {
-  const { ref, tap } = useLife(mood);
+export function Gullu({ mood = 'happy', size = 96, label, poke = 0 }: { mood?: Mood; size?: number; label?: string; poke?: number }) {
+  const { ref, tap } = useLife(mood, poke);
   const ink = '#3b2418';
   const eyes = mood === 'sleep'
     ? <g stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none"><path d="M43 60q5 4 10 0" /><path d="M67 60q5 4 10 0" /></g>

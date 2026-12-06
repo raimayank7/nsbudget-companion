@@ -1,5 +1,5 @@
 import { PlanCards } from './Planning';
-import { Greeting, TipOfDay, useCheer } from './Friendly';
+import { useCheer } from './Friendly';
 import { RuleCards } from './Keep';
 import { AutoReminders } from './Auto';
 import { Fragment, type ReactNode } from 'react';
@@ -101,7 +101,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
   return (
     <div className="home">
       <div className="home-logo"><Logo height={44} animate /></div>
-      <div className="home-head"><h1 tabIndex={-1}>{view.settings.name}</h1><Greeting date={showDate(day)} />
+      <div className="home-head"><h1 tabIndex={-1}>{view.settings.name}</h1><p>{showDate(day)}</p>
         <button type="button" className="plain-button hide-button" data-hide aria-pressed={hidden()} onClick={() => hide(!hidden())}>{hidden() ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}<span>Hide amounts</span></button></div>
       <section className="hero" aria-labelledby="h-ready">
         <h2 id="h-ready">Ready to spend</h2>
@@ -120,7 +120,6 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
       <nav className="actions" aria-label="Quick actions">
         {ACTIONS.map(([to, text, Icon, colour]) => <a key={to} href={to}><span className={'badge ' + colour}><Icon size={23} aria-hidden="true" /></span><span>{text}</span></a>)}
       </nav>
-      <TipOfDay day={day} />
 
       {owes ? (
         <section className="todo" aria-labelledby="h-todo"><h2 id="h-todo">Needs your attention</h2>
