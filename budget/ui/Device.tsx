@@ -15,6 +15,7 @@ const FEELS: [Feel, string, string][] = [
   ['swipe', 'Swipe left or right to change the month', 'The arrow buttons always work too.'],
   ['zeros', '', ''],
   ['gullu', 'Show Gullu', 'Gullu, the little gullak in the corner, gives tips and suggestions and asks short questions. Nothing leaves this device.'],
+  ['streak', 'Show my streak', 'A small flame beside Gullu counts the days in a row you recorded something, with rest days and badges. Just for you; nothing is shared.'],
 ];
 
 /* Choose what Home shows, and in what order. */
@@ -63,7 +64,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
     setLook(what, value);
     setLookState((x) => ({ ...x, [what]: value }));
   };
-  const [feels, setFeels] = useState(() => ({ motion: feel('motion'), vibration: feel('vibration'), keypad: feel('keypad'), swipe: feel('swipe'), zeros: feel('zeros'), gullu: feel('gullu') }));
+  const [feels, setFeels] = useState(() => ({ motion: feel('motion'), vibration: feel('vibration'), keypad: feel('keypad'), swipe: feel('swipe'), zeros: feel('zeros'), gullu: feel('gullu'), streak: feel('streak') }));
   const [page, setPage] = useState(() => getPref('start'));
   const [account, setAccount] = useState(() => getPref('account'));
   const money = choices(view.accounts, isMoney, '');
@@ -114,7 +115,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
 
 const NAMES: Record<string, string> = { '#/': 'Home', '#/entries': 'Entries', '#/accounts': 'Accounts', '#/reports': 'Reports', '#/calendar': 'Calendar', '#/budgets': 'Budgets', '#/bills': 'Bills',
   '#/goals': 'Goals', '#/debts': 'Loans and lending', '#/categories': 'Categories', '#/names': 'Shops and people', '#/backup': 'Backup', '#/companion': 'Companion', '#/connection': 'Connection',
-  '#/history': 'History', '#/import': 'Import entries', '#/summary': 'Month summary', '#/recurring': 'Recurring entries', '#/automatic': 'Recurring entries', '#/planning': 'Planning', '#/trash': 'Trash', '#/settings': 'Settings', '#/more': 'More', '#/new': 'New entry' };
+  '#/history': 'History', '#/import': 'Import entries', '#/summary': 'Month summary', '#/recurring': 'Recurring entries', '#/automatic': 'Recurring entries', '#/planning': 'Planning', '#/streak': 'Streak and badges', '#/trash': 'Trash', '#/settings': 'Settings', '#/more': 'More', '#/new': 'New entry' };
 
 /* The keys, like the list in a desktop program's Help menu. Menu items that this app does not have are left out. */
 function Shortcuts() {

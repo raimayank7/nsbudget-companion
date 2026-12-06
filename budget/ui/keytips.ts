@@ -5,7 +5,7 @@
 /* Menu letters never change, so people can learn them. */
 export const MENU_KEYS: Record<string, string> = {
   '#/': 'H', '#/entries': 'E', '#/accounts': 'A', '#/reports': 'R', '#/calendar': 'C', '#/budgets': 'B', '#/bills': 'L', '#/goals': 'G', '#/debts': 'D',
-  '#/categories': 'T', '#/names': 'P', '#/backup': 'K', '#/companion': 'M', '#/connection': 'O', '#/history': 'Y', '#/import': 'U', '#/summary': 'S', '#/recurring': 'W', '#/planning': 'J', '#/trash': 'X', '#/settings': 'I', '#/more': 'Q', '#/new': 'N',
+  '#/categories': 'T', '#/names': 'P', '#/backup': 'K', '#/companion': 'M', '#/connection': 'O', '#/history': 'Y', '#/import': 'U', '#/summary': 'S', '#/recurring': 'W', '#/planning': 'J', '#/streak': 'V', '#/trash': 'X', '#/settings': 'I', '#/more': 'Q', '#/new': 'N',
 };
 
 type Tip = { el: HTMLElement; code: string; box: HTMLElement };

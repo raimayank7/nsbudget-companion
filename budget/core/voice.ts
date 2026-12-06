@@ -1,6 +1,6 @@
 /* Voice entry (owner 6 Dec 2026): what was said, as text from the phone's speech recognition, becomes an entry to check.
    "200 on tea cash", "spent 450 on groceries from HDFC", "got salary 52000 in bank", "1.5 lakh rent". Nothing is guessed that was not said. */
-export type Spoken = { dir: 'in' | 'out'; amount: number; category: string; account: string; payee: string };
+export type Spoken = { dir: 'in' | 'out' | 'move'; amount: number; category: string; account: string; payee: string; to: string };
 type Named = { id: string; name: string };
 
 const WORDS: Record<string, number> = { hundred: 100, thousand: 1000, k: 1000, lakh: 100000, lac: 100000, lakhs: 100000, crore: 10000000 };
@@ -16,7 +16,7 @@ function amountOf(t: string): number {
 
 const norm = (s: string): string => ` ${s.toLowerCase().replace(/[^a-z0-9ऀ-ൿ]+/g, ' ').trim()} `;
 /* The longest name said (whole words), or one of its words of 4 letters or more (tea -> "Tea and snacks" only if that is the one) */
-function find(said: string, list: Named[]): string {
+export function find(said: string, list: Named[]): string {
   const s = norm(said);
   const whole = list.filter((a) => s.includes(norm(a.name))).sort((a, b) => b.name.length - a.name.length)[0];
   if (whole) return whole.id;
@@ -26,6 +26,12 @@ function find(said: string, list: Named[]): string {
 
 export function readSpoken(said: string, lists: { out: Named[]; in: Named[]; money: Named[] }): Spoken {
   const t = said.trim();
+  /* a transfer between own accounts: "moved 5000 from HDFC to savings", "transfer 2000 to PPF" (Gullu, 6 Dec 2026) */
+  if (/\b(moved?|transfer(red)?|shift(ed)?|deposit(ed)?|put)\b/i.test(t) && /\bto\b/i.test(t)) {
+    const part = (w: string): string => t.match(new RegExp(`\\b${w}\\s+(.+?)(?=\\s+(?:from|to)\\b|$)`, 'i'))?.[1] ?? '';
+    const from = find(part('from'), lists.money), to = find(part('to'), lists.money);
+    if (to) return { dir: 'move', amount: amountOf(t), category: '', account: from && from !== to ? from : '', payee: '', to };
+  }
   const dir: Spoken['dir'] = /\b(got|received|receive|income|salary|credited|earned|interest|refund|came in)\b/i.test(t) && !/\b(spent|paid|bought|gave)\b/i.test(t) ? 'in' : 'out';
   const money = find(t.replace(/\b(cash)\b/i, ' cash '), lists.money);
   const category = find(t, dir === 'in' ? lists.in : lists.out);
@@ -33,5 +39,5 @@ export function readSpoken(said: string, lists: { out: Named[]; in: Named[]; mon
   const after = (w: string): string => (t.match(new RegExp(`\\b${w}\\s+([A-Za-z][A-Za-z .&'-]{1,30}?)(?=\\s+(?:on|for|in|with|by|using|from|at|cash|card|upi)\\b|[.,]|$)`, 'i'))?.[1] ?? '').trim();
   const payee = after('at') || after('to') || (dir === 'in' ? after('from') : '');
   const isMoneyName = payee && lists.money.some((a) => norm(a.name) === norm(payee));
-  return { dir, amount: amountOf(t), category, account: money, payee: isMoneyName ? '' : payee.replace(/\b\w/g, (c) => c.toUpperCase()) };
+  return { dir, amount: amountOf(t), category, account: money, payee: isMoneyName ? '' : payee.replace(/\b\w/g, (c) => c.toUpperCase()), to: '' };
 }

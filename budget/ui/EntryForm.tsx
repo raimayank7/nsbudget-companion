@@ -627,11 +627,16 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
   const heard = (said: string): void => {
     const live = view.accounts.filter((a) => a.state === 'live');
     const s = readSpoken(said, { out: live.filter((a) => a.type === 'expense'), in: live.filter((a) => a.type === 'income'), money: live.filter(isMoney) });
-    const p: Partial<Form> = { tab: s.dir === 'in' ? 'income' : 'spend', ...(s.amount && { amount: plainMoney(s.amount, currency) }), ...(s.account && { account: s.account }), ...(s.payee && { payee: s.payee }) };
-    if (s.category) { if (s.dir === 'in') p.income = s.category; else p.parts = [{ account: s.category, amount: '' }]; }
+    const p: Partial<Form> = { tab: s.dir === 'in' ? 'income' : s.dir === 'move' ? 'move' : 'spend', ...(s.amount && { amount: plainMoney(s.amount, currency) }), ...(s.account && { account: s.account }), ...(s.payee && { payee: s.payee }), ...(s.to && { to: s.to }) };
+    if (s.category && s.dir !== 'move') { if (s.dir === 'in') p.income = s.category; else p.parts = [{ account: s.category, amount: '' }]; }
     set(p);
     setNote(s.amount ? `Heard: "${said}". Check it and save.` : `Heard: "${said}". No amount was heard; type it, or try again, for example "200 on tea, cash".`);
   };
+  /* told to Gullu (Buddy.tsx): #/new?say=<what was said> fills the form the same way */
+  useEffect(() => {
+    const said = new URLSearchParams(location.hash.split('?')[1] ?? '').get('say');
+    if (said) heard(said);
+  }, []);
   const listen = (): void => {
     if (!SR) return;
     const rec = new SR();

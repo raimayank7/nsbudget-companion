@@ -651,3 +651,25 @@ html[data-still] .gullu *{animation:none!important}@media (prefers-reduced-motio
 .typing .buddy{display:none}
 @media print{.buddy{display:none}}
 html[data-still] .bubble{animation:none}@media (prefers-reduced-motion:reduce){.bubble{animation:none}}
+/* Streak flame beside Gullu, Tell me, and the streak page (6 Dec 2026) */
+.buddy-row{display:flex;align-items:flex-end;gap:2px}
+.streak-chip{display:inline-flex;align-items:center;gap:3px;min-height:32px;margin:0 0 6px -14px;padding:3px 9px 3px 7px;border-radius:999px;background:var(--card);border:1px solid var(--thin);color:var(--ink);font-weight:700;font-size:.9rem;text-decoration:none;box-shadow:0 2px 8px #0002}
+.streak-chip svg{color:#d9643a}
+@media(min-width:960px){.buddy-row{flex-direction:row-reverse}.streak-chip{margin:0 -14px 6px 0}}
+.bubble-more{margin-top:6px}.bubble-more .plain-button{min-height:36px;padding:4px 2px;color:var(--c-in);font-weight:600}
+.bubble.tell{width:min(340px,calc(100vw - 32px))}.tell label{display:block;margin:0 0 8px}
+.tell-row{display:flex;gap:6px}.tell-row input{flex:1;min-width:0}.tell-row .icon{flex:none;min-width:44px;min-height:44px}
+.tell-row [aria-pressed=true]{background:#b4471f;color:#fff}.tell .help{margin:8px 0 0;font-size:.85rem}
+.streak-big strong{display:flex;align-items:center;gap:6px}.streak-big strong svg{color:#d9643a}
+.streak-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:420px;margin:8px 0;padding:0;list-style:none}
+.streak-days li{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;background:var(--band);color:var(--soft);font-size:.85rem}
+.streak-days .sd-done{background:#b4471f;color:#fff}.streak-days .sd-rest{background:var(--card);border:2px dashed #d9643a;color:var(--ink)}.streak-days .sd-today{border:2px solid var(--c-in);color:var(--ink)}
+.streak-key{display:flex;gap:14px;flex-wrap:wrap}.streak-key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:4px;vertical-align:-1px}
+.streak-key .sd-done::before{background:#d9643a}.streak-key .sd-rest::before{border:2px dashed #d9643a}.streak-key .sd-missed::before{background:var(--band)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0;list-style:none}
+.badges li{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:var(--r);background:var(--card);border:1px dashed var(--thin)}.badges li.got{border:1px solid var(--gold)}
+.badges .badge-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--band);color:var(--soft)}.badges .got .badge-ic{background:linear-gradient(var(--gold-hi),var(--gold));color:var(--gold-ink)}
+.badges small{color:var(--soft)}
+/* Gullu steps aside while a note (toast) is showing in the same corner */
+.buddy{transition:opacity .2s,transform .2s}body:has(.toast [data-toast] p) .buddy:not(:has(.bubble)){opacity:0;transform:translateY(12px);pointer-events:none}
+@media(min-width:960px){body:has(.toast [data-toast] p) .buddy:not(:has(.bubble)){opacity:1;transform:none;pointer-events:auto}}
