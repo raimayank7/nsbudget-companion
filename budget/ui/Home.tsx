@@ -1,4 +1,6 @@
 import { PlanCards } from './Planning';
+import { Greeting, TipOfDay, useCheer } from './Friendly';
+import { RuleCards } from './Keep';
 import { AutoReminders } from './Auto';
 import { Fragment, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarClock, ChevronRight, CircleHelp, Plus, Receipt, Eye, EyeOff, ShieldCheck, type LucideIcon } from 'lucide-react';
@@ -49,7 +51,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
   const owes = late || view.toSort || news;
   const parts: Record<HomePart, ReactNode> = {
     spent: latest?.entries.length ? <SpendingNow view={view} /> : null,
-    soon: <><AutoReminders view={view} /><PlanCards view={view} />{soon.length ? (
+    soon: <><AutoReminders view={view} /><RuleCards view={view} /><PlanCards view={view} />{soon.length ? (
               <section aria-labelledby="h-soon"><div className="head"><h2 id="h-soon">Coming up</h2><a href="#/bills">See all</a></div>
                 <ul className="plain due-list">{soon.map((b) => <li key={b.repeat.id + b.date} className="between" data-soon={b.date}><DateTile date={b.date} /><span className="text">{b.repeat.data.name}<small>{whenText(b.date, day)}</small></span><Amount n={Math.max(0, b.amount - b.paid)} currency={currency} /></li>)}</ul>
               </section>
@@ -62,6 +64,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
             ) : null,
     goals: goals.length ? (
               <section aria-labelledby="h-goals"><div className="head"><h2 id="h-goals">Goals</h2><a href="#/goals">See all</a></div>
+                <Cheers keys={goals.filter((g) => g.saved >= g.goal.data.target).map((g) => 'goal:' + g.goal.id)} />
                 <ul className="bars">{goals.map((g) => <li key={g.goal.id}><a href={'#/goal/' + g.goal.id}><span>{g.goal.data.name}</span><span>{Math.floor((g.saved / g.goal.data.target) * 100)}%</span></a><progress max={1} value={g.saved / g.goal.data.target} aria-hidden="true" /></li>)}</ul>
               </section>
             ) : null,
@@ -98,7 +101,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
   return (
     <div className="home">
       <div className="home-logo"><Logo height={44} animate /></div>
-      <div className="home-head"><h1 tabIndex={-1}>{view.settings.name}</h1><p>{showDate(day)}</p>
+      <div className="home-head"><h1 tabIndex={-1}>{view.settings.name}</h1><Greeting date={showDate(day)} />
         <button type="button" className="plain-button hide-button" data-hide aria-pressed={hidden()} onClick={() => hide(!hidden())}>{hidden() ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}<span>Hide amounts</span></button></div>
       <section className="hero" aria-labelledby="h-ready">
         <h2 id="h-ready">Ready to spend</h2>
@@ -117,6 +120,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
       <nav className="actions" aria-label="Quick actions">
         {ACTIONS.map(([to, text, Icon, colour]) => <a key={to} href={to}><span className={'badge ' + colour}><Icon size={23} aria-hidden="true" /></span><span>{text}</span></a>)}
       </nav>
+      <TipOfDay day={day} />
 
       {owes ? (
         <section className="todo" aria-labelledby="h-todo"><h2 id="h-todo">Needs your attention</h2>
@@ -132,4 +136,9 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
       <p className="arrange"><a href="#/home">Change what Home shows</a></p>
     </div>
   );
+}
+
+function Cheers({ keys }: { keys: string[] }) {
+  useCheer(keys);
+  return null;
 }

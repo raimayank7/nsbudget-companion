@@ -1,11 +1,14 @@
 /* Automatic: things NSBudget works out and adds by itself (owner 6 Dec 2026). The page lists them and sets them up; the runner adds what
    is due each time NSBudget opens or comes back, as one change with Undo; Home shows the reminders. */
 import { useEffect, useState } from 'react';
-import { amountOn, nextOf, toAdd, remindersOf, type Auto, type AutoHow } from '../core/auto';
+import { amountOn, nextOf, reachDate, toAdd, remindersOf, type Auto, type AutoHow } from '../core/auto';
 import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db';
 import type { ExtraOf } from '../core/extras';
 import { groupOf, type Account, type Entry } from '../core/model';
 import { readMoney, showDate, showMoney, today } from '../core/money';
+import { addMonths } from '../core/extras';
+import { EmptyPicture } from './Friendly';
+import { NEWS, VERSION } from '../version';
 import type { Overview } from '../core/read';
 import { fdMaturity, rdMaturity } from '../core/interest';
 import { Busy, count, Problem, refresh, saved, say, useData, useJob } from './kit';
@@ -74,6 +77,8 @@ const KINDS: { how: AutoHow; kind?: Auto['kind']; name: string; help: string; ty
   { how: 'interest', kind: 'savings', name: 'Savings account interest', help: 'Added at the end of each quarter, worked out on the balance of each day.', types: ['bank', 'savings'] },
   { how: 'interest', kind: 'fd', name: 'Fixed deposit (FD)', help: 'Interest every quarter (or paid out), and the amount back when it matures.', types: ['savings', 'investment'] },
   { how: 'interest', kind: 'rd', name: 'Recurring deposit (RD)', help: 'The instalment every month, and the interest when it matures.', types: ['savings', 'investment'] },
+  { how: 'regular', kind: 'pf', name: 'EPF or NPS from your employer', help: "Your employer's share, added to your EPF or NPS every month. Your own share is in your salary entry (deductions), so it is not counted twice.", types: ['savings', 'investment'] },
+  { how: 'interest', kind: 'epf', name: 'EPF interest', help: 'Added on 31 March, on the balance at the end of each month (8.25% for 2024-25; type the rate EPFO announces).', types: ['savings', 'investment'] },
   { how: 'interest', kind: 'ppf', name: 'PPF interest', help: 'Added on 31 March, on the lowest balance between the 5th and the end of each month.', types: ['savings', 'investment'] },
   { how: 'emi', name: 'Loan EMI', help: 'Each EMI is split into interest (spending) and the part off the loan.', types: ['loan', 'borrowed'] },
   { how: 'value', name: 'Loses value every year', help: 'A car, phone or computer is worth less each year, so what you own stays realistic.', types: ['thing'] },
@@ -86,11 +91,13 @@ const PLANS: AutoHow[] = ['trip', 'challenge', 'tax'];
 const kindOf = (a: Auto): number => Math.max(0, KINDS.findIndex((y) => y.how === a.how && (y.kind ?? '') === (a.kind ?? '')));
 const EVERY: Record<NonNullable<Auto['every']>, string> = { week: 'Every week', month: 'Every month', quarter: 'Every 3 months', half: 'Every 6 months', year: 'Every year' };
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const pct = (n?: number): string => (n ? String(n / 100) : '');
 type Form = { pick: number; name: string; account: string; other: string; into: string; rate: string; amount: string; months: string; day: string; due: string; start: string; end: string;
-  payout: Auto['payout']; repeat: string; flow: NonNullable<Auto['flow']>; every: NonNullable<Auto['every']>; topHow: '' | 'percent' | 'amount'; top: string; topEvery: string; topCap: string; id: string; rev: string };
+  payout: Auto['payout']; repeat: string; flow: NonNullable<Auto['flow']>; every: NonNullable<Auto['every']>; topHow: '' | 'percent' | 'amount'; top: string; topEvery: string; topCap: string; topMonth: string;
+  goal: string; ret: string; id: string; rev: string };
 const blank = (): Form => ({ pick: 0, name: '', account: '', other: '', into: '', rate: '', amount: '', months: '12', day: '', due: '', start: today(), end: '', payout: 'cumulative', repeat: '',
-  flow: 'out', every: 'month', topHow: '', top: '', topEvery: '12', topCap: '', id: '', rev: '' });
+  flow: 'out', every: 'month', topHow: '', top: '', topEvery: '12', topCap: '', topMonth: '', goal: '', ret: '', id: '', rev: '' });
 const plainMoney = (n?: number): string => (n ? String(n / 100) : '');
 
 /* The form filled from a saved item, to change it. */
@@ -98,12 +105,31 @@ function formOf(x: ExtraOf<'auto'>): Form {
   const a = x.data;
   return { ...blank(), pick: kindOf(a), name: a.name, account: a.account, other: a.other ?? '', into: a.into ?? '', rate: pct(a.rate), amount: plainMoney(a.amount), months: String(a.months ?? 12),
     day: a.day ? String(a.day) : '', due: a.due ? String(a.due) : '', start: a.start, end: a.end ?? '', payout: a.payout ?? 'cumulative', repeat: a.repeat ?? '', flow: a.flow ?? 'out', every: a.every ?? 'month',
-    topHow: a.topup ? a.topupHow ?? 'percent' : '', top: a.topup ? (a.topupHow === 'amount' ? plainMoney(a.topup) : pct(a.topup)) : '', topEvery: String(a.topupEvery ?? 12), topCap: plainMoney(a.topupCap), id: x.id, rev: x.rev };
+    topHow: a.topup ? a.topupHow ?? 'percent' : '', top: a.topup ? (a.topupHow === 'amount' ? plainMoney(a.topup) : pct(a.topup)) : '', topEvery: String(a.topupEvery ?? 12), topCap: plainMoney(a.topupCap), topMonth: a.topupMonth ? String(a.topupMonth) : '',
+    goal: plainMoney(a.goal), ret: pct(a.ret), id: x.id, rev: x.rev };
 }
 
 export function AutoPage({ view }: { view: Overview }) {
   const [f, setF] = useState<Form | null>(null);
   const [del, setDel] = useState<{ x: ExtraOf<'auto'>; n: number } | null>(null);
+  const [pause, setPause] = useState<{ id: string; from: string; to: string } | null>(null);
+  /* "Make this recurring" from an entry: #/recurring?from=<entry id> */
+  useEffect(() => {
+    const from = new URLSearchParams(location.hash.split('?')[1] ?? '').get('from');
+    if (!from) return;
+    history.replaceState(null, '', '#/recurring');
+    void db.entries.get(from).then((e) => {
+      if (!e) return;
+      const own = (id: string): boolean => { const t = view.byId.get(id)?.type; return !!t && (groupOf(t) === 'own' || groupOf(t) === 'owe'); };
+      const minus = e.lines.find((l) => l.value < 0 && own(l.account));
+      const plus = e.lines.filter((l) => l.value > 0).sort((a, b) => b.value - a.value)[0];
+      const flow: Form['flow'] = e.kind === 'income' ? 'in' : e.kind === 'transfer' ? 'move' : 'out';
+      const account = flow === 'in' ? e.lines.find((l) => l.value > 0 && own(l.account))?.account ?? '' : minus?.account ?? '';
+      const other = flow === 'in' ? e.lines.find((l) => l.value < 0 && !own(l.account))?.account ?? '' : plus?.account ?? '';
+      const amount = flow === 'in' ? -(e.lines.find((l) => l.account === other)?.value ?? 0) : plus?.value ?? 0;
+      setF({ ...blank(), pick: 0, flow, account, other, amount: plainMoney(amount), name: e.payee || view.byId.get(other)?.name || '', day: String(+e.date.slice(8)), start: addMonths(e.date, 1) });
+    });
+  }, []);
   const job = useJob();
   const { currency } = view.settings;
   const autos = autosOf(view).filter((x) => x.state === 'live' && !PLANS.includes(x.data.how));
@@ -137,7 +163,8 @@ export function AutoPage({ view }: { view: Overview }) {
     const rate = f.rate ? Math.round(parseFloat(f.rate) * 100) : 0;
     const amount = f.amount ? readMoney(f.amount, currency) ?? 0 : 0;
     const data: Auto = { name: f.name.trim() || k.name, how: k.how, account: f.account, on: true, start: f.start };
-    if (f.id) data.on = autos.find((x) => x.id === f.id)?.data.on ?? true;
+    const was = f.id ? autos.find((x) => x.id === f.id)?.data : undefined;
+    if (was) { data.on = was.on; if (was.skip?.length) data.skip = was.skip; if (was.pauseFrom) { data.pauseFrom = was.pauseFrom; if (was.pauseTo) data.pauseTo = was.pauseTo; } }
     if (k.kind) data.kind = k.kind;
     if (f.other) data.other = f.other;
     if (f.into) data.into = f.into;
@@ -149,7 +176,7 @@ export function AutoPage({ view }: { view: Overview }) {
     if (k.kind === 'fd') data.payout = f.payout;
     if (f.repeat) data.repeat = f.repeat;
     if (k.how === 'regular') {
-      data.flow = f.flow;
+      data.flow = k.kind === 'pf' ? 'in' : f.flow;
       data.every = f.every;
       if (f.every === 'week') delete data.day;
       if (f.end) { if (f.end < f.start) throw new Error('The last date is before the first date.'); data.end = f.end; }
@@ -166,7 +193,13 @@ export function AutoPage({ view }: { view: Overview }) {
       data.topupEvery = Math.min(60, Math.max(1, parseInt(f.topEvery || '12', 10) || 12));
       const cap = f.topCap ? readMoney(f.topCap, currency) ?? 0 : 0;
       if (cap) { if (cap < amount) throw new Error('The highest amount is below the amount you start with.'); data.topupCap = cap; }
+      if (f.topMonth && data.topupEvery === 12) data.topupMonth = Number(f.topMonth);
     }
+    if (k.how === 'move' && f.goal) {
+      const g = readMoney(f.goal, currency) ?? 0;
+      if (g > 0) { data.goal = g; if (f.ret) data.ret = Math.round(parseFloat(f.ret) * 100); }
+    }
+    if (k.kind === 'pf') { data.flow = 'in'; data.every = 'month'; }
     if ((k.how === 'rise' || k.how === 'salary') && !f.repeat) throw new Error('Choose the saved bill or salary.');
     if (k.how === 'rise' || k.how === 'salary') data.account = bills.find((b) => b.id === f.repeat)?.data.entry.lines[0]?.account ?? '';
     if (!data.account) throw new Error('Choose the account.');
@@ -177,7 +210,7 @@ export function AutoPage({ view }: { view: Overview }) {
       const v = data[key];
       if (!v?.startsWith('new:')) continue;
       const id = newId();
-      made.push({ do: 'account.add', id, fields: { name: v.slice(4), type: key === 'other' && k.how === 'interest' ? 'income' : 'expense', currency, from: '', locked: false, hidden: false, note: '' } });
+      made.push({ do: 'account.add', id, fields: { name: v.slice(4), type: k.kind === 'pf' ? 'benefit' : key === 'other' && k.how === 'interest' ? 'income' : 'expense', currency, from: '', locked: false, hidden: false, note: '' } });
       data[key] = id;
     }
     saved(await apply(newId(), [...made, f.id ? { do: 'extra.edit', id: f.id, rev: f.rev, fields: { kind: 'auto', data } } : { do: 'extra.add', id: newId(), fields: { kind: 'auto', data } }]));
@@ -187,6 +220,12 @@ export function AutoPage({ view }: { view: Overview }) {
   });
   const stop = (x: ExtraOf<'auto'>, on: boolean): void => void job.run('', async () => {
     saved(await apply(newId(), [{ do: 'extra.edit', id: x.id, rev: x.rev, fields: { kind: 'auto', data: { ...x.data, on } } }]));
+    refresh();
+  });
+  const change = (x: ExtraOf<'auto'>, data: Auto, text: string): void => void job.run('', async () => {
+    saved(await apply(newId(), [{ do: 'extra.edit', id: x.id, rev: x.rev, fields: { kind: 'auto', data } }]));
+    say(text);
+    setPause(null);
     refresh();
   });
   const added = (x: ExtraOf<'auto'>): Promise<Entry[]> => db.entries.where('state').equals('live').filter((e) => e.due.startsWith(x.id + ':')).toArray();
@@ -226,11 +265,23 @@ export function AutoPage({ view }: { view: Overview }) {
     return (
       <li key={x.id} data-auto={a.how} data-auto-name={a.name}><span><strong>{a.name}</strong>
         <small>{what}{a.topup ? ` · top-up ${a.topupHow === 'amount' ? showMoney(a.topup, currency) : pct(a.topup) + '%'} ${a.topupEvery === 12 ? ' a year' : ` every ${a.topupEvery} months`}` : ''}{a.on ? '' : ' · stopped'}</small>
-        {a.on && nx ? <small data-next>Next: {showDate(nx.date)} · {showMoney(nx.amount, currency)}</small> : null}</span>
+        {a.on && nx ? <small data-next>Next: {showDate(nx.date)} · {showMoney(nx.amount, currency)}</small> : null}
+        {a.skip?.some((d) => d >= today()) ? <small>Skipping {a.skip.filter((d) => d >= today()).map(showDate).join(', ')}</small> : null}
+        {a.pauseFrom && (!a.pauseTo || a.pauseTo >= today()) ? <small data-paused>Paused from {showDate(a.pauseFrom)}{a.pauseTo ? ` to ${showDate(a.pauseTo)}` : ''}</small> : null}
+        {a.goal ? <small data-goal>{(() => { const d = reachDate(a, view.worth.get(a.account)?.worth ?? view.balances.get(a.account) ?? 0); return d ? `Goal ${showMoney(a.goal, currency)}: about ${new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}` : `Goal ${showMoney(a.goal, currency)}: not within 50 years at this amount`; })()}</small> : null}</span>
         <span className="row tight">
           <button type="button" data-edit onClick={() => { setDel(null); setF(formOf(x)); }}>Edit<span className="sr"> {a.name}</span></button>
           <button type="button" onClick={() => stop(x, !a.on)}>{a.on ? 'Stop' : 'Start again'}<span className="sr"> {a.name}</span></button>
+          {a.on && nx ? <button type="button" data-skip onClick={() => change(x, { ...a, skip: [...(a.skip ?? []).filter((d) => d >= today()), nx.date] }, `${showDate(nx.date)} will be skipped.`)}>Skip next<span className="sr"> {a.name}</span></button> : null}
+          {a.how === 'regular' || a.how === 'move' || a.how === 'emi' ? (a.pauseFrom && (!a.pauseTo || a.pauseTo >= today())
+            ? <button type="button" data-resume onClick={() => { const b = { ...a }; delete b.pauseFrom; delete b.pauseTo; change(x, b, 'Running again.'); }}>Resume<span className="sr"> {a.name}</span></button>
+            : <button type="button" data-pause onClick={() => setPause({ id: x.id, from: today(), to: addMonths(today(), 1) })}>Pause<span className="sr"> {a.name}</span></button>) : null}
           <button type="button" className="plain-button" data-delete onClick={() => askDelete(x)}>Delete<span className="sr"> {a.name}</span></button></span>
+        {pause?.id === x.id ? <div className="ask" role="group" aria-label={`Pause ${a.name}`} data-ask-pause>
+          <p>Nothing is added between these dates. It starts again by itself after.</p>
+          <div className="grid pair"><div className="field"><label htmlFor="pz-from">From</label><input id="pz-from" name="pzfrom" type="date" value={pause.from} onChange={(e) => setPause({ ...pause, from: e.target.value })} /></div>
+            <div className="field"><label htmlFor="pz-to">To</label><input id="pz-to" name="pzto" type="date" value={pause.to} onChange={(e) => setPause({ ...pause, to: e.target.value })} /></div></div>
+          <div className="row"><button type="button" className="main" onClick={() => pause.from && pause.to >= pause.from ? change(x, { ...a, pauseFrom: pause.from, pauseTo: pause.to }, `Paused until ${showDate(pause.to)}.`) : undefined}>Pause</button><button type="button" onClick={() => setPause(null)}>Cancel</button></div></div> : null}
         {del?.x.id === x.id ? <div className="ask" role="group" aria-label={`Delete ${a.name}?`} data-ask-delete>
           <p>Delete <strong>{a.name}</strong>? Nothing more will be added. {del.n ? `It has added ${count(del.n, 'entry', 'entries')} so far.` : 'It has not added any entries yet.'}</p>
           <div className="row">{del.n ? <button type="button" className="danger" onClick={() => remove(x, true)}>Delete it and its {count(del.n, 'entry', 'entries')}</button> : null}
@@ -251,7 +302,11 @@ export function AutoPage({ view }: { view: Overview }) {
           <div className="field"><label htmlFor="au-pick">What is it?</label><select id="au-pick" name="aupick" value={f.pick} disabled={!!f.id} onChange={(e) => setF({ ...blank(), pick: Number(e.target.value) })}>{KINDS.map((x, i) => <option key={i} value={i}>{x.name}</option>)}</select></div>
           <p className="help">{k.help}</p>
           {inp('name', k.how === 'regular' ? 'Name (such as Rent)' : 'Name (optional)', 'text')}
-          {k.how === 'regular' ? <>
+          {k.kind === 'pf' ? <>{sel('account', 'EPF or NPS account', f.account, byType(k.types), (v) => set({ account: v }))}
+            {(() => { const list = live.filter((a) => a.type === 'benefit'); const has = list.find((a) => /employer/i.test(a.name)); const value = f.other || (has ? has.id : 'new:Employer contribution');
+              if (!f.other) queueMicrotask(() => setF((g) => (g && !g.other ? { ...g, other: value } : g)));
+              return <div className="field"><label htmlFor="au-other">Counted as</label><select id="au-other" name="auother" value={value} onChange={(e) => set({ other: e.target.value })}>{has ? null : <option value="new:Employer contribution">Employer contribution (add it)</option>}{list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>; })()}
+            {inp('amount', "Employer's share each month")}{inp('day', 'Day of the month (optional)', 'numeric')}</> : k.how === 'regular' ? <>
             <div className="field"><label htmlFor="au-flow">Type</label><select id="au-flow" name="auflow" value={f.flow} onChange={(e) => set({ flow: e.target.value as Form['flow'], other: '' })}><option value="out">Money going out (spending)</option><option value="in">Money coming in (income)</option><option value="move">Moving between my accounts</option></select></div>
             {sel('account', f.flow === 'in' ? 'Into' : 'From', f.account, money, (v) => set({ account: v }))}
             {sel('other', f.flow === 'in' ? 'Income category' : f.flow === 'move' ? 'To' : 'Spending category', f.other, otherList, (v) => set({ other: v }))}
@@ -277,15 +332,19 @@ export function AutoPage({ view }: { view: Overview }) {
             <div className="field"><label htmlFor="au-topHow">Increase</label><select id="au-topHow" name="autophow" value={f.topHow} onChange={(e) => set({ topHow: e.target.value as Form['topHow'] })}><option value="">No increase</option><option value="percent">By a percentage</option><option value="amount">By a fixed amount</option></select></div>
             {f.topHow ? <>{inp('top', f.topHow === 'percent' ? 'Increase by (%)' : 'Increase by (amount)')}
               <div className="field"><label htmlFor="au-topEvery">Every</label><select id="au-topEvery" name="autopevery" value={f.topEvery} onChange={(e) => set({ topEvery: e.target.value })}><option value="12">Year</option><option value="6">6 months</option><option value="3">3 months</option></select></div>
-              {inp('topCap', 'Highest amount (optional)')}</> : null}
+              {inp('topCap', 'Highest amount (optional)')}
+              {f.topEvery === '12' ? <div className="field"><label htmlFor="au-topMonth">When</label><select id="au-topMonth" name="autopmonth" value={f.topMonth} onChange={(e) => set({ topMonth: e.target.value })}><option value="">A year after the start, and so on</option>{MONTHS.map((m, i) => <option key={m} value={i + 1}>Every {m}</option>)}</select></div> : null}</> : null}
             {topPreview ? <p className="help" data-top-preview>{topPreview}</p> : null}
           </fieldset> : null}
+          {k.how === 'move' ? <fieldset className="topup" data-goal-form><legend>Goal check (optional)</legend>
+            {inp('goal', 'Goal amount')}{inp('ret', 'Expected return (% a year)')}
+            <p className="help">Shows when this account may reach the goal with this SIP and its top-up. Returns are not certain; this is only a guide.</p></fieldset> : null}
           {preview ? <p className="help" data-auto-preview>At maturity: <strong>{showMoney(preview, currency)}</strong> (worked out the way banks do, compounded every quarter; your bank's figure can differ slightly).</p> : null}
           <div className="row"><button type="button" className="main" onClick={save}>Save</button><button type="button" onClick={() => setF(null)}>Cancel</button></div>
         </section>
       )}
       <section aria-labelledby="au-l1"><h2 id="au-l1">Added by themselves</h2>
-        {adds.length ? <ul className="auto-list">{adds.map(row)}</ul> : <p className="soft">Nothing yet. Add rent, salary, a SIP or an EMI.</p>}</section>
+        {adds.length ? <ul className="auto-list">{adds.map(row)}</ul> : <EmptyPicture name="jar" title="Nothing yet."><p className="soft">Add rent, salary, a SIP or an EMI, and NSBudget adds them on their dates.</p></EmptyPicture>}</section>
       {reminds.length ? <section aria-labelledby="au-l2"><h2 id="au-l2">Reminders only</h2><p className="help">These add no entries; they remind you on Home.</p><ul className="auto-list">{reminds.map(row)}</ul></section> : null}
       <p className="help">Bills you mark or add yourself each time (nothing added by itself) are in <a href="#/bills">Bills</a>{bills.length ? ` (${bills.length})` : ''}.</p>
       <Busy text={job.busy} /><Problem text={job.problem} />
@@ -297,4 +356,16 @@ export function AutoPage({ view }: { view: Overview }) {
 function nextAmt(a: Auto, m: number): number {
   const y = 2000 + Math.floor(m / 12), mo = (m % 12) + 1;
   return amountOn(a, `${y}-${String(mo).padStart(2, '0')}-01`);
+}
+
+/* Once after an update: a short note of what is new. A new budget only remembers the version. */
+export function useVersionNote(): void {
+  useEffect(() => {
+    void (async () => {
+      const seen = await getDevice<string>('seen-version');
+      if (seen === VERSION) return;
+      await setDevice('seen-version', VERSION);
+      if (seen) say(`Updated to version ${VERSION}: ${NEWS} See What's new at the end of Settings.`);
+    })().catch(() => undefined);
+  }, []);
 }

@@ -9,6 +9,8 @@ import { readMoney, showDate, showMoney, today } from '../core/money';
 import { challengeOf, fyOf, taxSaved, tripSpent, tripTag } from '../core/plans';
 import { listBills, type Overview } from '../core/read';
 import { Busy, Problem, refresh, saved, say, useData, useJob } from './kit';
+import { KeepParts } from './Keep';
+import { useCheer } from './Friendly';
 
 const items = (view: Overview, how: string): ExtraOf<'auto'>[] => view.extras.filter((x): x is ExtraOf<'auto'> => x.kind === 'auto' && x.state === 'live' && x.data.how === how);
 const READY: Account['type'][] = ['cash', 'bank', 'wallet', 'savings'];
@@ -58,6 +60,7 @@ export function PlanCards({ view }: { view: Overview }) {
       ) : null}
       {challenges.length ? (
         <section aria-labelledby="h-ch"><div className="head"><h2 id="h-ch">Savings challenge</h2><a href="#/planning">See all</a></div>
+          <Cheering keys={challenges.filter((x) => { const c = challengeOf(x, d.entries, now); return c.goal > 0 && c.saved >= c.goal; }).map((x) => 'challenge:' + x.id)} />
           <ul className="bars">{challenges.map((x) => { const c = challengeOf(x, d.entries, now); return (
             <li key={x.id} data-challenge={x.data.name}><a href="#/planning"><span>{x.data.name} · week {c.week} of {c.weeks}</span><span className={c.saved < c.should ? 'near' : ''}>{showMoney(Math.max(0, c.saved), currency)} of {showMoney(c.should, currency)}</span></a>
               <progress max={1} value={c.goal ? Math.max(0, Math.min(1, c.saved / c.goal)) : 0} aria-hidden="true" /></li>); })}</ul></section>
@@ -121,7 +124,13 @@ export function PlanningPage({ view }: { view: Overview }) {
           <div className="field"><label htmlFor="pl-section">Counts for</label><select id="pl-section" name="plsection" value={v.section} onChange={(e) => setV({ ...v, section: e.target.value as '80c' | '80d' })}><option value="80c">80C</option><option value="80d">80D (health insurance)</option></select></div>{buttons('tax')}</div>
           : <button type="button" data-add-tax onClick={() => setForm('tax')}>Choose what counts</button>}
       </section>
+      <KeepParts view={view} />
       <Busy text={job.busy} /><Problem text={job.problem} />
     </>
   );
+}
+
+function Cheering({ keys }: { keys: string[] }) {
+  useCheer(keys);
+  return null;
 }

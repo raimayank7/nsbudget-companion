@@ -92,11 +92,11 @@ export async function saveFiles(entry: string, add: Omit<FileRow, 'entry'>[], re
   filesChanged();
 }
 
-/* Removes files whose entry no longer exists. Entries in Trash keep their files. */
+/* Removes files whose entry (or document reminder) no longer exists. Items in Trash keep their files. */
 export async function dropOrphans(): Promise<number> {
   if (!can) return 0;
   const gone: string[] = [];
-  const known = new Set(await db.entries.toCollection().primaryKeys());
+  const known = new Set<string>([...(await db.entries.toCollection().primaryKeys()), ...(await db.extras.toCollection().primaryKeys())]);
   await db.files.each((f) => {
     if (!known.has(f.entry)) gone.push(f.id);
   });

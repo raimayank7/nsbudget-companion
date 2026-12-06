@@ -1,5 +1,5 @@
 /* One form for every kind of entry. Bills and saved entries use the same parts. */
-import { Copy, SplitSquareHorizontal, Trash2, X } from 'lucide-react';
+import { Copy, Repeat2, SplitSquareHorizontal, Trash2, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db';
 import { addDays, sizeOf, type ExtraOf } from '../core/extras';
@@ -266,6 +266,7 @@ export function CommonFields({ view, value, set, noDate, children }: { view: Ove
           <Text label="Tags (optional)" name="tags" maxLength={340} help="Put commas between tags, such as: Diwali, Trip" list={id + 't'} value={f.tags} set={(tags) => change({ tags })} />
           <Text label="Who paid or received it? (optional)" name="who" maxLength={40} list={id + 'w'} value={f.who} set={(who) => change({ who })} />
         </div>
+        {(used?.who ?? []).length ? <div className="chips who-chips" role="group" aria-label="Family members">{(used?.who ?? []).slice(0, 8).map((x) => <button type="button" key={x} aria-pressed={f.who === x} onClick={() => change({ who: f.who === x ? '' : x })}>{x}</button>)}</div> : null}
         {children}
       </details>
       {list('p', names)}{list('t', used?.tags ?? [])}{list('w', used?.who ?? [])}
@@ -522,7 +523,8 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
       {entry ? <div className="after"><div className="row tight"><a className="button" href={'#/new?copy=' + entry.id} onClick={(e) => {
         e.preventDefault();
         swap('/new?copy=' + entry.id);
-      }}><Copy size={18} aria-hidden="true" /> Make a copy</a></div><TrashEntry entry={entry} after={() => draft.clear()} /></div> : null}
+      }}><Copy size={18} aria-hidden="true" /> Make a copy</a>
+        {['expense', 'income', 'transfer'].includes(entry.kind) ? <a className="button" data-make-recurring href={'#/recurring?from=' + entry.id}><Repeat2 size={18} aria-hidden="true" /> Make this recurring</a> : null}</div><TrashEntry entry={entry} after={() => draft.clear()} /></div> : null}
     </>
   );
 }

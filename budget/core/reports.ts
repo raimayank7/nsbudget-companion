@@ -5,7 +5,7 @@ import { dayOfWeek, periodOf, periodRange } from './period';
 
 export type By = 'week' | 'month' | 'year';
 export type Side = 'expense' | 'income';
-export type Group = 'category' | 'payee' | 'account';
+export type Group = 'category' | 'payee' | 'account' | 'who';
 type Find = Map<string, Account>;
 
 /* The first and last day of the week, month or year. Weeks and months start on the person's chosen days. */
@@ -55,6 +55,7 @@ export function breakdown(entries: Entry[], byId: Find, side: Side, group: Group
     const n = amountOf(e, byId, side);
     if (!n) continue;
     if (group === 'payee') add(e.payee.trim().toLowerCase(), e.payee.trim(), n);
+    else if (group === 'who') add(e.who.trim().toLowerCase(), e.who.trim(), n);
     else {
       const sign = side === 'expense' ? -Math.sign(n) : Math.sign(n);
       const money = e.lines.map((l) => ({ l, a: byId.get(l.account) })).find(({ l, a }) => !!a && ['own', 'owe'].includes(groupOf(a.type)) && Math.sign(l.value) === sign)?.a;

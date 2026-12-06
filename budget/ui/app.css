@@ -593,3 +593,28 @@ main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:
 .auto-form{padding:12px 14px;border:1px solid var(--thin);border-radius:var(--r);background:var(--band)}
 .fc{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin:0}.fc strong{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}.fc .bad{color:var(--bad)}
 .sum-pick{display:flex;gap:6px;margin:0 0 10px}.sum-pick button{min-height:44px;padding:4px 16px}.sum-pick button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}.sum-table tr.most td{font-weight:700}@media(min-width:960px) and (pointer:fine){.sum-pick button{min-height:34px}}
+
+/* ---- Friendlier NSBudget (6 Dec 2026): greeting, drawings, tip, colour burst, gentle entrance. All movement stops with data-still or reduced motion. ---- */
+@keyframes twinkle{to{opacity:.2}}
+.greeting{display:flex;align-items:center;gap:10px;margin:2px 0 0}.greeting span{display:flex;flex-direction:column;line-height:1.25}.greeting strong{font-size:1.02rem}.greeting small{color:var(--soft)}
+.empty-pic{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:22px 12px;margin:8px 0;border:1px dashed var(--thin);border-radius:var(--r);background:var(--card)}.empty-pic p{margin:0}.empty-pic .empty{padding:0;border:0}
+.tip{display:flex;gap:12px;align-items:flex-start;margin:12px 0;padding:12px 10px 12px 14px;border-radius:var(--r);background:var(--band);border:1px solid var(--thin);animation:up .35s var(--ease) both}.tip p{flex:1;margin:4px 0 0}.tip strong{color:var(--c-in);margin-right:4px}.tip .icon{margin:-4px -2px 0 0}
+.cheer{position:fixed;inset:0;z-index:50;pointer-events:none}
+.actions a:active .badge,.tools a:active .badge{transform:scale(.9);transition:transform .08s}
+.who-chips{margin:8px 0 0;gap:6px}.who-chips button{min-height:44px;padding:6px 14px;border-radius:999px;font-weight:600}.who-chips button[aria-pressed=true]{background:var(--c-in);color:#fff;border-color:var(--c-in)}
+.gold-rate{align-items:flex-end;gap:10px;margin:8px 0}.gold-rate .field{flex:1 1 220px;margin:0}
+html[data-still] .tip{animation:none!important}
+@media (prefers-reduced-motion:reduce){.tip{animation:none!important}}
+/* Gullu, NSBudget's character: blinks, bobs, waves, cheers and sleeps; still when movement is off */
+.gullu{flex:none;overflow:visible}.gullu .g-body{transform-origin:60px 110px;animation:g-bob 2.6s ease-in-out infinite}@keyframes g-bob{50%{transform:translateY(-2.5px) scaleY(1.015)}}
+.gullu .g-eyes{transform-origin:60px 59px;animation:g-blink 4.5s infinite}@keyframes g-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.g-wave .g-arm-r{transform-origin:96px 74px;animation:g-wave 1.2s ease-in-out 3 alternate}@keyframes g-wave{50%{transform:rotate(-22deg)}}
+.g-cheer .g-coin{animation:g-hop .55s ease-in-out infinite alternate}@keyframes g-hop{to{transform:translateY(-7px)}}
+.g-cheer .g-body{animation:g-jump .55s ease-in-out infinite alternate}@keyframes g-jump{to{transform:translateY(-6px)}}
+.g-sleep .g-z text{animation:g-z 2.4s ease-in-out infinite}.g-sleep .g-z text+text{animation-delay:1.2s}@keyframes g-z{0%{opacity:0;transform:translateY(4px)}50%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.g-think .g-dots circle{animation:twinkle 1.2s ease-in-out infinite alternate}.g-think .g-dots circle:nth-child(2){animation-delay:.3s}.g-think .g-dots circle:nth-child(3){animation-delay:.6s}
+.g-worry .g-drop{animation:g-drop 1.6s ease-in infinite}@keyframes g-drop{to{transform:translateY(10px);opacity:0}}
+.cheer-gullu{position:fixed;left:50%;bottom:90px;z-index:51;pointer-events:none;transform:translateX(-50%);animation:g-pop 1.9s var(--ease) both}@keyframes g-pop{0%{opacity:0;transform:translate(-50%,40px) scale(.6)}15%,80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,20px) scale(.9)}}
+.greeting .gullu{margin:-6px 0 -6px -4px}.tip .gullu{margin-top:-2px}#h-rules .gullu{vertical-align:middle;margin:-8px 4px -8px 0}
+html[data-still] .gullu *{animation:none!important}@media (prefers-reduced-motion:reduce){.gullu *{animation:none!important}}
+.home-head .greeting{order:-1;flex:1 1 100%;margin:0 0 4px;color:var(--ink);font-size:1rem}.home-head .greeting small{font-size:.86rem}

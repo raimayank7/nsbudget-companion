@@ -1,4 +1,5 @@
 /* Bills, repeating income, and saved entries. Nothing is ever added by itself. */
+import { EmptyPicture } from './Friendly';
 import { CalendarDays, ChevronDown, Download, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { apply, newId } from '../core/db';
@@ -98,7 +99,7 @@ export function BillsPage({ view }: { view: Overview }) {
       <div className="head"><h1 tabIndex={-1}>Bills</h1><a className="button main" href="#/bill/new">Add bill</a></div>
       <Info><p>NSBudget shows what is due. It does not make payments, and cannot remind you while it is closed. Nothing is added until you add or mark it.</p></Info>
       {!dates ? <Loading /> : null}
-      {dates && !all.length ? <p className="empty">No bills yet. Add rent, a monthly investment, a loan payment or your salary.</p> : null}
+      {dates && !all.length ? <EmptyPicture name="calendar" title="No bills yet."><p className="empty">Add rent, a monthly investment, a loan payment or your salary.</p></EmptyPicture> : null}
       {late.length ? (
         <section className="bare" aria-labelledby="l1"><h2 id="l1">Date has passed ({late.length.toLocaleString('en-IN')})</h2>
           <ul className="bills" data-late={late.length}>{late.slice(0, limit).map((b, i) => <BillRow key={b.repeat.id + b.date} b={b} view={view} open={i === 0} />)}</ul>

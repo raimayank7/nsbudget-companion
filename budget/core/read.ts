@@ -1,5 +1,5 @@
 /* Reads used by the screens. Nothing here changes the budget. */
-import { db, SETUP, type HistoryRow, type Thing } from './db';
+import { db, onChange, SETUP, type HistoryRow, type Thing } from './db';
 import { addDays, billDates, holdingsOf, type BillDate, type Extra, type ExtraOf } from './extras';
 import { today } from './money';
 import { periodOf, setStarts } from './period';
@@ -114,6 +114,28 @@ const lookBack = (from: string, to: string, most: number, fits: (e: Entry) => bo
   return out;
 });
 
+/* Search index (6 Dec 2026): the words of every live entry, newest first, made once and kept in memory until something changes.
+   A search then reads only the entries that contain every word, so it stays quick with 100,000 entries or more. */
+type Words = { id: string; date: string; t: string };
+let index: { names: Map<string, string>; rows: Words[]; stamp: string } | null = null;
+let watching = false;
+const textOf = (e: Entry, name: (id: string) => string): string => `${e.payee} ${e.note} ${e.tags.join(' ')} ${e.who} ${e.accounts.map(name).join(' ')}`.toLowerCase();
+async function searchIndex(byId: Map<string, Account>): Promise<Words[]> {
+  if (!watching) { watching = true; onChange(() => { index = null; }); }
+  const names = new Map([...byId].map(([id, a]) => [id, a.name]));
+  /* every change adds history rows, so their count also catches changes made by another tab or the Companion */
+  const stamp = `${await db.history.count()}:${await db.entries.count()}`;
+  const same = index && index.stamp === stamp && index.names.size === names.size && [...names].every(([id, n]) => index!.names.get(id) === n);
+  if (!index || !same) {
+    const rows: Words[] = [];
+    /* toArray, not a cursor: cursors are very slow in the Companion's memory copy */
+    for (const e of await db.entries.where('[state+date]').between(['live', ''], ['live', '￿']).toArray()) rows.push({ id: e.id, date: e.date, t: textOf(e, (id) => names.get(id) ?? '') });
+    rows.sort((a, b) => (a.date === b.date ? (a.id < b.id ? 1 : -1) : a.date < b.date ? 1 : -1));
+    index = { names, rows, stamp };
+  }
+  return index.rows;
+}
+
 /* Newest first. Search looks at the payee, note, tags, who paid and account names. */
 export async function listEntries(limit: number, search = '', account = '', byId = new Map<string, Account>(), f: Filter = {}): Promise<Found> {
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -130,7 +152,14 @@ export async function listEntries(limit: number, search = '', account = '', byId
     return words.every((w) => t.includes(w));
   };
   let rows: Entry[];
-  if (account) {
+  if (words.length && !account) {
+    /* through the index: only entries with every word are read */
+    rows = [];
+    const hits = (await searchIndex(byId)).filter((r) => (!f.from || r.date >= f.from) && (!f.to || r.date <= f.to) && words.every((w) => r.t.includes(w)));
+    for (let i = 0; i < hits.length && rows.length <= limit; i += 200) {
+      for (const e of await db.entries.bulkGet(hits.slice(i, i + 200).map((h) => h.id))) if (e && e.state === 'live' && fits(e) && rows.length <= limit) rows.push(e);
+    }
+  } else if (account) {
     rows = (await db.entries.where('accounts').equals(account).toArray()).filter((e) => e.state === 'live' && fits(e)).sort(newestFirst).slice(0, limit + 1);
   } else rows = await lookBack(f.from ?? '', f.to || '￿', limit + 1, fits);
   return { entries: rows.slice(0, limit), more: rows.length > limit };

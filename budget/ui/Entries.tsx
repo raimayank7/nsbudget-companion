@@ -1,4 +1,5 @@
 /* The list of entries, with search and filters. */
+import { EmptyPicture } from './Friendly';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleHelp, Flag, Paperclip, Search, Trash2, type LucideIcon } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { apply, newId } from '../core/db';
@@ -224,7 +225,7 @@ export function EntryList({ view, account = '', search = '', filter = NONE, open
   const words = useDeferredValue(search);
   const found = useData(() => listEntries(limit, words, account, view.byId, filter), [limit, words, account, view, filter]);
   if (!found) return <Loading />;
-  if (!found.entries.length) return <p className="empty">{words.trim() || Object.keys(filter).length ? 'No entries match your search.' : 'No entries yet.'}</p>;
+  if (!found.entries.length) return words.trim() || Object.keys(filter).length ? <p className="empty">No entries match your search.</p> : <EmptyPicture name="plant" title="No entries yet."><p className="empty">Add your first spending or income with the + button.</p></EmptyPicture>;
   return (
     <>
       {isWide ? <EntryTable entries={found.entries} view={view} account={account} open={open} balances={passbook} /> : <Rows entries={found.entries} view={view} account={account} totals={!account && !words.trim() && !Object.keys(filter).some((k) => k !== 'from' && k !== 'to')} more={found.more} />}
@@ -244,7 +245,7 @@ const EMPTY: Typed = { quick: '', from: '', to: '', kind: '', account: '', tag: 
 export function EntriesPage({ view, account, beside = false, open = '', ask }: { view: Overview; account: string; beside?: boolean; open?: string; ask?: URLSearchParams }) {
   const isWide = useWide();
   const [search, setSearch] = useKept('search', ask?.get('find') ?? '');
-  const [t, setT] = useKept<Typed>('filters', { ...EMPTY, from: ask?.get('from') ?? '', to: ask?.get('to') ?? '', account: ask?.get('in') ?? '' });
+  const [t, setT] = useKept<Typed>('filters', { ...EMPTY, from: ask?.get('from') ?? '', to: ask?.get('to') ?? '', account: ask?.get('in') ?? '', who: ask?.get('who') ?? '' });
   const set = (p: Partial<Typed>): void => setT({ ...t, ...p });
   const { currency } = view.settings;
   const used = useData(usedWords, []);

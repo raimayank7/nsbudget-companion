@@ -22,7 +22,7 @@ export type Payee = { name: string; from: string; account: string };
 /* A payment made before the budget started. It is only for the history of a debt and never changes a balance. */
 export type Past = { account: string; date: string; paid: number; cost: number; note: string };
 /* units is text, so it stays exactly as typed. */
-export type Holding = { account: string; name: string; from: string; units: string; cost: number; value: number; date: string };
+export type Holding = { account: string; name: string; from: string; units: string; cost: number; value: number; date: string; karat?: 24 | 22 | 18 | 14 };
 
 export type ExtraMap = { plan: Plan; repeat: Repeat; due: Due; goal: Goal; payee: Payee; past: Past; holding: Holding; auto: Auto };
 export type ExtraKind = keyof ExtraMap;
@@ -52,12 +52,14 @@ const PARTS: Record<ExtraKind, Check> = {
   goal: shape({ name: text(80, 1), target: isWhole(1, MAX_AMOUNT), by: dateOrNone, from: isFrom, note: text(500), links: isLinks }),
   payee: shape({ name: text(80, 1), from: isFrom, account: (v) => v === '' || isId(v) }),
   past: shape({ account: isId, date: isDate, paid: isWhole(1, MAX_AMOUNT), cost: money, note: text(500) }),
-  holding: shape({ account: isId, name: text(80, 1), from: isFrom, units: (v) => typeof v === 'string' && /^(\d{1,12}(\.\d{1,8})?)?$/.test(v), cost: money, value: money, date: isDate }),
-  auto: shape({ name: text(80, 1), how: one('regular', 'interest', 'move', 'emi', 'value', 'rise', 'card', 'salary', 'trip', 'challenge', 'tax'), account: (v) => v === '' || isId(v), on: bool, start: isDate }, {
+  holding: shape({ account: isId, name: text(80, 1), from: isFrom, units: (v) => typeof v === 'string' && /^(\d{1,12}(\.\d{1,8})?)?$/.test(v), cost: money, value: money, date: isDate }, { karat: (v) => [24, 22, 18, 14].includes(v as number) }),
+  auto: shape({ name: text(80, 1), how: one('regular', 'doc', 'limit', 'interest', 'move', 'emi', 'value', 'rise', 'card', 'salary', 'trip', 'challenge', 'tax'), account: (v) => v === '' || isId(v), on: bool, start: isDate }, {
     end: dateOrNone, section: one('80c', '80d'),
     every: one('week', 'month', 'quarter', 'half', 'year'), flow: one('out', 'in', 'move'),
-    topup: isWhole(1, MAX_AMOUNT), topupHow: one('percent', 'amount'), topupEvery: isWhole(1, 60), topupCap: money,
-    other: (v) => v === '' || isId(v), into: (v) => v === '' || isId(v), kind: one('savings', 'fd', 'rd', 'ppf'), payout: one('cumulative', 'quarter', 'month'),
+    topup: isWhole(1, MAX_AMOUNT), topupHow: one('percent', 'amount'), topupEvery: isWhole(1, 60), topupCap: money, topupMonth: isWhole(1, 12),
+    skip: (v) => Array.isArray(v) && v.length <= 200 && v.every(isDate), pauseFrom: dateOrNone, pauseTo: dateOrNone,
+    goal: money, ret: isWhole(0, 5000), before: isWhole(0, 365), match: text(40),
+    other: (v) => v === '' || isId(v), into: (v) => v === '' || isId(v), kind: one('savings', 'fd', 'rd', 'ppf', 'epf', 'pf'), payout: one('cumulative', 'quarter', 'month'),
     rate: isWhole(0, 5000), amount: money, months: isWhole(0, 600), day: isWhole(1, 31), due: isWhole(1, 31), repeat: (v) => v === '' || isId(v),
   }),
 };
