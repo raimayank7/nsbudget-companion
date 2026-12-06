@@ -1,5 +1,6 @@
 /* Budgets, bills, goals, payees, older loan payments and investment items.
    They never hold money. Balances come only from entries. The typed values of investment items can only change what an account is worth. */
+import type { Auto } from './auto';
 import {
   checkRules, groupOf, isDate, isEntryFields, isId, isRev, isTime, isWhole, MAX_AMOUNT, RuleError, shape, text,
   type Account, type Entry, type EntryFields, type Item,
@@ -23,7 +24,7 @@ export type Past = { account: string; date: string; paid: number; cost: number; 
 /* units is text, so it stays exactly as typed. */
 export type Holding = { account: string; name: string; from: string; units: string; cost: number; value: number; date: string };
 
-export type ExtraMap = { plan: Plan; repeat: Repeat; due: Due; goal: Goal; payee: Payee; past: Past; holding: Holding };
+export type ExtraMap = { plan: Plan; repeat: Repeat; due: Due; goal: Goal; payee: Payee; past: Past; holding: Holding; auto: Auto };
 export type ExtraKind = keyof ExtraMap;
 export type ExtraFields = { [K in ExtraKind]: { kind: K; data: ExtraMap[K] } }[ExtraKind];
 /* key stops two of the same thing. accounts lists every account it uses. Both are worked out from the data. */
@@ -52,6 +53,13 @@ const PARTS: Record<ExtraKind, Check> = {
   payee: shape({ name: text(80, 1), from: isFrom, account: (v) => v === '' || isId(v) }),
   past: shape({ account: isId, date: isDate, paid: isWhole(1, MAX_AMOUNT), cost: money, note: text(500) }),
   holding: shape({ account: isId, name: text(80, 1), from: isFrom, units: (v) => typeof v === 'string' && /^(\d{1,12}(\.\d{1,8})?)?$/.test(v), cost: money, value: money, date: isDate }),
+  auto: shape({ name: text(80, 1), how: one('regular', 'interest', 'move', 'emi', 'value', 'rise', 'card', 'salary', 'trip', 'challenge', 'tax'), account: (v) => v === '' || isId(v), on: bool, start: isDate }, {
+    end: dateOrNone, section: one('80c', '80d'),
+    every: one('week', 'month', 'quarter', 'half', 'year'), flow: one('out', 'in', 'move'),
+    topup: isWhole(1, MAX_AMOUNT), topupHow: one('percent', 'amount'), topupEvery: isWhole(1, 60), topupCap: money,
+    other: (v) => v === '' || isId(v), into: (v) => v === '' || isId(v), kind: one('savings', 'fd', 'rd', 'ppf'), payout: one('cumulative', 'quarter', 'month'),
+    rate: isWhole(0, 5000), amount: money, months: isWhole(0, 600), day: isWhole(1, 31), due: isWhole(1, 31), repeat: (v) => v === '' || isId(v),
+  }),
 };
 
 export function isExtraFields(v: unknown): v is ExtraFields {
@@ -74,6 +82,7 @@ export function usesOf(x: ExtraFields): string[] {
     : x.kind === 'repeat' ? x.data.entry.lines.map((l) => l.account)
       : x.kind === 'goal' ? x.data.links.map((l) => l.account)
         : x.kind === 'payee' ? (x.data.account ? [x.data.account] : [])
+          : x.kind === 'auto' ? [x.data.account, x.data.other ?? '', x.data.into ?? ''].filter(Boolean)
           : x.kind === 'due' ? [] : [x.data.account];
   return [...new Set(list)].sort();
 }
@@ -122,6 +131,8 @@ export function checkExtra(x: ExtraFields, find: (id: string) => Account | undef
     if (!x.data.account) return;
     const g = groupOf(live(x.data.account).type);
     if (g !== 'expense' && g !== 'income') throw new RuleError('Choose a spending or income category.');
+  } else if (x.kind === 'auto') {
+    for (const id of [x.data.account, x.data.other ?? '', x.data.into ?? ''].filter(Boolean)) live(id);
   } else if (x.kind === 'past') {
     if (!['loan', 'borrowed', 'card', 'lent'].includes(live(x.data.account).type)) throw new RuleError('Earlier payments can be added only to money owed or lent.');
   } else if (live(x.data.account).type !== 'investment') throw new RuleError('Only an investment account can have a list of investments.');

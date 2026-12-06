@@ -12,7 +12,9 @@ import { loadBudgets, monthName } from './Plans';
 const pct = (a: number, b: number): string => (b ? `${Math.round((a / b) * 100)}%` : '');
 
 export function SummaryPage({ view }: { view: Overview }) {
-  const asked = useRoute().ask.get('month');
+  const ask = useRoute().ask;
+  if (ask.get('year')) return <YearSummary view={view} year={ask.get('year')!} />;
+  const asked = ask.get('month');
   const month = asked && /^\d{4}-\d{2}$/.test(asked) ? asked : periodOf(today());
   const { currency } = view.settings;
   const d = useData(async () => {
@@ -59,6 +61,7 @@ export function SummaryPage({ view }: { view: Overview }) {
           <button type="button" onClick={() => print()}><Printer size={18} aria-hidden="true" /> Print or save as PDF</button>
           <button type="button" onClick={share}><Share2 size={18} aria-hidden="true" /> Share</button>
         </div></div>
+      <div className="seg sum-pick noprint" role="group" aria-label="Summary of"><button type="button" aria-pressed="true">Month</button><button type="button" aria-pressed="false" data-year-pick onClick={() => swap('/summary?year=' + month.slice(0, 4))}>Year</button></div>
       <div className="month noprint">
         <button type="button" className="icon" aria-label="Month before" onClick={() => go(-1)}><ChevronLeft aria-hidden="true" /></button>
         <h2>{name}</h2>
@@ -92,6 +95,54 @@ export function SummaryPage({ view }: { view: Overview }) {
           <table className="sum-table"><tbody>{big.map(({ e, n }) => <tr key={e.id}><th scope="row">{e.payee || e.lines.map((l) => byId.get(l.account)).find((a) => a?.type === 'expense')?.name || e.note || 'Entry'}<small> · {showDate(e.date)}</small></th><td className="n">{m(n)}</td></tr>)}</tbody></table>
         </section>
       ) : null}
+    </div>
+  );
+}
+
+/* Year in review (owner 6 Dec 2026): the year on one page, its months side by side. */
+function YearSummary({ view, year }: { view: Overview; year: string }) {
+  const { currency } = view.settings;
+  const y = /^\d{4}$/.test(year) ? year : today().slice(0, 4);
+  const d = useData(async () => ({ list: await entriesBetween(`${y}-01-01`, `${y}-12-31`) }), [y, view]);
+  if (!d) return <Loading />;
+  const byId = view.byId;
+  const m = (n: number): string => showMoney(n, currency);
+  const income = totalOf(d.list, byId, 'income'), spending = totalOf(d.list, byId, 'expense'), saved = income - spending;
+  const months = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`).map((k) => {
+    const es = d.list.filter((e) => e.date.startsWith(k));
+    return { k, inc: totalOf(es, byId, 'income'), out: totalOf(es, byId, 'expense') };
+  });
+  const used = months.filter((x) => x.inc || x.out);
+  const most = used.reduce<typeof months[number] | null>((a, x) => (!a || x.out > a.out ? x : a), null);
+  const least = used.reduce<typeof months[number] | null>((a, x) => (!a || x.out < a.out ? x : a), null);
+  const top = breakdown(d.list, byId, 'expense', 'category').filter((x) => x.n > 0).slice(0, 8);
+  const high = Math.max(1, ...months.map((x) => x.out));
+  const text = [`NSBudget: ${y} in review`, `Income ${m(income)}`, `Spending ${m(spending)}`, `${saved >= 0 ? 'Saved' : 'Spent more than earned'} ${m(Math.abs(saved))}${income && saved > 0 ? ` (${pct(saved, income)} of income)` : ''}`,
+    ...(most ? [`Biggest month: ${monthName(most.k)} ${m(most.out)}`] : []), '', 'Main spending:', ...top.map((x) => `${x.name}: ${m(x.n)}`)].join(String.fromCharCode(10));
+  return (
+    <div className="summary" data-year={y}>
+      <div className="head"><h1 tabIndex={-1}>Year in review</h1>
+        <div className="row noprint"><button type="button" onClick={() => print()}><Printer size={18} aria-hidden="true" /> Print or save as PDF</button>
+          <button type="button" onClick={() => (navigator.share ? void navigator.share({ title: `NSBudget: ${y}`, text }).catch(() => undefined) : void open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'))}><Share2 size={18} aria-hidden="true" /> Share</button></div></div>
+      <div className="seg sum-pick noprint" role="group" aria-label="Summary of"><button type="button" aria-pressed="false" onClick={() => swap('/summary')}>Month</button><button type="button" aria-pressed="true">Year</button></div>
+      <div className="month noprint">
+        <button type="button" className="icon" aria-label="Year before" onClick={() => swap('/summary?year=' + (+y - 1))}><ChevronLeft aria-hidden="true" /></button>
+        <h2>{y}</h2>
+        <button type="button" className="icon" aria-label="Year after" onClick={() => swap('/summary?year=' + (+y + 1))} disabled={y >= today().slice(0, 4)}><ChevronRight aria-hidden="true" /></button>
+      </div>
+      <p className="print-only sum-title"><strong>{y} in review</strong></p>
+      <div className="sum-big">
+        <p><small>Income</small><strong className="in">{m(income)}</strong></p>
+        <p><small>Spending</small><strong>{m(spending)}</strong>{used.length ? <small>{m(Math.round(spending / used.length))} a month on average</small> : null}</p>
+        <p><small>{saved >= 0 ? 'Saved' : 'Spent more than earned'}</small><strong className={saved >= 0 ? 'in' : 'bad'}>{m(Math.abs(saved))}</strong>{income && saved > 0 ? <small>{pct(saved, income)} of income</small> : null}</p>
+      </div>
+      <section aria-labelledby="yr-m"><h2 id="yr-m">Each month</h2>
+        <table className="sum-table"><thead><tr><th scope="col">Month</th><th scope="col" className="n">Income</th><th scope="col" className="n">Spending</th></tr></thead>
+          <tbody>{months.map((x) => <tr key={x.k} className={x === most ? 'most' : ''}><th scope="row">{monthName(x.k).slice(0, 3)}<span className="sum-bar" style={{ width: (x.out / high) * 100 + '%' }} aria-hidden="true" /></th><td className="n">{m(x.inc)}</td><td className="n">{m(x.out)}</td></tr>)}</tbody></table>
+        {most && least && most !== least ? <p className="help">Biggest month: <strong>{monthName(most.k)}</strong> ({m(most.out)}). Smallest: {monthName(least.k)} ({m(least.out)}).</p> : null}
+      </section>
+      {top.length ? <section aria-labelledby="yr-c"><h2 id="yr-c">Where the money went</h2>
+        <table className="sum-table"><tbody>{top.map((x) => <tr key={x.key}><th scope="row">{x.name}<span className="sum-bar" style={{ width: (x.n / (top[0]!.n || 1)) * 100 + '%' }} aria-hidden="true" /></th><td className="n">{m(x.n)}</td><td className="n">{pct(x.n, spending)}</td></tr>)}</tbody></table></section> : null}
     </div>
   );
 }

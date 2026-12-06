@@ -1,4 +1,5 @@
 /* Small parts shared by all the screens. */
+import { note } from '../core/problems';
 import { Check, CheckCircle2, ChevronDown, CircleHelp, Ellipsis, Plus, Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type DependencyList, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { apply, newId, onChange, undo, type Result } from '../core/db';
@@ -245,6 +246,7 @@ export function Messages() {
 
 export function problemText(e: unknown): string {
   if (e instanceof PlainError) return e.message;
+  note(String((e as Error)?.message ?? e));   /* not the person's mistake: kept in the problem log */
   if ((e as Error)?.name === 'QuotaExceededError') return 'This device does not have enough free storage. Nothing was changed. Free some space and try again.';
   return 'That did not work. Nothing was changed. Try again, or close and open the app.';
 }

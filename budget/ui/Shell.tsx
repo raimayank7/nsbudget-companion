@@ -1,4 +1,5 @@
 /* The menu and all the screens used by NSBudget and the Companion. */
+import { hooks } from '../core/hooks';
 import { VERSION } from '../version';
 import { LegalPage, LEGAL } from './Legal';
 import { MENU_KEYS, startKeyTips } from './keytips';
@@ -45,6 +46,8 @@ export type Site = {
   viewOnly?: boolean;
   /* Only NSBudget can delete things forever. */
   canDelete?: boolean;
+  /* Runs while the app is open, with the budget (NSBudget: automatic items). */
+  Background?: (p: { view: Overview }) => ReactNode;
   settings: (view: Overview) => ReactNode;
 };
 type Item = [string, string, LucideIcon];
@@ -210,8 +213,13 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   }, []);
   /* A shortcut on the app icon uses this window, so nothing typed is lost. */
   useEffect(() => {
-    type Queue = { setConsumer: (f: (p: { targetURL?: string }) => void) => void };
+    type Queue = { setConsumer: (f: (p: { targetURL?: string; files?: { getFile(): Promise<File> }[] }) => void) => void };
     (window as Window & { launchQueue?: Queue }).launchQueue?.setConsumer((p) => {
+      /* a .nsbudget file opened from the Files app or the desktop (owner 6 Dec 2026): Backup opens with it chosen */
+      if (p.files?.length) {
+        void p.files[0]!.getFile().then((f) => { hooks.openBackup = f; go('/backup'); refresh(); });
+        return;
+      }
       const to = p.targetURL ? new URL(p.targetURL).hash.slice(1) : '';
       if (to) go(to);
     });
@@ -295,6 +303,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
       <main ref={main} tabIndex={-1} id="main">
         {offline.update ? <div className="notice news" data-update><span>An update is ready. Save what you are typing first.</span> <button type="button" onClick={useUpdate}>Use the update</button></div> : null}
         {site.bar}
+        {site.Background ? <site.Background view={view} /> : null}
         <div key={kind || pageKey} data-route={route.key} className={'page on-' + (route.page || 'home')}>{kind ? <Workspace route={route} view={view} kind={kind} hide={hide} site={site} /> : <Page route={route} view={view} hide={hide} site={site} />}</div>
         <p className="print-credit" aria-hidden="true">Made with NSBudget · Designed &amp; Developed by: Nivesh Sahayak · www.niveshsahayak.in</p>
       </main>

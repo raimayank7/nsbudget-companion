@@ -11,7 +11,7 @@ import { Ask, Busy, count, Loading, Problem, saved, say, showTime, useData, useJ
 
 type Kind = 'entry' | 'account' | 'value' | 'extra';
 
-const EXTRAS: Record<Extra['kind'], string> = { plan: 'Budget', repeat: 'Bill or saved entry', due: 'Bill date', goal: 'Goal', payee: 'Saved name', past: 'Older payment', holding: 'Investment' };
+const EXTRAS: Record<Extra['kind'], string> = { plan: 'Budget', repeat: 'Bill or saved entry', due: 'Bill date', goal: 'Goal', payee: 'Saved name', past: 'Older payment', holding: 'Investment', auto: 'Worked out by NSBudget' };
 
 function extraLine(x: Extra, view: Overview): string {
   const { currency } = view.settings;

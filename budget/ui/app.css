@@ -587,3 +587,9 @@ main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:
 /* Split a bill with friends */
 .friends{margin:6px 0 12px}.friend-list{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}.friend-list li{display:flex;gap:6px;align-items:center}.friend-list input{flex:1 1 auto;min-width:0}.friend-list input[name^=friendamt]{flex:0 0 7.5em}.friend-share{flex:0 0 auto;min-width:6em;text-align:end;font-variant-numeric:tabular-nums;color:var(--soft)}
 .pinpad .bio-btn{margin-top:18px;gap:8px;border-radius:999px;padding:10px 20px}
+/* Automatic items */
+.auto-list{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--thin);border-radius:var(--r);background:var(--card)}.auto-list li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--thin)}.auto-list li:last-child{border:0}.auto-list li>span{flex:1 1 200px;min-width:0}
+.topup{margin:10px 0;padding:8px 12px 4px;border:1px solid var(--thin);border-radius:var(--r)}.topup legend{font-weight:600;padding:0 4px}.auto-list li .ask{flex:1 1 100%}
+.auto-form{padding:12px 14px;border:1px solid var(--thin);border-radius:var(--r);background:var(--band)}
+.fc{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin:0}.fc strong{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}.fc .bad{color:var(--bad)}
+.sum-pick{display:flex;gap:6px;margin:0 0 10px}.sum-pick button{min-height:44px;padding:4px 16px}.sum-pick button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}.sum-table tr.most td{font-weight:700}@media(min-width:960px) and (pointer:fine){.sum-pick button{min-height:34px}}

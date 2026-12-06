@@ -20,6 +20,8 @@ import { loadBudgets, type BudgetRow } from './Plans';
 import { nameKey, readMessage } from '../core/sms';
 import { readBill } from '../core/billtext';
 import { hooks } from '../core/hooks';
+import { tripTag } from '../core/plans';
+import { readSpoken } from '../core/voice';
 import { prepare } from '../core/files';
 import { brandOf } from '../data/brands';
 
@@ -496,6 +498,7 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
       }}>
         <EntryDay value={any.f.date}><AnyFields view={view} value={any} set={set} tabs={tabs} first={first} links={links} pad={pad} /></EntryDay>
 
+        {any.is === 'form' && any.f.tab === 'spend' ? <TripTicks view={view} tags={any.f.tags} set={(tags) => set(withPart(any, { tags }))} date={any.f.date} /> : null}
         {!entry && !bill && any.is === 'form' && any.f.tab === 'spend' && any.f.parts.length === 1 ? <SplitFriends view={view} total={readMoney(any.f.amount, currency) ?? 0} value={draft.value.friends ?? noFriends} set={(p) => draft.set({ friends: { ...(draft.value.friends ?? noFriends), ...p } })} /> : null}
         {any.is === 'pay' && !entry ? <EmployerPart view={view} value={employer} set={(p) => draft.set({ employer: { ...employer, ...p } })} /> : null}
         <CommonFields view={view} value={any} set={set}>
@@ -559,6 +562,19 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
   const [note, setNote] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (open) box.current?.focus(); }, [open]);
+  /* Share › NSBudget from Messages or the gallery: the service worker kept the text or photo (owner 6 Dec 2026) */
+  useEffect(() => {
+    if (!location.hash.includes('shared=1') || !('caches' in window)) return;
+    void (async () => {
+      const keep = await caches.open('share-nsbudget-app');
+      const t = await keep.match(new URL('shared-text', location.href).href);
+      const p = await keep.match(new URL('shared-photo', location.href).href);
+      await keep.delete(new URL('shared-text', location.href).href);
+      await keep.delete(new URL('shared-photo', location.href).href);
+      if (p && hooks.ocr) photo(new File([await p.blob()], decodeURIComponent(p.headers.get('X-Name') || 'photo.jpg'), { type: p.headers.get('Content-Type') || 'image/jpeg' }));
+      else if (t) { const text = await t.text(); setText(text); fill(text); }
+    })();
+  }, []);
   const { currency } = view.settings;
   const fill = (t: string): void => {
     const m = readMessage(t);
@@ -603,10 +619,35 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
       }
     })();
   };
+  /* Voice (owner 6 Dec 2026): the phone's own speech recognition turns what is said into text, read here into the form */
+  type Rec = { lang: string; interimResults: boolean; maxAlternatives: number; start(): void; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onerror: () => void; onend: () => void };
+  const SR = (window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition;
+  const heard = (said: string): void => {
+    const live = view.accounts.filter((a) => a.state === 'live');
+    const s = readSpoken(said, { out: live.filter((a) => a.type === 'expense'), in: live.filter((a) => a.type === 'income'), money: live.filter(isMoney) });
+    const p: Partial<Form> = { tab: s.dir === 'in' ? 'income' : 'spend', ...(s.amount && { amount: plainMoney(s.amount, currency) }), ...(s.account && { account: s.account }), ...(s.payee && { payee: s.payee }) };
+    if (s.category) { if (s.dir === 'in') p.income = s.category; else p.parts = [{ account: s.category, amount: '' }]; }
+    set(p);
+    setNote(s.amount ? `Heard: "${said}". Check it and save.` : `Heard: "${said}". No amount was heard; type it, or try again, for example "200 on tea, cash".`);
+  };
+  const listen = (): void => {
+    if (!SR) return;
+    const rec = new SR();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => heard(e.results[0]![0].transcript);
+    rec.onerror = () => setNote('Nothing was heard. Check that NSBudget may use the microphone, and try again.');
+    rec.onend = () => setReading('');
+    setNote('');
+    setReading('Listening… say for example "200 on tea, cash"');
+    rec.start();
+  };
   if (!open) {
     return (
       <div className="paste-msg">
         <div className="row">
+          {SR ? <button type="button" className="plain-button" data-voice onClick={listen}>Say it</button> : null}
           <button type="button" className="plain-button" data-paste-open onClick={() => setOpen(true)}>Fill from a bank message</button>
           {hooks.ocr ? <label className="button plain-button" data-bill-photo>Read a bill photo<input type="file" accept="image/*" capture="environment" className="sr" name="billphoto" disabled={!!reading} onChange={(e) => { const fl = e.target.files?.[0]; e.target.value = ''; if (fl) photo(fl); }} /></label> : null}
         </div>
@@ -659,4 +700,15 @@ function SplitFriends({ view, total, value, set }: { view: Overview; total: numb
       </> : null}
     </div>
   );
+}
+
+/* Spending during a trip or event (owner 6 Dec 2026): one tick adds its tag, so it counts towards that trip's budget. */
+function TripTicks({ view, tags, set, date }: { view: Overview; tags: string; set: (t: string) => void; date: string }) {
+  const trips = view.extras.filter((x): x is ExtraOf<'auto'> => x.kind === 'auto' && x.state === 'live' && x.data.how === 'trip' && x.data.start <= date && (!x.data.end || x.data.end >= date));
+  if (!trips.length) return null;
+  const list = tags.split(',').map((t) => t.trim()).filter(Boolean);
+  return <>{trips.map((x) => {
+    const tag = tripTag(x.data.name), on = list.map((t) => t.toLowerCase()).includes(tag);
+    return <Tick key={x.id} name={'trip-' + tag} label={`Part of ${x.data.name}`} on={on} set={(v) => set((v ? [...list, tag] : list.filter((t) => t.toLowerCase() !== tag)).join(', '))} />;
+  })}</>;
 }
