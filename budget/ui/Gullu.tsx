@@ -4,13 +4,51 @@
    It moves only when movement is allowed (Settings › Show animations, and the device's reduce-motion choice). */
 export type Mood = 'wave' | 'happy' | 'think' | 'cheer' | 'worry' | 'sleep';
 
+import { useEffect, useRef } from 'react';
+
+/* Small actions Gullu does on its own for a little while after it appears, at uneven times like a living thing, then it rests.
+   A tap makes it hop. Each action is a data-* mark on the drawing; the CSS plays it once. */
+type Act = 'in' | 'blink' | 'blink2' | 'look' | 'hop' | 'wave' | 'tilt' | 'shiver';
+/* Settings › Show animations off marks the page data-still (motion.ts) */
+const calm = (): boolean => 'still' in document.documentElement.dataset || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function useLife(mood: Mood): { ref: React.RefObject<SVGSVGElement | null>; tap: () => void } {
+  const ref = useRef<SVGSVGElement>(null);
+  const play = (act: Act, ms: number): void => {
+    const el = ref.current;
+    if (!el || calm()) return;
+    el.removeAttribute('data-' + act);
+    void el.getBoundingClientRect();
+    el.setAttribute('data-' + act, '');
+    window.setTimeout(() => el.removeAttribute('data-' + act), ms);
+  };
+  useEffect(() => {
+    if (calm()) return;
+    const timers: number[] = [];
+    const at = (ms: number, f: () => void): void => void timers.push(window.setTimeout(f, ms));
+    play('in', 600);
+    if (mood === 'wave') at(450, () => play('wave', 1900));
+    if (mood === 'cheer') { at(250, () => play('hop', 800)); at(1100, () => play('hop', 800)); }
+    /* a few idle actions at uneven times, then rest */
+    const idle: [Act, number][] = mood === 'sleep' ? [] : mood === 'worry' ? [['shiver', 700], ['blink', 260], ['look', 1700]]
+      : mood === 'think' ? [['tilt', 2400], ['look', 1700], ['blink', 260]] : [['blink', 260], ['look', 1700], ['blink2', 520], ['blink', 260]];
+    let t = 1400;
+    for (const [act, ms] of idle) {
+      t += 1300 + Math.random() * 2600;
+      at(t, () => play(act, ms));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [mood]);
+  return { ref, tap: () => { play('hop', 800); if (mood === 'wave') window.setTimeout(() => play('wave', 1900), 300); } };
+}
+
 export function Gullu({ mood = 'happy', size = 96, label }: { mood?: Mood; size?: number; label?: string }) {
+  const { ref, tap } = useLife(mood);
   const ink = '#3b2418';
   const eyes = mood === 'sleep'
     ? <g stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none"><path d="M43 60q5 4 10 0" /><path d="M67 60q5 4 10 0" /></g>
     : mood === 'cheer'
       ? <g stroke={ink} strokeWidth="3.4" strokeLinecap="round" fill="none"><path d="M43 61q5-7 10 0" /><path d="M67 61q5-7 10 0" /></g>
-      : <g className="g-eyes" fill={ink}><ellipse cx="48" cy="59" rx="4.2" ry="5.4" /><ellipse cx="72" cy="59" rx="4.2" ry="5.4" /><circle cx="49.6" cy="57" r="1.5" fill="#fff" /><circle cx="73.6" cy="57" r="1.5" fill="#fff" /></g>;
+      : <g className="g-look"><g className="g-eyes" fill={ink}><ellipse cx="48" cy="59" rx="4.2" ry="5.4" /><ellipse cx="72" cy="59" rx="4.2" ry="5.4" /><circle cx="49.6" cy="57" r="1.5" fill="#fff" /><circle cx="73.6" cy="57" r="1.5" fill="#fff" /></g></g>;
   const mouth = {
     wave: <path d="M52 71q8 8 16 0" />, happy: <path d="M52 71q8 8 16 0" />, think: <path d="M55 74h10" />,
     cheer: <path d="M50 70q10 14 20 0z" fill={ink} />, worry: <path d="M52 76q8-6 16 0" />, sleep: <path d="M56 74q4 3 8 0" />,
@@ -18,9 +56,9 @@ export function Gullu({ mood = 'happy', size = 96, label }: { mood?: Mood; size?
   const brows = mood === 'worry' ? <g stroke={ink} strokeWidth="2.6" strokeLinecap="round"><path d="M42 52l9-4" /><path d="M78 52l-9-4" /></g>
     : mood === 'think' ? <path d="M66 49q6-3 11 0" stroke={ink} strokeWidth="2.6" strokeLinecap="round" fill="none" /> : null;
   return (
-    <svg className={'gullu g-' + mood} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg ref={ref} onPointerDown={tap} className={'gullu g-' + mood} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <ellipse cx="60" cy="113" rx="32" ry="4.5" fill="#000" opacity=".12" className="g-shadow" />
-      <g className="g-body">
+      <g className="g-hop"><g className="g-body">
         {/* feet */}
         <ellipse cx="46" cy="106" rx="9" ry="5" fill="#a9532b" /><ellipse cx="74" cy="106" rx="9" ry="5" fill="#a9532b" />
         {/* left arm, and the right arm that waves or cheers */}
@@ -39,7 +77,7 @@ export function Gullu({ mood = 'happy', size = 96, label }: { mood?: Mood; size?
         <circle cx="38" cy="70" r="5.5" fill="#f08a7e" opacity=".55" /><circle cx="82" cy="70" r="5.5" fill="#f08a7e" opacity=".55" />
         {eyes}{brows}
         <g stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none">{mouth}</g>
-      </g>
+      </g></g>
       {mood === 'think' ? <g className="g-dots" fill="#0e7c6f"><circle cx="96" cy="34" r="3" /><circle cx="104" cy="26" r="4" /><circle cx="113" cy="16" r="5" /></g> : null}
       {mood === 'sleep' ? <g className="g-z" fill="#0e7c6f" fontWeight="800" fontFamily="system-ui,sans-serif"><text x="92" y="34" fontSize="14">z</text><text x="102" y="22" fontSize="11">z</text></g> : null}
       {mood === 'cheer' ? <g className="g-spark" stroke="#c4952f" strokeWidth="3" strokeLinecap="round"><path d="M10 30l6 4M12 18l4 8M24 12l2 9" /><path d="M110 40l-6 3" /></g> : null}
