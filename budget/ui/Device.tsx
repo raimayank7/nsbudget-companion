@@ -15,6 +15,10 @@ const FEELS: [Feel, string, string][] = [
   ['swipe', 'Swipe left or right to change the month', 'The arrow buttons always work too.'],
   ['zeros', '', ''],
   ['gullu', 'Show Gullu', 'Gullu, the little gullak in the corner, gives tips and suggestions and asks short questions. Nothing leaves this device.'],
+  ['cover', 'Hide NSBudget when you switch apps', 'In the list of open apps and while another app is in front, NSBudget shows only its logo, so your amounts are not seen. It shows again as soon as you come back.'],
+  ['gvoice', 'Gullu reads aloud', "Gullu says his words out loud with your device's own voice (Hindi words with a Hindi voice when the device has one)."],
+  ['festive', 'Festival looks for Gullu', 'A diya at Diwali, colours at Holi, a kite at Sankranti and more, with a greeting on the day.'],
+  ['hindi', 'Speak to Gullu in Hindi', 'The microphone listens for Hindi ("चाय पर 50 खर्च किए"). Typed Hindi and Hinglish ("chai pe 50") work either way, and Gullu answers the way you ask.'],
   ['gsound', "Gullu's sounds", 'Small sounds when Gullu jumps, giggles or a coin goes in. Made on this device, quiet, and only after you tap.'],
   ['streak', 'Show my streak', 'A small flame beside Gullu counts the days in a row you recorded something, with rest days and badges. Just for you; nothing is shared.'],
 ];
@@ -65,7 +69,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
     setLook(what, value);
     setLookState((x) => ({ ...x, [what]: value }));
   };
-  const [feels, setFeels] = useState(() => ({ motion: feel('motion'), vibration: feel('vibration'), keypad: feel('keypad'), swipe: feel('swipe'), zeros: feel('zeros'), gullu: feel('gullu'), streak: feel('streak'), gsound: feel('gsound') }));
+  const [feels, setFeels] = useState(() => ({ motion: feel('motion'), vibration: feel('vibration'), keypad: feel('keypad'), swipe: feel('swipe'), zeros: feel('zeros'), gullu: feel('gullu'), streak: feel('streak'), gsound: feel('gsound'), cover: feel('cover'), hindi: feel('hindi'), festive: feel('festive'), gvoice: feel('gvoice') }));
   const [page, setPage] = useState(() => getPref('start'));
   const [account, setAccount] = useState(() => getPref('account'));
   const money = choices(view.accounts, isMoney, '');
@@ -102,6 +106,9 @@ export function DeviceChoices({ view }: { view: Overview }) {
         }} />
       </section>
 
+      <section aria-labelledby="s8"><h2 id="s8">Gullu</h2>
+        <GulluName />
+      </section>
       <section aria-labelledby="s7"><h2 id="s7">Movement and touch</h2>
         {FEELS.filter(([id]) => id !== 'zeros').map(([id, text, help]) => <Tick key={id} name={'feel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
           setFeel(id, yes);
@@ -132,5 +139,15 @@ function Shortcuts() {
       </tbody></table>
       <p><a href="#/legal/keyboard-shortcuts">See every keyboard shortcut</a></p>
     </section>
+  );
+}
+
+/* What Gullu calls you (7 Dec 2026): kept on this device only, never in backups or sent anywhere */
+function GulluName() {
+  const [name, setName] = useState(() => getPref('gname'));
+  return (
+    <div className="field"><label htmlFor="g-name">What should Gullu call you? (optional)</label>
+      <input id="g-name" name="gname" maxLength={30} autoComplete="given-name" value={name} onChange={(e) => { setName(e.target.value); setPref('gname', e.target.value.trim()); }} placeholder="Such as Asha" />
+      <p className="help">Gullu greets you by this name. It stays on this device only.</p></div>
   );
 }

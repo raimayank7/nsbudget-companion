@@ -685,7 +685,9 @@ html[data-still] .bubble{animation:none}@media (prefers-reduced-motion:reduce){.
 /* Gullu, livelier (6 Dec 2026): a short word, eyes towards a tap, ducking while the page scrolls */
 .quip{margin:0;max-width:220px;padding:7px 12px;border-radius:14px 14px 14px 4px;background:var(--ink);color:var(--bg);font-weight:600;font-size:.92rem;box-shadow:0 6px 18px #0003;animation:bubble .3s cubic-bezier(.3,1.4,.5,1) both;transform-origin:16px 100%}
 @media(min-width:960px){.quip{border-radius:14px 14px 4px 14px;transform-origin:calc(100% - 16px) 100%}}
-.buddy.ducked{transform:translateY(46px);opacity:.55}
+.buddy.ducked{transform:translateY(46px)}.buddy.ducked .buddy-row{opacity:.55}
+/* a passing remark is not shown half see-through while Gullu ducks (too faint to read: contrast 3.6) */
+.buddy.ducked .quip{visibility:hidden}
 .gullu .g-look{transition:transform .35s cubic-bezier(.3,.7,.4,1)}.gullu.g-looking:not([data-look]) .g-look{transform:translate(var(--lx),var(--ly))}
 .buddy-button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.quip{animation:none}.buddy,.gullu .g-look{transition:none}}
@@ -734,3 +736,10 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .first-steps .fs-done{display:flex;align-items:center;gap:10px;min-height:40px;color:var(--soft)}.first-steps .fs-done svg{color:var(--c-in)}
 /* the phone's Disconnect button keeps a full 44 px tap area (Companion screen test, 7 Dec 2026) */
 @media not ((min-width:960px) and (pointer:fine)){.linked-off{min-height:44px}}
+
+/* Goals: a small pot beside each goal, filled as far as it has come (7 Dec 2026) */
+.goal-fill{display:flex;align-items:center;gap:12px}.goal-fill p{margin:0}.goal-fill small{display:block;color:var(--soft)}.goal-pot{flex:none}
+.habit-guess{margin:.2rem 0 .4rem}.habit-guess button{min-height:44px;border-radius:999px;padding:4px 14px;font-weight:500}
+/* Gullu's report card on the Month summary (7 Dec 2026) */
+.report-card{display:flex;gap:16px;align-items:flex-start}.report-card h2{margin:0}.report-card .rc-grade{font-size:2.6rem;font-weight:900;line-height:1;margin:.3rem 0;color:var(--gold-ink,#7a5a14)}
+@media (max-width:420px){.report-card{flex-direction:column}}

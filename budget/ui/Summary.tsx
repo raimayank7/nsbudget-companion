@@ -8,6 +8,8 @@ import { entriesBetween, type Overview } from '../core/read';
 import { amountOf, breakdown, totalOf } from '../core/reports';
 import { Loading, swap, useData, useRoute } from './kit';
 import { loadBudgets, monthName } from './Plans';
+import { reportCard, type Card } from '../core/reportcard';
+import { Gullu } from './Gullu';
 
 const pct = (a: number, b: number): string => (b ? `${Math.round((a / b) * 100)}%` : '');
 
@@ -39,6 +41,9 @@ export function SummaryPage({ view }: { view: Overview }) {
   const m = (n: number): string => showMoney(n, currency);
   const change = lastSpend ? Math.round(((spending - lastSpend) / lastSpend) * 100) : null;
 
+  const lastCats = breakdown(d.last, byId, 'expense', 'category');
+  const card = reportCard({ income, spending, lastSpending: lastSpend, days: new Set(d.now.map((e) => e.date)).size, budgetsOver: d.budgets.spend.filter((r) => r.left < 0).map((r) => r.account?.name ?? 'Spending'),
+    budgets: d.budgets.spend.length, top: cats[0] ? { name: cats[0].name, n: cats[0].n, last: lastCats.find((x) => x.name === cats[0]!.name)?.n ?? 0 } : null, money: m });
   const text = [
     `NSBudget: ${name}`,
     `Income ${m(income)}`,
@@ -74,6 +79,8 @@ export function SummaryPage({ view }: { view: Overview }) {
         <p><small>Spending</small><strong>{m(spending)}</strong>{change !== null ? <small>{change >= 0 ? '+' : ''}{change}% on last month</small> : null}</p>
         <p><small>{saved >= 0 ? 'Saved' : 'Spent more than earned'}</small><strong className={saved >= 0 ? 'in' : 'bad'}>{m(Math.abs(saved))}</strong>{income && saved > 0 ? <small>{pct(saved, income)} of income</small> : null}</p>
       </div>
+
+      <ReportCardBox card={card} name={name} />
 
       {top.length ? (
         <section aria-labelledby="sum-cat"><h2 id="sum-cat">Where the money went</h2>
@@ -144,5 +151,52 @@ function YearSummary({ view, year }: { view: Overview; year: string }) {
       {top.length ? <section aria-labelledby="yr-c"><h2 id="yr-c">Where the money went</h2>
         <table className="sum-table"><tbody>{top.map((x) => <tr key={x.key}><th scope="row">{x.name}<span className="sum-bar" style={{ width: (x.n / (top[0]!.n || 1)) * 100 + '%' }} aria-hidden="true" /></th><td className="n">{m(x.n)}</td><td className="n">{pct(x.n, spending)}</td></tr>)}</tbody></table></section> : null}
     </div>
+  );
+}
+
+/* Gullu's report card for the month (7 Dec 2026), and the same card as a picture to share */
+function ReportCardBox({ card, name }: { card: Card; name: string }) {
+  const sharePicture = async (): Promise<void> => {
+    const svg = document.querySelector<SVGSVGElement>('.report-card .gullu');
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 1080;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#0a4a43'; g.fillRect(0, 0, 1080, 1080);
+    g.fillStyle = '#fffdf7'; g.beginPath(); g.roundRect(60, 60, 960, 960, 48); g.fill();
+    if (svg) {
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      await img.decode().catch(() => undefined);
+      g.drawImage(img, 90, 110, 300, 300);
+    }
+    g.fillStyle = '#0e7c6f'; g.font = '800 44px system-ui, sans-serif'; g.fillText("Gullu's report card", 420, 190);
+    g.fillStyle = '#59615d'; g.font = '500 34px system-ui, sans-serif'; g.fillText(name, 420, 245);
+    g.fillStyle = '#b9892b'; g.font = '900 170px system-ui, sans-serif'; g.fillText(card.grade, 420, 410);
+    const wrap = (t: string, y: number, color: string, label: string): number => {
+      g.fillStyle = '#1d2421'; g.font = '800 36px system-ui, sans-serif'; g.fillText(label, 110, y);
+      g.fillStyle = color; g.font = '500 36px system-ui, sans-serif';
+      let line = '', yy = y + 52;
+      for (const w of t.split(' ')) { if (g.measureText(line + w).width > 860) { g.fillText(line, 110, yy); line = ''; yy += 48; } line += w + ' '; }
+      g.fillText(line, 110, yy);
+      return yy + 80;
+    };
+    const y = wrap(card.well, 530, '#1d2421', 'What went well');
+    wrap(card.tip, y, '#1d2421', "Gullu's tip");
+    g.fillStyle = '#59615d'; g.font = '500 28px system-ui, sans-serif'; g.fillText('NSBudget · budget.niveshsahayak.in', 110, 990);
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+    if (!blob) return;
+    const file = new File([blob], `NSBudget report card ${name}.png`, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Gullu's report card" }).catch(() => undefined);
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  };
+  return (
+    <section className="report-card" aria-labelledby="rc-h" data-grade={card.grade}>
+      <Gullu mood={card.mood} size={84} />
+      <div><h2 id="rc-h">Gullu's report card</h2>
+        <p className="rc-grade" aria-label={'Grade ' + card.grade}>{card.grade}</p>
+        <p><strong>What went well:</strong> {card.well}</p>
+        <p><strong>Gullu's tip:</strong> {card.tip}</p>
+        <p className="noprint"><button type="button" data-card-share onClick={() => void sharePicture()}>Share as a picture</button></p></div>
+    </section>
   );
 }

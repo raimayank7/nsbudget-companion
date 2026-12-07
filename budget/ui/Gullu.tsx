@@ -4,9 +4,10 @@
    It moves only when movement is allowed (Settings › Show animations, and the device's reduce-motion choice). */
 export type Mood = 'wave' | 'happy' | 'think' | 'cheer' | 'worry' | 'sleep';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Life, type Action } from './gulluLife';
 import { signOf } from '../core/currency';
+import type { Look } from '../core/festival';
 
 /* The motion engine (gulluLife.ts) moves every part: breathing, swaying, blinking, hops with squash and stretch, arms, the coin,
    little walks, and a talking mouth. A tap makes it hop; `poke` asks for a hop (something was saved); `cue` asks for any action. */
@@ -56,8 +57,11 @@ function coinSign(): React.ReactNode {
 }
 
 /* look: where to look, -1 to 1 on each side (the companion looks towards a tap) */
-export function Gullu({ mood = 'happy', size = 96, label, poke = 0, lively = false, look, cue, talking = false, hat = false, walker }: { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null> }) {
+/* fill: how full the pot is, 0 to 1 = how far the person's savings goals have come (owner 7 Dec 2026: "pot fills with savings") */
+export function Gullu({ mood = 'happy', size = 96, label, poke = 0, lively = false, look, cue, talking = false, hat = false, walker, fill = 0, deco }: { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null }) {
   const { ref, tap } = useLife(mood, poke, lively, cue, talking, walker);
+  const clip = 'gp' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const level = 108 - Math.max(0, Math.min(1, fill)) * 70;
   const ink = '#3b2418';
   const eyes = mood === 'sleep'
     ? <g stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none"><path d="M43 60q5 4 10 0" /><path d="M67 60q5 4 10 0" /></g>
@@ -78,6 +82,15 @@ export function Gullu({ mood = 'happy', size = 96, label, poke = 0, lively = fal
         <ellipse data-p="footL" cx="46" cy="106" rx="9" ry="5" fill="#a9532b" /><ellipse data-p="footR" cx="74" cy="106" rx="9" ry="5" fill="#a9532b" />
         {/* the clay pot */}
         <path d="M45 26h30c0 5-2 8-4 10 18 6 30 20 30 36 0 22-18 36-41 36S19 94 19 72c0-16 12-30 30-36-2-2-4-5-4-10z" fill="#d9824a" />
+        {/* the savings inside: gold coins up to the level, soft enough that the face stays clear */}
+        {fill > 0.01 ? <g data-fill={Math.round(fill * 100)}>
+          <clipPath id={clip}><path d="M45 26h30c0 5-2 8-4 10 18 6 30 20 30 36 0 22-18 36-41 36S19 94 19 72c0-16 12-30 30-36-2-2-4-5-4-10z" /></clipPath>
+          <g clipPath={`url(#${clip})`}>
+            <path d={`M10 ${level}q12 -3 25 0t25 0t25 0t25 0V120H10z`} fill="#f2c94c" opacity=".5" />
+            <path d={`M10 ${level}q12 -3 25 0t25 0t25 0t25 0`} stroke="#fff3c4" strokeWidth="1.6" fill="none" opacity=".8" />
+            {[[34, 100], [50, 104], [70, 101], [86, 99], [42, 93], [60, 96], [78, 92]].filter(([, y]) => y! > level + 3).map(([x, y]) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="5" ry="2.2" fill="#e7c56d" stroke="#c4952f" strokeWidth=".8" opacity=".9" />)}
+          </g>
+        </g> : null}
         <path d="M32 52c4-8 10-12 16-14" stroke="#f0b483" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".9" />
         <path d="M21 80q39 12 78 0" stroke="#0e7c6f" strokeWidth="6" fill="none" />
         <path d="M23 88q37 10 74 0" stroke="#c4952f" strokeWidth="3" fill="none" />
@@ -93,12 +106,36 @@ export function Gullu({ mood = 'happy', size = 96, label, poke = 0, lively = fal
         {eyes}{brows}
         <g data-p="mouth" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none">{mouth}</g>
         <ellipse data-p="talk" cx="60" cy="73" rx="5.5" ry="1" fill={ink} style={{ opacity: 0 }} />
-        {hat ? <g className="g-hat"><path d="M47 22 60 -6 73 22z" fill="#0e7c6f" stroke="#063a34" strokeWidth="1.5" strokeLinejoin="round" /><path d="M51 14l18 0M54 6l12 0" stroke="#e7c56d" strokeWidth="2.4" strokeLinecap="round" /><circle cx="60" cy="-7" r="4" fill="#e7c56d" /></g> : null}
+        {/* festival looks (festival.ts): drawn by us, all small, the face always stays clear */}
+        {deco === 'santa' ? <g data-deco="santa"><path d="M43 24Q55 -6 78 21z" fill="#d23b3b" /><rect x="40" y="19" width="40" height="8" rx="4" fill="#fff" /><circle cx="58" cy="-2" r="5" fill="#fff" /></g> : null}
+        {deco === 'colours' ? <g data-deco="colours" opacity=".6"><circle cx="34" cy="62" r="6" fill="#ff4fa3" /><circle cx="88" cy="92" r="5" fill="#2ecc71" /><circle cx="76" cy="44" r="4" fill="#ffd43b" /><circle cx="38" cy="94" r="4.5" fill="#4dabf7" /><circle cx="90" cy="64" r="3.5" fill="#be4bdb" /></g> : null}
+        {deco === 'tricolour' ? <g data-deco="tricolour"><rect x="26" y="83" width="14" height="3.4" rx="1" fill="#ff9933" /><rect x="26" y="86.4" width="14" height="3.4" fill="#fff" /><rect x="26" y="89.8" width="14" height="3.4" rx="1" fill="#138808" /><circle cx="33" cy="88.1" r="1.2" fill="#000080" /></g> : null}
+        {deco === 'diya' ? <g data-deco="diya"><ellipse cx="106" cy="103" rx="14" ry="10" fill="#ffb020" opacity=".18" /><path d="M95 104q11 9 22 0z" fill="#c8663a" stroke="#8a3d1c" strokeWidth=".8" /><path d="M106 103q-4-6 0-13q4 7 0 13z" fill="#ffb020" /><path d="M106 102q-1.8-3 0-6q1.8 3 0 6z" fill="#fff3c4" /></g> : null}
+        {deco === 'kite' ? <g data-deco="kite"><path d="M106 6l9 11-9 13-9-13z" fill="#ff7a1a" stroke="#c2410c" strokeWidth=".8" /><path d="M106 6v24M97 17h18" stroke="#c2410c" strokeWidth=".6" /><path d="M106 30q3 14 9 33" stroke="#7a5a14" strokeWidth=".7" fill="none" /></g> : null}
+        {hat || deco === 'newyear' ? <g className="g-hat"><path d="M47 22 60 -6 73 22z" fill="#0e7c6f" stroke="#063a34" strokeWidth="1.5" strokeLinejoin="round" /><path d="M51 14l18 0M54 6l12 0" stroke="#e7c56d" strokeWidth="2.4" strokeLinecap="round" /><circle cx="60" cy="-7" r="4" fill="#e7c56d" /></g> : null}
       </g></g>
       {mood === 'think' ? <g className="g-dots" data-p="extra" fill="#0e7c6f"><circle cx="96" cy="34" r="3" /><circle cx="104" cy="26" r="4" /><circle cx="113" cy="16" r="5" /></g> : null}
       {mood === 'sleep' ? <g className="g-z" data-p="extra" stroke="#0e7c6f" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d="M92 25h8l-8 9h8" /><path d="M103 15h6l-6 7h6" /></g> : null}
       {mood === 'cheer' ? <g className="g-spark" stroke="#c4952f" strokeWidth="3" strokeLinecap="round"><path d="M10 30l6 4M12 18l4 8M24 12l2 9" /><path d="M110 40l-6 3" /></g> : null}
       {mood === 'worry' ? <path className="g-drop" d="M100 44q4 6 0 9q-4-3 0-9z" fill="#5aa9e6" /> : null}
+    </svg>
+  );
+}
+
+/* A small clay pot for one savings goal, filled as far as the goal has come (Goals screen, 7 Dec 2026). */
+export function GoalPot({ fill, size = 44 }: { fill: number; size?: number }) {
+  const clip = 'gq' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const f = Math.max(0, Math.min(1, fill));
+  const level = 108 - f * 70;
+  const body = 'M45 26h30c0 5-2 8-4 10 18 6 30 20 30 36 0 22-18 36-41 36S19 94 19 72c0-16 12-30 30-36-2-2-4-5-4-10z';
+  return (
+    <svg className="goal-pot" width={size} height={size} viewBox="14 10 92 104" aria-hidden="true" data-fill={Math.round(f * 100)}>
+      <clipPath id={clip}><path d={body} /></clipPath>
+      <path d={body} fill="#d9824a" />
+      <g clipPath={`url(#${clip})`}><path d={`M10 ${level}q12 -3 25 0t25 0t25 0t25 0V120H10z`} fill="#f2c94c" opacity={f >= 1 ? '.95' : '.8'} /></g>
+      <path d="M21 80q39 12 78 0" stroke="#0e7c6f" strokeWidth="6" fill="none" />
+      <rect x="42" y="19" width="36" height="9" rx="4.5" fill="#0e7c6f" />
+      {f >= 1 ? <circle cx="60" cy="15" r="7.5" fill="#e7c56d" stroke="#c4952f" strokeWidth="2" /> : null}
     </svg>
   );
 }

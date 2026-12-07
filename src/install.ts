@@ -46,5 +46,8 @@ export function framed(): boolean {
   }
 }
 
+/* NSBudget's address once it has said hello (see shared/frame.ts); messages go only there, never to any page around us. */
+let host = '';
+export const setHost = (origin: string): void => { host = origin; };
 /* Tells NSBudget to show the budget on this computer again. Only NSBudget listens, and it checks where the message came from. */
-export const leaveToBudget = (): void => window.parent.postMessage({ nsb: 'leave' }, '*');
+export const leaveToBudget = (): void => { if (host) window.parent.postMessage({ nsb: 'leave' }, host); };

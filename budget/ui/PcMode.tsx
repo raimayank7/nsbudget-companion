@@ -1,6 +1,7 @@
 /* One app for both (owner, 2 Dec 2026): on a computer, NSBudget can show the Companion instead of a budget of its own.
    The Companion still runs from its own address in a frame, so its saved copy and waiting changes stay apart from any budget
    on this computer, exactly as when it is opened by itself. The budget on this computer, if there is one, is only hidden. */
+import { helloCompanion } from '../../shared/frame';
 import { useEffect } from 'react';
 
 const KEY = 'nsbudget-mode';
@@ -36,7 +37,12 @@ export function CompanionFrame() {
       if ((e.data as { nsb?: string })?.nsb === 'leave') setPcMode(false);
     };
     addEventListener('message', leave);
-    return () => removeEventListener('message', leave);
+    /* the Companion opens only after NSBudget proves, from its own address, that it is the page around it */
+    const frame = document.querySelector<HTMLIFrameElement>('iframe.pc-frame');
+    let stop = (): void => undefined;
+    const loaded = (): void => { stop(); if (frame) stop = helloCompanion(frame, new URL(url).origin); };
+    frame?.addEventListener('load', loaded);
+    return () => { removeEventListener('message', leave); frame?.removeEventListener('load', loaded); stop(); };
   }, [url]);
   return (
     <div className="pc-mode">

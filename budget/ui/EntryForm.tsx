@@ -22,6 +22,7 @@ import { readBill } from '../core/billtext';
 import { hooks } from '../core/hooks';
 import { tripTag } from '../core/plans';
 import { readSpoken } from '../core/voice';
+import { guessHabit } from '../core/habit';
 import { prepare } from '../core/files';
 import { brandOf } from '../data/brands';
 
@@ -91,6 +92,11 @@ function MainFields({ view, f, set, first, tabs, links, pad = 0 }: Parts<Form> &
   const total = f.parts.reduce((n, p) => n + (readMoney(p.amount, currency) ?? 0), 0);
   const day = useContext(EntryDay);
   const left = useData(async () => (links && day ? await loadBudgets(view, periodOf(day)) : null), [view, links, day]);
+  /* Gullu's guess from habits (habit.ts): what you usually spend on at this hour and near this amount; one tap, never by itself */
+  const past = useData(async () => (links ? await db.entries.where('[state+date]').between(['live', addDays(today(), -90)], ['live', today()], true, true).toArray() : []), [links]);
+  const guess = f.tab === 'spend' && !split && !f.parts[0]?.account && past?.length && feel('gullu')
+    ? guessHabit(past, new Date().getHours(), readMoney(f.amount, currency) ?? 0, (id) => view.byId.get(id)?.type === 'expense', (id) => { const a = view.byId.get(id); return !!a && isMoney(a); })
+    : null;
   const setTab = (tab: Tab): void => set(split ? { tab, amount: '', parts: [f.parts[0]!] } : { tab });
   const part = (i: number, p: Partial<Form['parts'][number]>): void => set({ parts: f.parts.map((x, n) => (n === i ? { ...x, ...p } : x)) });
   return (
@@ -108,6 +114,8 @@ function MainFields({ view, f, set, first, tabs, links, pad = 0 }: Parts<Form> &
         {f.parts.map((p, i) => (
           <div key={i} className={split ? 'part' : ''}>
             {split ? <Money label={`Amount ${i + 1}`} name={'amount' + i} currency={currency} value={p.amount} set={(amount) => part(i, { amount })} /> : null}
+            {i === 0 && guess && view.byId.get(guess.category) ? <p className="habit-guess" data-guess={guess.category}><button type="button" className="plain-button" onClick={() => set({ parts: [{ ...f.parts[0]!, account: guess.category }], ...(guess.account && view.byId.get(guess.account) ? { account: guess.account } : {}) })}>
+              <span aria-hidden="true">🐷</span> Gullu's guess: <strong>{view.byId.get(guess.category)!.name}</strong>{guess.account && view.byId.get(guess.account) ? `, ${view.byId.get(guess.account)!.name}` : ''}</button></p> : null}
             <Choose label={split ? `Category ${i + 1}` : 'Category'} name={'category' + i} value={p.account} set={(account) => part(i, { account })} options={spending(p.account)} quick={split ? undefined : usual} add={{ type: 'expense', currency }} />
             {left ? <BudgetLeft rows={[...left.spend, ...(left.all ? [left.all] : [])]} id={p.account} currency={currency} /> : null}
             {split ? <button type="button" className="link" onClick={() => {
@@ -627,7 +635,7 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
   const heard = (said: string): void => {
     const live = view.accounts.filter((a) => a.state === 'live');
     const s = readSpoken(said, { out: live.filter((a) => a.type === 'expense'), in: live.filter((a) => a.type === 'income'), money: live.filter(isMoney) });
-    const p: Partial<Form> = { tab: s.dir === 'in' ? 'income' : s.dir === 'move' ? 'move' : 'spend', ...(s.amount && { amount: plainMoney(s.amount, currency) }), ...(s.account && { account: s.account }), ...(s.payee && { payee: s.payee }), ...(s.to && { to: s.to }) };
+    const p: Partial<Form> = { tab: s.dir === 'in' ? 'income' : s.dir === 'move' ? 'move' : 'spend', ...(s.amount && { amount: plainMoney(s.amount, currency) }), ...(s.account && { account: s.account }), ...(s.payee && { payee: s.payee }), ...(s.to && { to: s.to }), ...(s.back && { date: addDays(today(), -1) }) };
     if (s.category && s.dir !== 'move') { if (s.dir === 'in') p.income = s.category; else p.parts = [{ account: s.category, amount: '' }]; }
     set(p);
     setNote(s.amount ? `Heard: "${said}". Check it and save.` : `Heard: "${said}". No amount was heard; type it, or try again, for example "200 on tea, cash".`);
@@ -640,14 +648,14 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
   const listen = (): void => {
     if (!SR) return;
     const rec = new SR();
-    rec.lang = 'en-IN';
+    rec.lang = feel('hindi') ? 'hi-IN' : 'en-IN';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onresult = (e) => heard(e.results[0]![0].transcript);
     rec.onerror = () => setNote('Nothing was heard. Check that NSBudget may use the microphone, and try again.');
     rec.onend = () => setReading('');
     setNote('');
-    setReading('Listening… say for example "200 on tea, cash"');
+    setReading(feel('hindi') ? 'सुन रहा हूँ… जैसे बोलो "चाय पर 50, कैश"' : 'Listening… say for example "200 on tea, cash" or "chai pe 50"');
     rec.start();
   };
   if (!open) {

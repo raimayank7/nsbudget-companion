@@ -8,7 +8,8 @@ import { startTheme } from '../budget/theme';
 import { Loading } from '../budget/ui/kit';
 import { startOffline } from '../shared/offline';
 import App from './App';
-import { framed, watchInstall } from './install';
+import { framed, setHost, watchInstall } from './install';
+import { showBlocked, waitForHost } from '../shared/frame';
 /* Attached files stay on the phone; the Companion never stores or shows them (4 Dec 2026). */
 noFiles();
 
@@ -42,9 +43,21 @@ class Catch extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-/* Inside NSBudget on a computer, NSBudget draws the window's title bar. */
-if (framed()) document.documentElement.dataset.framed = '';
-watchInstall();
+function start(): void {
+  watchInstall();
+  void startOffline();
+  createRoot(document.getElementById('app')!).render(<Catch><OneWindow><App /></OneWindow></Catch>);
+}
+
 startTheme();
-void startOffline();
-createRoot(document.getElementById('app')!).render(<Catch><OneWindow><App /></OneWindow></Catch>);
+/* In a frame, the Companion opens only inside NSBudget, after NSBudget's hello from its own address (7 Dec 2026).
+   Inside any other website nothing opens: no pairing, no saved copy, no camera. */
+if (framed()) {
+  void waitForHost().then((origin) => {
+    if (!origin) return showBlocked('NSBudget Companion');
+    setHost(origin);
+    /* Inside NSBudget on a computer, NSBudget draws the window's title bar. */
+    document.documentElement.dataset.framed = '';
+    start();
+  });
+} else start();

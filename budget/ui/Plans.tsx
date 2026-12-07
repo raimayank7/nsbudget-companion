@@ -9,6 +9,7 @@ import { getMonthStart, periodOf, periodRange } from '../core/period';
 import { entriesBetween, monthTotals, type Overview } from '../core/read';
 import { choices, typeName } from './entry';
 import { Mark } from './icons';
+import { GoalPot } from './Gullu';
 import { Amount, Ask, back, Busy, Choose, Field, Info, Loading, Money, Problem, saved, say, swap, Text, useData, useDraft, useJob, When } from './kit';
 import { steer, useSwipe } from './motion';
 
@@ -261,7 +262,10 @@ export function GoalsPage({ view }: { view: Overview }) {
             <div className="line"><Mark from={d.from || 'J11'} tone="in" /><span className="text"><h2>{d.name}</h2><small>{showMoney(s.saved, currency)} of {showMoney(d.target, currency)}{d.by ? `, by ${showDate(d.by)}` : ''}</small></span>
               <a className="button plain-button" href={'#/goal/' + s.goal.id}><Pencil size={17} aria-hidden="true" /><span className="sr">Change {d.name}</span></a></div>
             <progress max={1} value={Math.min(1, s.saved / d.target)} aria-hidden="true" />
-            <p><strong>{done}%</strong>{s.saved >= d.target ? '. You have reached this goal.' : `. ${showMoney(d.target - s.saved, currency)} to go.`}{d.by && d.by < today() && s.saved < d.target ? ' The date has passed.' : ''}</p>
+            <div className="goal-fill"><GoalPot fill={s.saved / d.target} />
+            <p><strong>{done}%</strong>{s.saved >= d.target ? '. You have reached this goal.' : `. ${showMoney(d.target - s.saved, currency)} to go.`}{d.by && d.by < today() && s.saved < d.target ? ' The date has passed.' : ''}
+              {/* how much a month gets there by the date (7 Dec 2026) */}
+              {d.by && d.by > today() && s.saved < d.target ? (() => { const months = Math.max(1, Math.round((Date.parse(d.by) - Date.parse(today())) / (864e5 * 30.44))); return <small data-goal-month> About {showMoney(Math.ceil((d.target - s.saved) / months / 100) * 100, currency)} a month gets you there by {showDate(d.by)}.</small>; })() : null}</p></div>
             {s.parts.length ? <ul className="plain">{s.parts.map((p) => {
               const a = view.byId.get(p.link.account);
               const w = view.worth.get(p.link.account);
