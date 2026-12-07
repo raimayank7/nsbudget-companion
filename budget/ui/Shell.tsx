@@ -1,4 +1,5 @@
 /* The menu and all the screens used by NSBudget and the Companion. */
+import { FromUs, SponsorCard } from './Offers';
 import { hooks } from '../core/hooks';
 import { VERSION } from '../version';
 import { LegalPage, LEGAL } from './Legal';
@@ -45,6 +46,8 @@ export type Site = {
   bar?: ReactNode;
   /* Nothing can be changed. */
   viewOnly?: boolean;
+  /* NSBudget shows its offers (Offers.tsx); the Companion does not. */
+  offers?: boolean;
   /* Only NSBudget can delete things forever. */
   canDelete?: boolean;
   /* Runs while the app is open, with the budget (NSBudget: automatic items). */
@@ -57,7 +60,7 @@ const TOOLS: [string, string, LucideIcon, string][] = [
   ['/calendar', 'Calendar', CalendarDays, 'c1'], ['/debts', 'Loans and lending', HandCoins, 'c3'], ['/names', 'Shops and people', Contact, 'c2'],
 ];
 
-function MorePage({ items }: { items: Item[] }) {
+function MorePage({ items, offers }: { items: Item[]; offers?: boolean }) {
   return (
     <>
       <h1 tabIndex={-1}>More</h1>
@@ -67,6 +70,7 @@ function MorePage({ items }: { items: Item[] }) {
       <ul className="rows menu">{items.map(([to, name, Icon]) => (
         <li key={to}><a className="item" href={'#' + to}><span className={'badge ' + (to === '/backup' || to === '/companion' ? 'c1' : 'c8')}><Icon size={20} aria-hidden="true" /></span><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>))}
       </ul>
+      {offers ? <><FromUs /><SponsorCard spot={0} /></> : null}
     </>
   );
 }
@@ -125,7 +129,7 @@ function Content({ route: r, view, hide, site }: PageProps) {
     case 'settings': return site.settings(view);
     case 'home': return <HomeParts />;
     case 'legal': return <LegalPage id={r.id} />;
-    case 'more': return <MorePage items={[...MANAGE, ...site.manage]} />;
+    case 'more': return <MorePage items={[...MANAGE, ...site.manage]} offers={site.offers} />;
     default: return <><h1 tabIndex={-1}>Page not found</h1><a className="button" href="#/">Open Home</a></>;
   }
 }

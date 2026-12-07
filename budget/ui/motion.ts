@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 
 /* ---- Choices kept on this device ---- */
 
-export type Feel = 'motion' | 'vibration' | 'keypad' | 'swipe' | 'zeros' | 'gullu' | 'streak' | 'gsound' | 'cover' | 'hindi' | 'festive' | 'gvoice';
+export type Feel = 'motion' | 'vibration' | 'keypad' | 'swipe' | 'zeros' | 'gullu' | 'streak' | 'gsound' | 'cover' | 'hindi' | 'festive' | 'gvoice' | 'offers';
 /* Most choices are on until turned off. The number pad first for a new entry is off until turned on (owner 6 Dec 2026:
    "let the user decide"), kept as nsbudget-keypad-first. */
 const OFF_FIRST: Feel[] = ['keypad', 'gsound', 'hindi', 'gvoice'];   /* Gullu's sounds too: off until turned on (7 Dec 2026) */
@@ -16,7 +16,7 @@ const read = (name: Feel): boolean => {
     return true;
   }
 };
-const on: Record<Feel, boolean> = { motion: read('motion'), vibration: read('vibration'), keypad: read('keypad'), swipe: read('swipe'), zeros: read('zeros'), gullu: read('gullu'), streak: read('streak'), gsound: read('gsound'), cover: read('cover'), hindi: read('hindi'), festive: read('festive'), gvoice: read('gvoice') };
+const on: Record<Feel, boolean> = { motion: read('motion'), vibration: read('vibration'), keypad: read('keypad'), swipe: read('swipe'), zeros: read('zeros'), gullu: read('gullu'), streak: read('streak'), gsound: read('gsound'), cover: read('cover'), hindi: read('hindi'), festive: read('festive'), gvoice: read('gvoice'), offers: read('offers') };
 const mark = (): void => {
   if (on.motion) delete document.documentElement.dataset.still;
   else document.documentElement.dataset.still = '';

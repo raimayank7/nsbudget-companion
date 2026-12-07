@@ -1,5 +1,6 @@
 /* Bills, repeating income, and saved entries. Nothing is ever added by itself. */
 import { EmptyPicture } from './Friendly';
+import { PartnerTip } from './Offers';
 import { CalendarDays, ChevronDown, Download, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { apply, newId } from '../core/db';
@@ -143,6 +144,7 @@ export function BillsPage({ view }: { view: Overview }) {
         </section>
       ) : null}
       <p><a className="button" href="#/calendar"><CalendarDays size={18} aria-hidden="true" /> Open calendar</a></p>
+      <PartnerTip ids={['airtel-wifi', 'airtel-postpaid', 'airtel-black']} />
     </>
   );
 }

@@ -754,3 +754,18 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .helper-pick small { color: var(--soft); }
 .helper-pick input:checked + span { border-color: var(--deep, #0e7c6f); background: color-mix(in srgb, var(--deep, #0e7c6f) 8%, transparent); }
 .helper-pick input:focus-visible + span { outline: 3px solid var(--deep, #0e7c6f); outline-offset: 2px; }
+
+/* Offers (Offers.tsx, 7 Dec 2026): our own products, one labelled sponsor card, partner tips. Calm, clearly labelled, never in the way. */
+.from-us { margin-top: 18px; }
+.from-us .item small { display: block; color: var(--soft); font-weight: 400; }
+.from-us .own-pic { width: 40px; height: 40px; border-radius: 10px; flex: none; object-fit: cover; }
+.offer { margin: 18px 0 8px; padding: 12px 14px 14px; border: 1px dashed var(--line); border-radius: 14px; background: var(--card); }
+.offer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.offer-label { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--band); color: var(--soft); font-size: .75rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.offer img { display: block; width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
+.offer p { margin: 4px 0; }
+.offer .button { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; }
+.offer-small { color: var(--soft); font-size: .8rem; }
+.offer-hide { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; font-size: .85rem; color: var(--soft); }
+.partner-tip { margin: 16px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--band); }
+.partner-tip a { font-weight: 700; }
