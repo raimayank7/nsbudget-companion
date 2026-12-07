@@ -8,6 +8,7 @@ import { groupOf, type Account, type Entry } from '../core/model';
 import { readMoney, showDate, showMoney, today } from '../core/money';
 import { addMonths } from '../core/extras';
 import { EmptyPicture } from './Friendly';
+import { SubsFound } from './Subs';
 import { NEWS, VERSION } from '../version';
 import type { Overview } from '../core/read';
 import { fdMaturity, rdMaturity } from '../core/interest';
@@ -114,10 +115,7 @@ export function AutoPage({ view }: { view: Overview }) {
   const [del, setDel] = useState<{ x: ExtraOf<'auto'>; n: number } | null>(null);
   const [pause, setPause] = useState<{ id: string; from: string; to: string } | null>(null);
   /* "Make this recurring" from an entry: #/recurring?from=<entry id> */
-  useEffect(() => {
-    const from = new URLSearchParams(location.hash.split('?')[1] ?? '').get('from');
-    if (!from) return;
-    history.replaceState(null, '', '#/recurring');
+  const fromEntry = (from: string): void => {
     void db.entries.get(from).then((e) => {
       if (!e) return;
       const own = (id: string): boolean => { const t = view.byId.get(id)?.type; return !!t && (groupOf(t) === 'own' || groupOf(t) === 'owe'); };
@@ -128,7 +126,14 @@ export function AutoPage({ view }: { view: Overview }) {
       const other = flow === 'in' ? e.lines.find((l) => l.value < 0 && !own(l.account))?.account ?? '' : plus?.account ?? '';
       const amount = flow === 'in' ? -(e.lines.find((l) => l.account === other)?.value ?? 0) : plus?.value ?? 0;
       setF({ ...blank(), pick: 0, flow, account, other, amount: plainMoney(amount), name: e.payee || view.byId.get(other)?.name || '', day: String(+e.date.slice(8)), start: addMonths(e.date, 1) });
+      requestAnimationFrame(() => document.getElementById('au-h')?.scrollIntoView({ block: 'start' }));
     });
+  };
+  useEffect(() => {
+    const from = new URLSearchParams(location.hash.split('?')[1] ?? '').get('from');
+    if (!from) return;
+    history.replaceState(null, '', '#/recurring');
+    fromEntry(from);
   }, []);
   const job = useJob();
   const { currency } = view.settings;
@@ -343,6 +348,7 @@ export function AutoPage({ view }: { view: Overview }) {
           <div className="row"><button type="button" className="main" onClick={save}>Save</button><button type="button" onClick={() => setF(null)}>Cancel</button></div>
         </section>
       )}
+      <SubsFound view={view} onTrack={(id) => { setDel(null); fromEntry(id); }} />
       <section aria-labelledby="au-l1"><h2 id="au-l1">Added by themselves</h2>
         {adds.length ? <ul className="auto-list">{adds.map(row)}</ul> : <EmptyPicture name="jar" title="Nothing yet."><p className="soft">Add rent, salary, a SIP or an EMI, and NSBudget adds them on their dates.</p></EmptyPicture>}</section>
       {reminds.length ? <section aria-labelledby="au-l2"><h2 id="au-l2">Reminders only</h2><p className="help">These add no entries; they remind you on Home.</p><ul className="auto-list">{reminds.map(row)}</ul></section> : null}

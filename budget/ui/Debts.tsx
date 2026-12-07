@@ -9,6 +9,7 @@ import { listBills, type Overview } from '../core/read';
 import { choices, DEBTS, hasThread, KIND_NAMES, shown, typeName } from './entry';
 import { threadCsv } from './files';
 import { Mark } from './icons';
+import { PayoffPlanner } from './Payoff';
 import { Amount, Busy, count, giveFile, Loading, Money, Problem, saved, say, Text, useData, useJob, When } from './kit';
 
 
@@ -31,6 +32,7 @@ export function DebtsPage({ view }: { view: Overview }) {
       <p className="lead">Open one to see what was added, what was paid and what is left.</p>
       {list('What you owe', DEBTS)}
       {list('What is owed to you', ['lent', 'waiting'])}
+      <PayoffPlanner view={view} owed={view.accounts.filter((a) => a.state === 'live' && ['loan', 'card', 'borrowed'].includes(a.type)).map((a) => ({ a, left: left(a) })).filter((x) => x.left > 0)} />
       <section aria-labelledby="d-add"><h2 id="d-add">Add a loan or person</h2>
         <p>Use one account for each loan and person. Keep money lent and borrowed in separate accounts, even for the same person.</p>
         <div className="row"><a className="button main" href="#/lists?list=D">Choose from the list</a><a className="button" href="#/add-account?type=loan">Add a loan</a><a className="button" href="#/add-account?type=lent">Add someone I lent to</a><a className="button" href="#/add-account?type=borrowed">Add someone I borrowed from</a></div>

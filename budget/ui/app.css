@@ -769,3 +769,10 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .offer-hide { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; font-size: .85rem; color: var(--soft); }
 .partner-tip { margin: 16px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--band); }
 .partner-tip a { font-weight: 700; }
+/* Subscription finder (B3) */
+.subs .auto-list li .text{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}.subs .auto-list li .text small{color:var(--soft)}.subs .auto-list li .text small.warn{color:var(--warn-ink,var(--warn))}.subs .row{display:flex;gap:8px;flex-wrap:wrap}
+/* Debt payoff planner (B4) */
+.payoff .auto-list li .field{flex:1 1 130px;margin:0}.payoff .auto-list li>span{flex:1 1 100%}.po-way{border:0;padding:0;margin:10px 0;display:grid;gap:8px}.po-way label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--thin);border-radius:var(--r);background:var(--card)}.po-way label span{display:flex;flex-direction:column;gap:2px}.po-way small{color:var(--soft)}.po-order{margin:6px 0 10px 1.2em;padding:0}
+/* Safe to spend today (E1) */
+.safe{margin:2px 0 8px}.safe-line{font:inherit;color:inherit;text-align:left;padding:6px 0;min-height:44px;text-decoration:underline dotted;text-underline-offset:3px}.safe-more{font-size:.92em;background:var(--card);color:var(--ink);border-radius:var(--r);padding:8px 12px;margin-top:4px}.safe-more ul{margin:6px 0 0}
+.hero .plain-button.safe-line{color:#fff}

@@ -2,6 +2,7 @@ import { FirstSteps } from './FirstSteps';
 import { PlanCards } from './Planning';
 import { useCheer } from './Friendly';
 import { RuleCards } from './Keep';
+import { SafeLine } from './SafeLine';
 import { AutoReminders } from './Auto';
 import { Fragment, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarClock, ChevronRight, CircleHelp, Plus, Receipt, Eye, EyeOff, ShieldCheck, type LucideIcon } from 'lucide-react';
@@ -107,6 +108,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
       <section className="hero" aria-labelledby="h-ready">
         <h2 id="h-ready">Ready to spend</h2>
         <p className="huge" data-ready={view.ready}><Amount n={view.ready} currency={currency} /></p>
+        <SafeLine view={view} />
         {limit ? (
           <a className="limit" href="#/budgets"><span>{limit.left < 0 ? `${showMoney(-limit.left, currency)} over this month's limit` : `${showMoney(limit.left, currency)} left of this month's ${showMoney(limit.total, currency)} limit`}</span>
             <progress max={1} value={limit.total > 0 ? Math.max(0, Math.min(1, limit.used / limit.total)) : 1} aria-hidden="true" /></a>
