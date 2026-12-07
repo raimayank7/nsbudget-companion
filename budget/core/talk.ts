@@ -39,7 +39,7 @@ export function suggestions(d: { hour: number; first: boolean; todayCount: numbe
   if (d.first && g.time !== 'night' && !d.todayCount && d.entries) out.push({ key: 'today', mood: g.time === 'morning' ? 'wave' : 'happy', text: `${g.text}${d.name ? ', ' + d.name : ''}! Did you spend anything today?`, ask: [['#/new', 'Yes, add it'], ['', 'Not yet']] });
   if (d.incomes >= 2 && !d.recurring) out.push({ key: 'recur', mood: 'think', text: 'Is your salary or rent the same every month? I can add it by itself on its date.', go: ['#/recurring', 'Set it up'] });
   if (d.entries >= 20 && !d.budgets) out.push({ key: 'budget', mood: 'think', text: 'Want a monthly limit for spending? I will tell you when it gets close.', go: ['#/budgets', 'Add a budget'] });
-  if (!d.entries) out.push({ key: 'start', mood: 'wave', text: `Hello${d.name ? ' ' + d.name : ''}, I am ${d.helper ?? 'Gullu'}! Add your first spending or income, and I will keep an eye on it with you.`, go: ['#/new', 'Add an entry'] });
+  if (!d.entries) out.push({ key: 'start', mood: 'wave', text: `${d.helper === 'Nidhi' ? 'Namaste' : 'Hello'}${d.name ? ' ' + d.name : ''}, I am ${d.helper ?? 'Gullu'}! Add your first spending or income, and I will keep an eye on it with you.`, go: ['#/new', 'Add an entry'] });
   return out;
 }
 

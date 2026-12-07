@@ -108,7 +108,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
         }} />
       </section>
 
-      <section aria-labelledby="s8"><h2 id="s8">Your helper</h2>
+      <section aria-labelledby="helper-h"><h2 id="helper-h">Your helper</h2>
         <HelperPick />
         <GulluName />
       </section>

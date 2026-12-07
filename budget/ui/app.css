@@ -747,8 +747,8 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 /* Who helps you: Gullu or Nidhi (Settings, 7 Dec 2026) */
 .helper-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; border: 0; padding: 0; margin: 0 0 14px; }
 .helper-pick legend { font-weight: 700; margin-bottom: 6px; }
-.helper-pick label { display: block; cursor: pointer; }
-.helper-pick input { position: absolute; opacity: 0; }
+.helper-pick label { display: block; position: relative; cursor: pointer; }
+.helper-pick input { position: absolute; inset: 0; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
 .helper-pick label > span { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 10px; border: 2px solid var(--line, #d8dedb); border-radius: 14px; min-height: 76px; }
 .helper-pick .helper-face { grid-row: span 2; display: flex; }
 .helper-pick small { color: var(--soft); }
