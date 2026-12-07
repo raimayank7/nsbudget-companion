@@ -6,7 +6,9 @@ import type { Overview } from '../core/read';
 import { FONTS, getLook, getTheme, PALETTES, setLook, setTheme, SIZES, type Look, type Theme } from '../theme';
 import { choices, isMoney } from './entry';
 import { Field, Tick } from './kit';
-import { buzz, type Feel, feel, getPref, HOME_PARTS, homeOrder, saveHome, setFeel, setPref, START_PAGES } from './motion';
+import { buzz, type Feel, feel, getPref, helper, type Helper, HOME_PARTS, homeOrder, saveHome, setFeel, setPref, START_PAGES } from './motion';
+import { GulluPot } from './Gullu';
+import { Nidhi } from './Nidhi';
 
 const FEELS: [Feel, string, string][] = [
   ['motion', 'Show animations', 'If your device is set to reduce motion, animations stay off.'],
@@ -14,13 +16,13 @@ const FEELS: [Feel, string, string][] = [
   ['keypad', 'Open the number pad first for a new entry', 'On phones, a new entry starts with the number pad for the amount. Off: the entry screen opens first, and the calculator button beside the amount opens the pad.'],
   ['swipe', 'Swipe left or right to change the month', 'The arrow buttons always work too.'],
   ['zeros', '', ''],
-  ['gullu', 'Show Gullu', 'Gullu, the little gullak in the corner, gives tips and suggestions and asks short questions. Nothing leaves this device.'],
+  ['gullu', 'Show my helper', 'Gullu or Nidhi in the corner gives tips and suggestions and asks short questions. Nothing leaves this device.'],
   ['cover', 'Hide NSBudget when you switch apps', 'In the list of open apps and while another app is in front, NSBudget shows only its logo, so your amounts are not seen. It shows again as soon as you come back.'],
-  ['gvoice', 'Gullu reads aloud', "Gullu says his words out loud with your device's own voice (Hindi words with a Hindi voice when the device has one)."],
-  ['festive', 'Festival looks for Gullu', 'A diya at Diwali, colours at Holi, a kite at Sankranti and more, with a greeting on the day.'],
-  ['hindi', 'Speak to Gullu in Hindi', 'The microphone listens for Hindi ("चाय पर 50 खर्च किए"). Typed Hindi and Hinglish ("chai pe 50") work either way, and Gullu answers the way you ask.'],
-  ['gsound', "Gullu's sounds", 'Small sounds when Gullu jumps, giggles or a coin goes in. Made on this device, quiet, and only after you tap.'],
-  ['streak', 'Show my streak', 'A small flame beside Gullu counts the days in a row you recorded something, with rest days and badges. Just for you; nothing is shared.'],
+  ['gvoice', 'Read aloud', "Your helper says the words out loud with your device's own voice (Hindi words with a Hindi voice when the device has one)."],
+  ['festive', 'Festival looks', 'A diya at Diwali, colours at Holi, a kite at Sankranti and more, with a greeting on the day.'],
+  ['hindi', 'Speak in Hindi', 'The microphone listens for Hindi ("चाय पर 50 खर्च किए"). Typed Hindi and Hinglish ("chai pe 50") work either way, and your helper answers the way you ask.'],
+  ['gsound', "Helper's sounds", 'Small sounds when your helper jumps, giggles or a coin goes in. Made on this device, quiet, and only after you tap.'],
+  ['streak', 'Show my streak', 'A small flame beside your helper counts the days in a row you recorded something, with rest days and badges. Just for you; nothing is shared.'],
 ];
 
 /* Choose what Home shows, and in what order. */
@@ -106,7 +108,8 @@ export function DeviceChoices({ view }: { view: Overview }) {
         }} />
       </section>
 
-      <section aria-labelledby="s8"><h2 id="s8">Gullu</h2>
+      <section aria-labelledby="s8"><h2 id="s8">Your helper</h2>
+        <HelperPick />
         <GulluName />
       </section>
       <section aria-labelledby="s7"><h2 id="s7">Movement and touch</h2>
@@ -146,8 +149,26 @@ function Shortcuts() {
 function GulluName() {
   const [name, setName] = useState(() => getPref('gname'));
   return (
-    <div className="field"><label htmlFor="g-name">What should Gullu call you? (optional)</label>
+    <div className="field"><label htmlFor="g-name">What should your helper call you? (optional)</label>
       <input id="g-name" name="gname" maxLength={30} autoComplete="given-name" value={name} onChange={(e) => { setName(e.target.value); setPref('gname', e.target.value.trim()); }} placeholder="Such as Asha" />
-      <p className="help">Gullu greets you by this name. It stays on this device only.</p></div>
+      <p className="help">Your helper greets you by this name. It stays on this device only.</p></div>
+  );
+}
+
+/* Who helps you (7 Dec 2026): Gullu, the clay gullak, or Nidhi, a small figure in the style of Goddess Lakshmi. Device only. */
+const HELPERS: [Helper, string, string][] = [
+  ['gullu', 'Gullu', 'A cheerful clay gullak with a coin.'],
+  ['nidhi', 'Nidhi', 'A calm helper in the style of Goddess Lakshmi, on a lotus.'],
+];
+function HelperPick() {
+  const [who, setWho] = useState<Helper>(helper);
+  return (
+    <fieldset className="helper-pick"><legend>Who helps you</legend>
+      {HELPERS.map(([id, name, about]) => <label key={id}><input type="radio" name="helper" value={id} checked={who === id} onChange={() => {
+        setPref('helper', id === 'gullu' ? '' : id);
+        setWho(id);
+        buzz();
+      }} /><span><span aria-hidden="true" className="helper-face">{id === 'gullu' ? <GulluPot mood="happy" size={56} /> : <Nidhi mood="happy" size={56} />}</span><strong>{name}</strong><small>{about}</small></span></label>)}
+    </fieldset>
   );
 }

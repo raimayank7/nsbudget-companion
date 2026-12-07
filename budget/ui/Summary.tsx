@@ -10,6 +10,7 @@ import { Loading, swap, useData, useRoute } from './kit';
 import { loadBudgets, monthName } from './Plans';
 import { reportCard, type Card } from '../core/reportcard';
 import { Gullu } from './Gullu';
+import { helperName } from './motion';
 
 const pct = (a: number, b: number): string => (b ? `${Math.round((a / b) * 100)}%` : '');
 
@@ -169,7 +170,7 @@ function ReportCardBox({ card, name }: { card: Card; name: string }) {
       await img.decode().catch(() => undefined);
       g.drawImage(img, 90, 110, 300, 300);
     }
-    g.fillStyle = '#0e7c6f'; g.font = '800 44px system-ui, sans-serif'; g.fillText("Gullu's report card", 420, 190);
+    g.fillStyle = '#0e7c6f'; g.font = '800 44px system-ui, sans-serif'; g.fillText(`${helperName()}'s report card`, 420, 190);
     g.fillStyle = '#59615d'; g.font = '500 34px system-ui, sans-serif'; g.fillText(name, 420, 245);
     g.fillStyle = '#b9892b'; g.font = '900 170px system-ui, sans-serif'; g.fillText(card.grade, 420, 410);
     const wrap = (t: string, y: number, color: string, label: string): number => {
@@ -181,21 +182,21 @@ function ReportCardBox({ card, name }: { card: Card; name: string }) {
       return yy + 80;
     };
     const y = wrap(card.well, 530, '#1d2421', 'What went well');
-    wrap(card.tip, y, '#1d2421', "Gullu's tip");
+    wrap(card.tip, y, '#1d2421', `${helperName()}'s tip`);
     g.fillStyle = '#59615d'; g.font = '500 28px system-ui, sans-serif'; g.fillText('NSBudget · budget.niveshsahayak.in', 110, 990);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
     if (!blob) return;
     const file = new File([blob], `NSBudget report card ${name}.png`, { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Gullu's report card" }).catch(() => undefined);
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: `${helperName()}'s report card` }).catch(() => undefined);
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   };
   return (
     <section className="report-card" aria-labelledby="rc-h" data-grade={card.grade}>
       <Gullu mood={card.mood} size={84} />
-      <div><h2 id="rc-h">Gullu's report card</h2>
+      <div><h2 id="rc-h">{helperName()}'s report card</h2>
         <p className="rc-grade" aria-label={'Grade ' + card.grade}>{card.grade}</p>
         <p><strong>What went well:</strong> {card.well}</p>
-        <p><strong>Gullu's tip:</strong> {card.tip}</p>
+        <p><strong>{helperName()}'s tip:</strong> {card.tip}</p>
         <p className="noprint"><button type="button" data-card-share onClick={() => void sharePicture()}>Share as a picture</button></p></div>
     </section>
   );

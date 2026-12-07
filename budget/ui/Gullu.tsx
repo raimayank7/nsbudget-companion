@@ -8,11 +8,13 @@ import { useEffect, useId, useRef } from 'react';
 import { Life, type Action } from './gulluLife';
 import { signOf } from '../core/currency';
 import type { Look } from '../core/festival';
+import { helper } from './helper';
+import { Nidhi } from './Nidhi';
 
 /* The motion engine (gulluLife.ts) moves every part: breathing, swaying, blinking, hops with squash and stretch, arms, the coin,
    little walks, and a talking mouth. A tap makes it hop; `poke` asks for a hop (something was saved); `cue` asks for any action. */
 export type Cue = { a: Action; n: number; dx?: number; dy?: number };
-function useLife(mood: Mood, poke: number, lively: boolean, cue?: Cue | null, talking = false, walker?: React.RefObject<HTMLElement | null>): { ref: React.RefObject<SVGSVGElement | null>; tap: () => void } {
+export function useLife(mood: Mood, poke: number, lively: boolean, cue?: Cue | null, talking = false, walker?: React.RefObject<HTMLElement | null>): { ref: React.RefObject<SVGSVGElement | null>; tap: () => void } {
   const ref = useRef<SVGSVGElement>(null);
   const life = useRef<Life | null>(null);
   useEffect(() => {
@@ -42,7 +44,7 @@ const SIGNS: Record<string, string> = {
   '¥': 'M56.8 10.6l3.2 4.4 3.2-4.4M60 15v4.8M57.2 15.6h5.6M57.2 17.6h5.6',
 };
 export const coinSymbol = (code = coinCode): string => signOf(code);
-function coinSign(): React.ReactNode {
+export function coinSign(): React.ReactNode {
   const sym = coinSymbol();
   const d = SIGNS[sym];
   if (d) return <path d={d} stroke="#7a5a14" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />;
@@ -58,7 +60,13 @@ function coinSign(): React.ReactNode {
 
 /* look: where to look, -1 to 1 on each side (the companion looks towards a tap) */
 /* fill: how full the pot is, 0 to 1 = how far the person's savings goals have come (owner 7 Dec 2026: "pot fills with savings") */
-export function Gullu({ mood = 'happy', size = 96, label, poke = 0, lively = false, look, cue, talking = false, hat = false, walker, fill = 0, deco }: { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null }) {
+type Props = { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null };
+/* the helper chosen in Settings: Gullu, or Nidhi (7 Dec 2026) */
+export function Gullu(p: Props) {
+  return helper() === 'nidhi' ? <Nidhi {...p} deco={p.deco === 'santa' || p.deco === 'newyear' ? null : p.deco} /> : <GulluPot {...p} />;
+}
+
+export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = false, look, cue, talking = false, hat = false, walker, fill = 0, deco }: { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null }) {
   const { ref, tap } = useLife(mood, poke, lively, cue, talking, walker);
   const clip = 'gp' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const level = 108 - Math.max(0, Math.min(1, fill)) * 70;
@@ -75,7 +83,7 @@ export function Gullu({ mood = 'happy', size = 96, label, poke = 0, lively = fal
   const brows = mood === 'worry' ? <g stroke={ink} strokeWidth="2.6" strokeLinecap="round"><path d="M42 52l9-4" /><path d="M78 52l-9-4" /></g>
     : mood === 'think' ? <path d="M66 49q6-3 11 0" stroke={ink} strokeWidth="2.6" strokeLinecap="round" fill="none" /> : null;
   return (
-    <svg ref={ref} onPointerDown={tap} style={look ? ({ '--lx': `${(look.x * 3).toFixed(2)}px`, '--ly': `${(look.y * 2).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'gullu g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg ref={ref} onPointerDown={tap} data-who="gullu" style={look ? ({ '--lx': `${(look.x * 3).toFixed(2)}px`, '--ly': `${(look.y * 2).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'gullu g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <ellipse cx="60" cy="113" rx="32" ry="4.5" fill="#000" opacity=".12" className="g-shadow" data-p="shadow" />
       <g className="g-hop" data-p="hop"><g className="g-body" data-p="body">
         {/* feet */}

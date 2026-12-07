@@ -225,3 +225,5 @@ export async function closeRow(row: HTMLElement | null): Promise<void> {
   row.animate([{ height: row.offsetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
   await new Promise((r) => setTimeout(r, 170));
 }
+
+export { helper, helperName, type Helper } from './helper';

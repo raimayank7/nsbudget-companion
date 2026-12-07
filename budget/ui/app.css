@@ -743,3 +743,14 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 /* Gullu's report card on the Month summary (7 Dec 2026) */
 .report-card{display:flex;gap:16px;align-items:flex-start}.report-card h2{margin:0}.report-card .rc-grade{font-size:2.6rem;font-weight:900;line-height:1;margin:.3rem 0;color:var(--gold-ink,#7a5a14)}
 @media (max-width:420px){.report-card{flex-direction:column}}
+
+/* Who helps you: Gullu or Nidhi (Settings, 7 Dec 2026) */
+.helper-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; border: 0; padding: 0; margin: 0 0 14px; }
+.helper-pick legend { font-weight: 700; margin-bottom: 6px; }
+.helper-pick label { display: block; cursor: pointer; }
+.helper-pick input { position: absolute; opacity: 0; }
+.helper-pick label > span { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 10px; border: 2px solid var(--line, #d8dedb); border-radius: 14px; min-height: 76px; }
+.helper-pick .helper-face { grid-row: span 2; display: flex; }
+.helper-pick small { color: var(--soft); }
+.helper-pick input:checked + span { border-color: var(--deep, #0e7c6f); background: color-mix(in srgb, var(--deep, #0e7c6f) 8%, transparent); }
+.helper-pick input:focus-visible + span { outline: 3px solid var(--deep, #0e7c6f); outline-offset: 2px; }
