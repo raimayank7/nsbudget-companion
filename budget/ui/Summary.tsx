@@ -146,7 +146,7 @@ function YearSummary({ view, year }: { view: Overview; year: string }) {
       </div>
       <section aria-labelledby="yr-m"><h2 id="yr-m">Each month</h2>
         <table className="sum-table"><thead><tr><th scope="col">Month</th><th scope="col" className="n">Income</th><th scope="col" className="n">Spending</th></tr></thead>
-          <tbody>{months.map((x) => <tr key={x.k} className={x === most ? 'most' : ''}><th scope="row">{monthName(x.k).slice(0, 3)}<span className="sum-bar" style={{ width: (x.out / high) * 100 + '%' }} aria-hidden="true" /></th><td className="n">{m(x.inc)}</td><td className="n">{m(x.out)}</td></tr>)}</tbody></table>
+          <tbody>{months.map((x) => <tr key={x.k} className={x === most ? 'most' : ''}><th scope="row">{monthName(x.k).slice(0, 3)}{x.out > 0 ? <span className="sum-bar" style={{ width: (x.out / high) * 100 + '%' }} aria-hidden="true" /> : null}</th><td className="n">{m(x.inc)}</td><td className="n">{m(x.out)}</td></tr>)}</tbody></table>
         {most && least && most !== least ? <p className="help">Biggest month: <strong>{monthName(most.k)}</strong> ({m(most.out)}). Smallest: {monthName(least.k)} ({m(least.out)}).</p> : null}
       </section>
       {top.length ? <section aria-labelledby="yr-c"><h2 id="yr-c">Where the money went</h2>

@@ -778,3 +778,8 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 /* Safe to spend today (E1) */
 .safe{margin:2px 0 8px}.safe-line{font:inherit;color:inherit;text-align:left;padding:6px 0;min-height:44px;text-decoration:underline dotted;text-underline-offset:3px}.safe-more{font-size:.92em;background:var(--card);color:var(--ink);border-radius:var(--r);padding:8px 12px;margin-top:4px}.safe-more ul{margin:6px 0 0}
 .hero .plain-button.safe-line{color:#fff}
+/* the general button look (card gradient) must not reach these coloured buttons: in dark mode the Trash label and Undo were dark on dark (owner screenshots 7 Dec 2026) */
+.swipe .to-trash:is(button){background:#b42318!important;color:#fff!important}.toast button{background:var(--ac)!important;border-color:var(--ac)!important;color:var(--on)!important}
+/* phone walk 7 Dec 2026: the safe-to-spend line read as three columns (the button laid its words out side by side); the report card grade was dark on dark */
+.hero .plain-button.safe-line{display:block;text-align:left;line-height:1.4;border:0!important;box-shadow:none!important;background:none!important;padding:4px 0;width:100%}.hero .plain-button.safe-line strong{display:inline}
+.rc-grade{color:#8a5f0f}[data-theme=dark] .rc-grade{color:var(--gold-text)}

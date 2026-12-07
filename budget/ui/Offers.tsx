@@ -5,7 +5,7 @@
    4. Clearly labelled partner tips only where they fit (UPI apps on Receive money, Airtel on Bills).
    Rules:
    - The offers are part of the app: their pictures are inside NSBudget, so showing one asks no other website for anything.
-   - Nothing about the person or their budget is used to choose an offer, and nothing is sent: the choice follows the day.
+   - Nothing about the person or their budget is used to choose an offer, and nothing is sent: the choice is chance.
    - Links open separately with rel="sponsored noopener noreferrer", so the other site is not told where the click came from.
    - Only offers that fit a money app: no loans, lending, credit cards or betting (LenDenClub and the credit card are left out).
    - Settings › Show offers turns 2 and 4 off (on unless turned off); 1 and 3 are our own and stay.
@@ -35,29 +35,61 @@ export const OWN: Offer[] = [
 
 export const SUPPORT = 'https://sponsor.niveshsahayak.in/';
 
-/* the sponsor for today; another place on the same day shows the next one, so the same card is not everywhere */
-const dayNo = (): number => Math.floor(Date.now() / 864e5);
-export const sponsorFor = (spot: number, list = SPONSORS, day = dayNo()): Offer => list[(day + spot) % list.length]!;
+/* A different offer each time NSBudget opens (owner 7 Dec 2026: "it should be new every time"): picked at random, never the one shown
+   last time on this device, and never the same in two places at once. It stays the same while the app is open, so the card does not
+   jump while the person reads it. Still nothing about the person is used: only chance and the last card's name on this device. */
+const LAST = 'nsbudget-offer-last';
+const chosen = new Map<string, Offer>();
+const lastShown = (): string[] => { try { return JSON.parse(localStorage.getItem(LAST) ?? '[]') as string[]; } catch { return []; } };
+export function sponsorFor(spot: number | string, list = SPONSORS, rnd = Math.random): Offer {
+  const key = String(spot) + ':' + list.map((o) => o.id).join(',');
+  const had = chosen.get(key);
+  if (had) return had;
+  const taken = new Set([...chosen.values()].map((o) => o.id));
+  const before = lastShown();
+  const fresh = list.filter((o) => !taken.has(o.id) && !before.includes(o.id));
+  const pool = fresh.length ? fresh : list.filter((o) => !taken.has(o.id)).length ? list.filter((o) => !taken.has(o.id)) : list;
+  const o = pool[Math.floor(rnd() * pool.length)]!;
+  chosen.set(key, o);
+  try { localStorage.setItem(LAST, JSON.stringify([...new Set([o.id, ...before])].slice(0, Math.max(1, Math.min(3, list.length - 1))))); } catch { /* private window: chance alone */ }
+  return o;
+}
 
 /* Only NSBudget shows offers: its App.tsx calls showOffersHere(). The Companion shares these screens but has no offers. */
 let here = false;
 export const showOffersHere = (): void => { here = true; };
 export const offersHere = (): boolean => here;
 
-function useOffers(): [boolean, () => void] {
+function useOffers(): [boolean, () => void, boolean, (v: boolean) => void] {
   const [on, setOn] = useState(() => here && feel('offers'));
-  return [on, () => { setFeel('offers', false); setOn(false); }];
+  const [asking, setAsking] = useState(false);
+  return [on, () => { setFeel('offers', false); setOn(false); }, asking, setAsking];
+}
+
+/* Hide offers asks first (owner 7 Dec 2026): a kind word on why they are there, with keeping them as the main button. */
+function HideAsk({ hide, keep }: { hide: () => void; keep: () => void }) {
+  return (
+    <div className="ask offer-ask" role="group" aria-label="Hide offers?" data-hide-ask>
+      <p><strong>Hide offers?</strong> These few offers help keep NSBudget free for everyone. They stay out of your way, and they never use anything about you or your budget.</p>
+      <p className="offer-small">If you change your mind, turn them on again in Settings › Show offers.</p>
+      <div className="row">
+        <button type="button" className="main" data-keep-offers onClick={keep}>Keep showing them</button>
+        <button type="button" data-hide-yes onClick={hide}>Hide offers</button>
+      </div>
+    </div>
+  );
 }
 
 /* 2. One labelled sponsor card. spot: 0 = More, 1 = after a backup is saved. */
 export function SponsorCard({ spot }: { spot: number }) {
-  const [on, hide] = useOffers();
+  const [on, hide, asking, setAsking] = useOffers();
   if (!on) return null;
   const o = sponsorFor(spot);
   return (
     <aside className="offer" aria-label="Sponsored offer" data-offer={o.id}>
       <div className="offer-head"><span className="offer-label">Sponsored</span>
-        <button type="button" className="plain-button offer-hide" data-hide-offers onClick={hide}><X size={14} aria-hidden="true" /> Hide offers</button></div>
+        <button type="button" className="plain-button offer-hide" data-hide-offers aria-expanded={asking} onClick={() => setAsking(true)}><X size={14} aria-hidden="true" /> Hide offers</button></div>
+      {asking ? <HideAsk hide={hide} keep={() => setAsking(false)} /> : null}
       <img src={PIC(o.img)} alt="" loading="lazy" />
       <p><strong>{o.title}</strong></p>
       <p>{o.line}</p>
@@ -69,18 +101,19 @@ export function SponsorCard({ spot }: { spot: number }) {
 
 /* 4. A partner tip, only where it fits */
 export function PartnerTip({ ids }: { ids: string[] }) {
-  const [on, hide] = useOffers();
+  const [on, hide, asking, setAsking] = useOffers();
   if (!on) return null;
   const list = SPONSORS.filter((o) => ids.includes(o.id));
   if (!list.length) return null;
-  const o = sponsorFor(0, list);
+  const o = sponsorFor('tip', list);
   return (
-    <p className="partner-tip" data-partner-tip={o.id}>
+    <div className="partner-tip" data-partner-tip={o.id}>
       <span className="offer-label">Partner tip</span> {o.title}.{' '}
       <a href={o.href} target="_blank" rel={REL}>{o.cta}<span className="sr"> (opens another website)</span></a>
       <span className="offer-small"> NSBudget may earn from this link.</span>{' '}
-      <button type="button" className="plain-button offer-hide" onClick={hide}>Hide offers</button>
-    </p>
+      <button type="button" className="plain-button offer-hide" data-hide-offers aria-expanded={asking} onClick={() => setAsking(true)}>Hide offers</button>
+      {asking ? <HideAsk hide={hide} keep={() => setAsking(false)} /> : null}
+    </div>
   );
 }
 
