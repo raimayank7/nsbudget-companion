@@ -120,7 +120,7 @@ function Start({ s }: { s: State }) {
     <main className="gate" id="main">
       <Logo height={72} />
       <h1 tabIndex={-1}>NSBudget Companion</h1>
-      <p>Use your phone's budget on this computer. The budget always stays on your phone.</p>
+      <p>Use your phone's budget on this computer, or on a family member's phone. The budget always stays on the phone it belongs to.</p>
       {offline.update ? <p className="notice news"><span>An update is ready.</span><button type="button" onClick={startUpdate}>Use the update</button></p> : null}
       {s.loading && s.link !== 'off' ? <section aria-label="Loading"><h2>Opening {s.budget?.name}</h2><Progress s={s} /></section> : null}
       <Connection view={null} />

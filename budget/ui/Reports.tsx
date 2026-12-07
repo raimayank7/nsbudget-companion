@@ -100,7 +100,7 @@ export function SpendingNow({ view }: { view: Overview }) {
 /* ---- The page ---- */
 
 const BYS: [By | 'dates', string][] = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['dates', 'Dates']];
-const GROUPS: [Group, string][] = [['category', 'Category'], ['payee', 'Shop or person'], ['who', 'Family member'], ['account', 'Account']];
+const GROUPS: [Group, string][] = [['category', 'Category'], ['payee', 'Shop or person'], ['who', 'Family member'], ['tag', 'Tag or place'], ['account', 'Account']];
 const isDay = (d: string | null): d is string => !!d && /^(19|20|21)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d);
 
 export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParams }) {
@@ -138,7 +138,7 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
   const netChange = nets.length > 1 ? nets.at(-1)!.net - nets[0]!.net : 0;
   const title = by === 'month' ? monthName(periodOf(at)) : by === 'year' ? at.slice(0, 4) : `${showDate(from)} to ${showDate(to)}`;
   const link = (r: { key: string; name: string }): string => {
-    const q = new URLSearchParams({ from, to, ...(group === 'payee' ? { find: r.name } : group === 'who' ? { who: r.name } : { in: r.key }) });
+    const q = new URLSearchParams({ from, to, ...(group === 'payee' || group === 'tag' ? { find: r.name } : group === 'who' ? { who: r.name } : { in: r.key }) });
     return `#/entries?${q.toString()}`;
   };
   return (
@@ -163,7 +163,7 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
             <fieldset className="chips by"><legend className="sr">Show by</legend>{GROUPS.map(([id, text]) => <label key={id}><input type="radio" name="group" value={id} checked={group === id} onChange={() => open({ group: id })} /><span>{text}</span></label>)}</fieldset>
             {rows.length ? <ul className="share">{rows.slice(0, 60).map((r) => {
               const a = view.byId.get(r.key);
-              const name = r.name || (group === 'payee' ? 'No name' : group === 'who' ? 'Not marked' : 'Other');
+              const name = r.name || (group === 'payee' ? 'No name' : group === 'who' ? 'Not marked' : group === 'tag' ? 'No tag' : 'Other');
               const body = <>{a ? <Mark name={a.name} from={a.from} type={a.type} /> : BrandLogo({ name }) ?? <span className="badge c8"><Store size={20} aria-hidden="true" /></span>}
                 <span className="share-text"><span><strong>{name}</strong><Amount n={r.n} currency={currency} /></span>
                   <span className="track"><span className={side} style={{ width: `${Math.max(0, top > 0 ? (r.n / top) * 100 : 0)}%` }} /></span></span>

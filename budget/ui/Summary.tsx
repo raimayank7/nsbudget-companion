@@ -10,7 +10,8 @@ import { Loading, swap, useData, useRoute } from './kit';
 import { loadBudgets, monthName } from './Plans';
 import { reportCard, type Card } from '../core/reportcard';
 import { Gullu } from './Gullu';
-import { helperName } from './motion';
+import { getPref, helperName } from './motion';
+import { letterOf } from '../core/letter';
 
 const pct = (a: number, b: number): string => (b ? `${Math.round((a / b) * 100)}%` : '');
 
@@ -45,6 +46,10 @@ export function SummaryPage({ view }: { view: Overview }) {
   const lastCats = breakdown(d.last, byId, 'expense', 'category');
   const card = reportCard({ income, spending, lastSpending: lastSpend, days: new Set(d.now.map((e) => e.date)).size, budgetsOver: d.budgets.spend.filter((r) => r.left < 0).map((r) => r.account?.name ?? 'Spending'),
     budgets: d.budgets.spend.length, top: cats[0] ? { name: cats[0].name, n: cats[0].n, last: lastCats.find((x) => x.name === cats[0]!.name)?.n ?? 0 } : null, money: m });
+  const letter = letterOf({ month: name, helper: helperName(), name: getPref('gname'), income, spending, lastSpending: lastSpend,
+    top: cats[0] ? { name: cats[0].name, n: cats[0].n, last: lastCats.find((x) => x.name === cats[0]!.name)?.n ?? 0 } : null,
+    biggest: big[0] ? { what: big[0].e.payee || byId.get(big[0].e.lines.find((l) => l.value > 0 && byId.get(l.account)?.type === 'expense')?.account ?? '')?.name || 'one entry', n: big[0].n } : null,
+    days: new Set(d.now.map((e) => e.date)).size, budgetsOver: d.budgets.spend.filter((r) => r.left < 0).map((r) => r.account?.name ?? 'Spending'), budgets: d.budgets.spend.length, money: m });
   const text = [
     `NSBudget: ${name}`,
     `Income ${m(income)}`,
@@ -73,6 +78,14 @@ export function SummaryPage({ view }: { view: Overview }) {
         <h2>{name}</h2>
         <button type="button" className="icon" aria-label="Month after" onClick={() => go(1)} disabled={month >= periodOf(today())}><ChevronRight aria-hidden="true" /></button>
       </div>
+      {month < periodOf(today()) || ask.get('letter') ? (
+        <section className="letter" aria-labelledby="letter-h" data-letter>
+          <h2 id="letter-h">A letter from {helperName()}</h2>
+          <p>{letter.hello}</p>
+          {letter.lines.map((l, i) => <p key={i}>{l}</p>)}
+          <p className="letter-bye">{letter.bye.split(String.fromCharCode(10)).map((l, i) => <span key={i}>{l}<br /></span>)}</p>
+        </section>
+      ) : null}
       <p className="print-only sum-title"><strong>{name}</strong> · {showDate(d.from)} to {showDate(d.to)}</p>
 
       <div className="sum-big">

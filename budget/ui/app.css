@@ -783,3 +783,7 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 /* phone walk 7 Dec 2026: the safe-to-spend line read as three columns (the button laid its words out side by side); the report card grade was dark on dark */
 .hero .plain-button.safe-line{display:block;text-align:left;line-height:1.4;border:0!important;box-shadow:none!important;background:none!important;padding:4px 0;width:100%}.hero .plain-button.safe-line strong{display:inline}
 .rc-grade{color:#8a5f0f}[data-theme=dark] .rc-grade{color:var(--gold-text)}
+/* monthly money letter and price watch (7 Dec 2026) */
+.letter{background:var(--card);border:1px solid var(--thin);border-left:4px solid var(--gold,#b9892b);border-radius:var(--r);padding:14px 18px;margin:14px 0}.letter h2{margin:0 0 8px}.letter p{margin:.45em 0}.letter-bye{font-style:italic;color:var(--soft)}
+.letter-card{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;margin:0 0 12px}.letter-card .text{display:flex;flex-direction:column}.letter-card small{color:var(--soft)}
+.price-watch li{gap:10px;align-items:center;padding:6px 0}.price-watch .text{flex:1;min-width:0;display:flex;flex-direction:column}.price-watch small{color:var(--soft)}

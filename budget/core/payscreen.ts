@@ -1,0 +1,55 @@
+/* A payment screenshot shared from PhonePe, Google Pay, Paytm or a bank app (work list, 7 Dec 2026): the text the phone's photo
+   reader found becomes the same parts a bank message gives (amount, who, money in or out, date, reference, account digits), so the
+   new entry fills the same way. Read on this device only. Returns null when the text does not look like a payment screen, so a
+   shop bill photo still goes to the bill reader. The photo reader often reads "₹" as "%", "Z", "2" or "X"; amounts are taken from
+   a line with a money sign or a line that holds only a number. Amounts in paise. */
+import { dayOf } from './daytext';
+import type { Message } from './sms';
+
+const SCREEN = /paid to|payment (successful|completed|done)|transaction successful|paid successfully|money (sent|received)|received from|sent to|upi (transaction )?id|upi ref|utr\b|transfer details|debited from|credited to/i;
+const LINES = (t: string): string[] => t.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+const money = (s: string): number => {
+  const n = parseFloat(s.replace(/[,\s]/g, ''));
+  return isFinite(n) && n > 0 && n < 1e9 ? Math.round(n * 100) : 0;
+};
+const DATE = /(\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4}|[A-Za-z]{3,9}\s+\d{1,2},\s+\d{4}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})/;
+
+function cleanName(s: string): string {
+  return s
+    .replace(/\b[\w.-]+@[a-z]+\b/gi, '')          /* a UPI ID */
+    .replace(/\+?91[\s-]?\d{10}\b|\b\d{10}\b/g, '') /* a phone number */
+    .replace(/\b(banking name|verified|upi id|upi|to|from)\s*:?/gi, ' ')
+    .replace(/[^A-Za-z0-9&.' ऀ-ൿ-]/g, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/\b([A-Z])([A-Z]+)\b/g, (_, a: string, b: string) => a + b.toLowerCase());   /* RAJU KIRANA -> Raju Kirana */
+}
+
+export function readPayScreen(text: string): Message | null {
+  const lines = LINES(text);
+  const all = lines.join('\n');
+  if (!SCREEN.test(all)) return null;
+  /* money in or out */
+  const dir: Message['dir'] = /received from|money received|credited to|you received|payment received/i.test(all) && !/paid to|sent to|debited from/i.test(all) ? 'in' : 'out';
+  /* amount: a money sign, else a line with only a number; the biggest such amount near the top wins over small fees */
+  let amount = 0;
+  for (const l of lines) {
+    const m = l.match(/(?:₹|rs\.?|inr|%|z)\s*([\d,]+(?:\.\d{1,2})?)\b/i) ?? (/^[\d,]+(?:\.\d{1,2})?$/.test(l) && l.replace(/[,.]/g, '').length <= 8 ? [l, l] : null);
+    if (m) { amount = money(m[1]!); if (amount) break; }
+  }
+  /* who: after "Paid to" / "To" / "Received from" / "From", on the same line or the next one */
+  let payee = '';
+  const key = dir === 'in' ? /^(?:received from|money received from|from)\b\s*:?\s*(.*)$/i : /^(?:paid to|sent to|payment to|to)\b\s*:?\s*(.*)$/i;
+  for (let i = 0; i < lines.length && !payee; i++) {
+    const m = lines[i]!.match(key);
+    if (!m) continue;
+    const here = cleanName(m[1] ?? '');
+    const next = cleanName(lines[i + 1] ?? '');
+    payee = here.length >= 2 ? here : /^(₹|rs|%|\d)/i.test(lines[i + 1] ?? '') ? '' : next;
+  }
+  /* date, reference (12-digit UTR / UPI ref), account digits (XXXX1234, •••• 1234, "Bank - 16") */
+  const dm = all.match(DATE);
+  const date = dm ? dayOf(dm[1]!.replace(',', '')) || dayOf(dm[1]!) : '';
+  const ref = (all.match(/(?:utr|upi (?:transaction )?id|upi ref(?:\.|erence)?(?: no\.?)?|transaction id)\s*:?\s*([A-Z0-9]{10,24})/i)?.[1] ?? all.match(/\b(\d{12})\b/)?.[1] ?? '');
+  const last4 = all.match(/(?:x{2,}|\*{2,}|•{2,}|\.{3,})\s*(\d{2,4})\b/i)?.[1] ?? all.match(/bank\s*-\s*(\d{2,4})\b/i)?.[1] ?? '';
+  if (!amount && !payee) return null;
+  return { dir, amount, payee: payee.slice(0, 80), date, last4, ref };
+}
