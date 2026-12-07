@@ -11,7 +11,7 @@ import { buzz, type Feel, feel, getPref, HOME_PARTS, homeOrder, saveHome, setFee
 const FEELS: [Feel, string, string][] = [
   ['motion', 'Show animations', 'If your device is set to reduce motion, animations stay off.'],
   ['vibration', 'Vibrate gently when I tap or save', 'This works on Android phones that support it.'],
-  ['keypad', 'Open the number pad first for a new entry', 'On phones, a new entry starts with the number pad for the amount. Off: the form opens first, and the calculator button beside the amount opens the pad.'],
+  ['keypad', 'Open the number pad first for a new entry', 'On phones, a new entry starts with the number pad for the amount. Off: the entry screen opens first, and the calculator button beside the amount opens the pad.'],
   ['swipe', 'Swipe left or right to change the month', 'The arrow buttons always work too.'],
   ['zeros', '', ''],
   ['gullu', 'Show Gullu', 'Gullu, the little gullak in the corner, gives tips and suggestions and asks short questions. Nothing leaves this device.'],
@@ -125,7 +125,7 @@ function Shortcuts() {
     <section aria-labelledby="keys"><h2 id="keys">Keyboard shortcuts</h2>
       <p>Press and let go of <kbd>Alt</kbd> to show a letter on every button and menu item. Type the letter to use it, or press <kbd>Esc</kbd> to hide them.</p>
       <table className="keys-table"><tbody>
-        <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>S</kbd></th><td>Save the open form</td></tr>
+        <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>S</kbd></th><td>Save what is open</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>K</kbd></th><td>Search entries</td></tr>
         <tr><th scope="row"><kbd>F1</kbd></th><td>All keyboard shortcuts</td></tr>
         {Object.entries(MENU_KEYS).filter(([h]) => here(h)).map(([h, k]) => <tr key={h}><th scope="row"><kbd>Alt</kbd> + <kbd>{k}</kbd></th><td>{NAMES[h]}</td></tr>)}
