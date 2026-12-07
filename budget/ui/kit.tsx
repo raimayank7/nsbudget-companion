@@ -239,7 +239,7 @@ export function Messages() {
     return () => clearTimeout(t);
   }, [m]);
   return (
-    <div className="toast"><div role="status" data-toast>{m.text ? <p key={m.n}>{/saved|added|undone/i.test(m.text) && !/not/i.test(m.text) ? <CheckCircle2 size={20} aria-hidden="true" /> : null}<span>{m.text}</span></p> : null}</div>
+    <div className="toast"><div role="status" data-toast>{m.text ? <p key={m.n} className={m.text.length > 60 ? 'long' : undefined}>{/saved|added|undone/i.test(m.text) && !/not/i.test(m.text) ? <CheckCircle2 size={20} aria-hidden="true" /> : null}<span>{m.text}</span></p> : null}</div>
       {m.batch ? <button type="button" data-undo onClick={() => void undo(m.batch).then((r) => say(r.ok ? 'Change undone.' : r.text), () => say('That could not be undone. Nothing was changed.'))}>Undo</button> : null}</div>
   );
 }

@@ -371,7 +371,7 @@ export function useVersionNote(): void {
       const seen = await getDevice<string>('seen-version');
       if (seen === VERSION) return;
       await setDevice('seen-version', VERSION);
-      if (seen) say(`Updated to version ${VERSION}: ${NEWS} See What's new at the end of Settings.`);
+      if (seen) say(`Updated to ${VERSION}: ${NEWS} See What's new in Settings.`);
     })().catch(() => undefined);
   }, []);
 }
