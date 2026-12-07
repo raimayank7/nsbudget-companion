@@ -226,4 +226,4 @@ export async function closeRow(row: HTMLElement | null): Promise<void> {
   await new Promise((r) => setTimeout(r, 170));
 }
 
-export { helper, helperName, type Helper } from './helper';
+export { helper, helperName, persona, setHelper, type Helper } from './helper';

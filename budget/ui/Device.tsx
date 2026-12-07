@@ -6,7 +6,7 @@ import type { Overview } from '../core/read';
 import { FONTS, getLook, getTheme, PALETTES, setLook, setTheme, SIZES, type Look, type Theme } from '../theme';
 import { choices, isMoney } from './entry';
 import { Field, Tick } from './kit';
-import { buzz, type Feel, feel, getPref, helper, type Helper, HOME_PARTS, homeOrder, saveHome, setFeel, setPref, START_PAGES } from './motion';
+import { buzz, type Feel, feel, getPref, helper, type Helper, setHelper, HOME_PARTS, homeOrder, saveHome, setFeel, setPref, START_PAGES } from './motion';
 import { GulluPot } from './Gullu';
 import { Nidhi } from './Nidhi';
 
@@ -165,7 +165,7 @@ function HelperPick() {
   return (
     <fieldset className="helper-pick"><legend>Who helps you</legend>
       {HELPERS.map(([id, name, about]) => <label key={id}><input type="radio" name="helper" value={id} checked={who === id} onChange={() => {
-        setPref('helper', id === 'gullu' ? '' : id);
+        setHelper(id);
         setWho(id);
         buzz();
       }} /><span><span aria-hidden="true" className="helper-face">{id === 'gullu' ? <GulluPot mood="happy" size={56} /> : <Nidhi mood="happy" size={56} />}</span><strong>{name}</strong><small>{about}</small></span></label>)}
