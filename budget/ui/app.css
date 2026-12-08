@@ -772,7 +772,7 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .partner-tip { margin: 16px 0 4px; padding: 6px 14px 12px; border-radius: 12px; background: var(--band); }
 .partner-tip .pt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .partner-tip .offer-label { background: var(--card); }
-.partner-tip .offer-hide { min-height: 40px; padding: 0 2px; }
+.partner-tip .offer-hide { min-height: 44px; padding: 0 2px; }   /* 44 px: the phone tap size the screen test asks for */
 .offer-hide { box-shadow: none !important; background: none !important; }   /* the dark-mode button shadow (rule above) made this text button look raised */
 .partner-tip .pt-text { margin: 2px 0 4px; line-height: 1.45; }
 .partner-tip a { font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
