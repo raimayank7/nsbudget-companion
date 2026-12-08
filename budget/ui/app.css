@@ -769,8 +769,14 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .offer .button { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; }
 .offer-small { color: var(--soft); font-size: .8rem; }
 .offer-hide { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; font-size: .85rem; color: var(--soft); }
-.partner-tip { margin: 16px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--band); }
-.partner-tip a { font-weight: 700; }
+.partner-tip { margin: 16px 0 4px; padding: 6px 14px 12px; border-radius: 12px; background: var(--band); }
+.partner-tip .pt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.partner-tip .offer-label { background: var(--card); }
+.partner-tip .offer-hide { min-height: 40px; padding: 0 2px; }
+.offer-hide { box-shadow: none !important; background: none !important; }   /* the dark-mode button shadow (rule above) made this text button look raised */
+.partner-tip .pt-text { margin: 2px 0 4px; line-height: 1.45; }
+.partner-tip a { font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.partner-tip .offer-small { margin: 0; }
 /* Subscription finder (B3) */
 .subs .auto-list li .text{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}.subs .auto-list li .text small{color:var(--soft)}.subs .auto-list li .text small.warn{color:var(--warn-ink,var(--warn))}.subs .row{display:flex;gap:8px;flex-wrap:wrap}
 /* Debt payoff planner (B4) */
@@ -787,3 +793,20 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .letter{background:var(--card);border:1px solid var(--thin);border-left:4px solid var(--gold,#b9892b);border-radius:var(--r);padding:14px 18px;margin:14px 0}.letter h2{margin:0 0 8px}.letter p{margin:.45em 0}.letter-bye{font-style:italic;color:var(--soft)}
 .letter-card{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;margin:0 0 12px}.letter-card .text{display:flex;flex-direction:column}.letter-card small{color:var(--soft)}
 .price-watch li{gap:10px;align-items:center;padding:6px 0}.price-watch .text{flex:1;min-width:0;display:flex;flex-direction:column}.price-watch small{color:var(--soft)}
+/* Offers page (owner 8 Dec 2026) */
+.offer-wall .lead { color: var(--soft); }
+.ow-list { list-style: none; padding: 0; margin: 8px 0 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.ow-list .offer { margin: 0; display: flex; flex-direction: column; }
+.ow-list .offer .button { align-self: flex-start; margin-top: auto; }
+.ow-list .offer img { max-height: 150px; }
+.ow-own { border-style: solid; }
+.ow-own .ow-row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+.ow-list .ow-own img.own-pic { width: 48px; height: 48px; max-height: none; border-radius: 12px; margin: 2px 0 0; flex: none; object-fit: cover; }
+.ow-promo { margin: 6px 0 18px; padding: 14px 16px; border-radius: 14px; background: var(--band); }
+.ow-promo h2 { margin: 0 0 4px; }
+.ow-promo p { margin: 0 0 10px; }
+.ow-promo .button { display: inline-flex; align-items: center; gap: 6px; }
+.ow-support { margin-bottom: 18px; }
+.ow-support .button { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
+.ow-heart { width: 48px; height: 48px; flex: none; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, #e5484d 18%, var(--card)); color: #e5484d; }
+.ow-support .ow-row p { margin: 0 0 6px; }

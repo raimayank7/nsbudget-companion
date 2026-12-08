@@ -34,6 +34,7 @@ export const OWN: Offer[] = [
 ];
 
 export const SUPPORT = 'https://sponsor.niveshsahayak.in/';
+export const PROMO = 'https://promo.niveshsahayak.in/';   /* owner 8 Dec 2026: businesses that want to advertise contact us there */
 
 /* A different offer each time NSBudget opens (owner 7 Dec 2026: "it should be new every time"): picked at random, never the one shown
    last time on this device, and never the same in two places at once. It stays the same while the app is open, so the card does not
@@ -108,10 +109,13 @@ export function PartnerTip({ ids }: { ids: string[] }) {
   const o = sponsorFor('tip', list);
   return (
     <div className="partner-tip" data-partner-tip={o.id}>
-      <span className="offer-label">Partner tip</span> {o.title}.{' '}
-      <a href={o.href} target="_blank" rel={REL}>{o.cta}<span className="sr"> (opens another website)</span></a>
-      <span className="offer-small"> NSBudget may earn from this link.</span>{' '}
-      <button type="button" className="plain-button offer-hide" data-hide-offers aria-expanded={asking} onClick={() => setAsking(true)}>Hide offers</button>
+      {/* owner screenshot 8 Dec 2026: the label, text, link and button ran together in one wrapped line; now three tidy lines */}
+      <div className="pt-top">
+        <span className="offer-label">Partner tip</span>
+        <button type="button" className="plain-button offer-hide" data-hide-offers aria-expanded={asking} onClick={() => setAsking(true)}>Hide offers</button>
+      </div>
+      <p className="pt-text">{o.title}. <a href={o.href} target="_blank" rel={REL}>{o.cta}<ExternalLink size={14} aria-hidden="true" /><span className="sr"> (opens another website)</span></a></p>
+      <p className="offer-small">NSBudget may earn from this link. Nothing about you or your budget is shared.</p>
       {asking ? <HideAsk hide={hide} keep={() => setAsking(false)} /> : null}
     </div>
   );
@@ -131,5 +135,48 @@ export function FromUs() {
           <span className="text"><strong>Support NSBudget</strong><small>NSBudget is free and always will be. If it helps you, say thanks with any amount by UPI.</small></span><ExternalLink size={18} aria-hidden="true" className="go" /><span className="sr"> (opens another website)</span></a></li>
       </ul>
     </section>
+  );
+}
+
+/* 5. The offers page (owner 8 Dec 2026: "offer walls within NSBudget where users can see our sponsor offers in one place"): every
+   partner offer and our own products on one page under More › Offers. The person opens it on purpose, so it shows the offers even
+   when Settings › Show offers is off (it only says so). Same rules as everywhere: pictures inside the app, links that tell the other
+   site nothing, chosen for nobody. */
+export function OfferWall() {
+  const off = !feel('offers');
+  return (
+    <div className="offer-wall">
+      <h1 tabIndex={-1}>Offers</h1>
+      <p className="lead">Offers from our partners, in one place. They help keep NSBudget free for everyone. Nothing about you or your budget is used to show them, and nothing is shared when you open one.</p>
+      {off ? <p className="offer-small" data-offers-off>You have hidden offers elsewhere in NSBudget (Settings › Show offers). This page shows them because you opened it.</p> : null}
+      <h2 id="ow-p">Partner offers</h2>
+      <ul className="ow-list" aria-labelledby="ow-p">{SPONSORS.map((o) => (
+        <li key={o.id} className="offer" data-wall={o.id}>
+          <div className="offer-head"><span className="offer-label">Sponsored</span></div>
+          <img src={PIC(o.img)} alt="" loading="lazy" />
+          <p><strong>{o.title}</strong></p>
+          <p>{o.line}</p>
+          <a className="button" href={o.href} target="_blank" rel={REL}>{o.cta} <ExternalLink size={16} aria-hidden="true" /><span className="sr"> (opens another website)</span></a>
+          <p className="offer-small">{o.small ? o.small + ' · ' : ''}NSBudget may earn from this link.</p>
+        </li>))}</ul>
+      <h2 id="ow-u">From Nivesh Sahayak</h2>
+      <ul className="ow-list" aria-labelledby="ow-u">{OWN.map((o) => (
+        <li key={o.id} className="offer ow-own" data-wall={o.id}>
+          <div className="ow-row"><img className="own-pic" src={PIC(o.img)} alt="" width="48" height="48" loading="lazy" />
+            <div><p><strong>{o.title}</strong></p><p>{o.line}</p></div></div>
+          <a className="button" href={o.href} target="_blank" rel="noopener noreferrer">{o.cta} <ExternalLink size={16} aria-hidden="true" /><span className="sr"> (opens another website)</span></a>
+        </li>))}</ul>
+      <div className="ow-promo" data-promo>
+        <h2>Want your business here?</h2>
+        <p>If you would like to show your offer to NSBudget users, tell us about it. We only take offers that fit a money app: no loans, lending, credit cards or betting.</p>
+        <a className="button" href={PROMO} target="_blank" rel="noopener noreferrer">Advertise with us <ExternalLink size={16} aria-hidden="true" /><span className="sr"> (opens another website)</span></a>
+      </div>
+      <div className="offer ow-own ow-support">
+        <div className="ow-row"><span className="ow-heart" aria-hidden="true"><Heart size={24} /></span>
+          <div><p><strong>Help keep NSBudget free</strong></p>
+            <p>A small team builds it, with no data selling and no ads that follow you. Even ₹10 by UPI keeps it free for everyone.</p></div></div>
+        <a className="button" href={SUPPORT} target="_blank" rel="noopener noreferrer" data-support>Support by UPI <ExternalLink size={16} aria-hidden="true" /><span className="sr"> (opens another website)</span></a>
+      </div>
+    </div>
   );
 }

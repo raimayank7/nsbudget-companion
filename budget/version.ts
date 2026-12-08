@@ -1,4 +1,4 @@
 /* The version people see. Raise it with every release, add the change to What's new (scripts/make_legal.py),
    and put one short line in NEWS: it is shown once, the first time NSBudget opens after the update. */
-export const VERSION = '1.13';
-export const NEWS = "A monthly money letter, and payment screenshots read for you.";
+export const VERSION = '1.14';
+export const NEWS = "All offers in one place: More › Offers.";
