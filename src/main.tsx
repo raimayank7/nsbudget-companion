@@ -3,15 +3,18 @@ import './memory';
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../budget/ui/app.css';
-import { noFiles } from '../budget/core/files';
+import { hooks } from '../budget/core/hooks';
+import { startFiles } from './files';
 import { startTheme } from '../budget/theme';
 import { Loading } from '../budget/ui/kit';
 import { startOffline } from '../shared/offline';
 import App from './App';
 import { framed, setHost, watchInstall } from './install';
 import { showBlocked, waitForHost } from '../shared/frame';
-/* Attached files stay on the phone; the Companion never stores or shows them (4 Dec 2026). */
-noFiles();
+/* Attached files stay on the phone; while connected the Companion shows them and sends new ones there (owner 9 Dec 2026). */
+startFiles();
+/* Each save goes to the phone in one message, so a big import is saved in parts (well inside MAX_CHANGES and MAX_SAVE). */
+hooks.saveLimit = { changes: 200, letters: 60_000 };
 
 /* Two Companion windows could replace each other's waiting changes, so only one can be used at a time. */
 function OneWindow({ children }: { children: ReactNode }) {

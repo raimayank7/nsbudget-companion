@@ -1,7 +1,7 @@
 /* The only messages NSBudget and the Companion can send each other. Both apps hold the same copy of this folder.
    Raise PROTOCOL when a message changes: the apps then ask for an update and do not guess. */
 
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 export const MAX_MESSAGE = 200_000;
 /* One save can hold this many changes, and this many letters. */
 export const MAX_CHANGES = 1000;
@@ -20,6 +20,13 @@ export type ChangedItem = [TableName, string, Thing | null];
 export type SaveRequest = { saveId: string; commands: Thing[] } | { saveId: string; undo: string };
 /* changed and missing: the budget on the phone is different now. rule: the change breaks one of the budget's rules. */
 export type RefusedWhy = 'view-only' | 'changed' | 'missing' | 'rule' | 'reused' | 'failed';
+
+/* Supporting files (bill photos, PDFs) of entries (owner 9 Dec 2026). They stay on the phone; the Companion asks for them,
+   and sends new ones, in parts. A part is at most FILE_PART bytes, 128,000 letters as base64. */
+export type FileMeta = { id: string; entry: string; name: string; type: string; size: number; made: string };
+export const FILE_PART = 96_000;
+export const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+export const FILE_MAX = 5 * 1024 * 1024;
 
 export type Message =
   | { t: 'hello'; protocol: number; role: Role; name: string }
@@ -40,7 +47,17 @@ export type Message =
   | { t: 'trusted'; pairId: string }
   | { t: 'ping'; n: number }
   | { t: 'pong'; n: number }
-  | { t: 'bye'; why: 'user' | 'removed' | 'update' | 'closed' };
+  | { t: 'bye'; why: 'user' | 'removed' | 'update' | 'closed' }
+  /* Files: the list (without the bytes), one part of a file, a part of a new file, files to take off, and the answers. */
+  | { t: 'fidx'; req: number; after: string }
+  | { t: 'fidxs'; req: number; items: FileMeta[]; next: string | null }
+  | { t: 'fget'; req: number; id: string; part: number }
+  | { t: 'fpart'; req: number; id: string; part: number; data: string; last: boolean }
+  | { t: 'fput'; req: number; file: FileMeta; part: number; data: string; last: boolean }
+  | { t: 'fdel'; req: number; ids: string[] }
+  | { t: 'fdone'; req: number; ok: boolean; text: string }
+  /* The files on the phone changed. */
+  | { t: 'fchanged' };
 
 export class BadMessage extends Error {}
 
@@ -73,6 +90,11 @@ const changedItems = list(changedItem, MAX_CHANGES);
 const anySave = [shape({ saveId: id, commands: (v) => list(thing, MAX_CHANGES)(v) && (v as unknown[]).length > 0 }), shape({ saveId: id, undo: id })];
 export const isSave: Check = (v) => anySave.some((c) => c(v));
 
+const FILE_ID = /^[\w-]{4,40}$/;
+const fileId = match(FILE_ID);
+const b64 = (v: unknown): boolean => typeof v === 'string' && v.length <= (FILE_PART / 3) * 4 && /^[A-Za-z0-9+/]*={0,2}$/.test(v) && v.length % 4 === 0;
+export const isFileMeta: Check = shape({ id: fileId, entry: id, name: str(120, 1), type: one(...FILE_TYPES), size: int(1, FILE_MAX), made: str(40) });
+
 const messages: { [K in Message['t']]: Check } = {
   hello: shape({ t: str(9), protocol: int(1, 9999), role: one('host', 'companion'), name: str(60) }),
   commit: shape({ t: str(9), hash }),
@@ -92,6 +114,14 @@ const messages: { [K in Message['t']]: Check } = {
   ping: shape({ t: str(9), n: int(0, 1e12) }),
   pong: shape({ t: str(9), n: int(0, 1e12) }),
   bye: shape({ t: str(9), why: one('user', 'removed', 'update', 'closed') }),
+  fidx: shape({ t: str(9), req: int(1, 1e9), after: (v) => v === '' || fileId(v) }),
+  fidxs: shape({ t: str(9), req: int(1, 1e9), items: list(isFileMeta, 1000), next: maybe(fileId) }),
+  fget: shape({ t: str(9), req: int(1, 1e9), id: fileId, part: int(0, 100) }),
+  fpart: shape({ t: str(9), req: int(1, 1e9), id: fileId, part: int(0, 100), data: b64, last: one(true, false) }),
+  fput: shape({ t: str(9), req: int(1, 1e9), file: isFileMeta, part: int(0, 100), data: b64, last: one(true, false) }),
+  fdel: shape({ t: str(9), req: int(1, 1e9), ids: (v) => list(fileId, 50)(v) && (v as unknown[]).length > 0 }),
+  fdone: shape({ t: str(9), req: int(1, 1e9), ok: one(true, false), text: str(300) }),
+  fchanged: shape({ t: str(9) }),
 };
 
 export function readMessage(raw: unknown): Message {

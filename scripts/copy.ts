@@ -10,8 +10,9 @@ const FROM = join(HERE, '..', 'nsbudget-work');
 /* Say which NSBudget version this copies, so a stale nsbudget-work is seen at once (6 Dec 2026: a publish once copied an old one). */
 try { console.log('Copying from nsbudget-work at ' + execFileSync('git', ['-C', FROM, 'log', '-1', '--format=%h %s'], { encoding: 'utf8' }).trim().slice(0, 100)); } catch { console.log('Copying from nsbudget-work (its version could not be read)'); }
 
-/* NSBudget's own parts. The Companion has no backups, PIN, setup, history, settings or statement import. */
-const LEFT_OUT = /^(main\.tsx|lock\.ts|backup|companion|import|core[\\/](pin|starter|bio)\.ts|ui[\\/](App|Backup|Buddy|Import|ImportSheet|Pin|Settings|Setup)\.tsx)/;
+/* NSBudget's own parts. The Companion has no PIN, setup, history or photo reading, and has its own Backup and Settings pages.
+   Since 9 Dec 2026 (owner) it imports statements, saves backups on the computer, shows files and changes the budget's settings. */
+const LEFT_OUT = /^(main\.tsx|lock\.ts|backup[\\/]service\.ts|companion|import[\\/]ocr\.ts|core[\\/](pin|starter|bio)\.ts|ui[\\/](App|Backup|Buddy|Pin|Settings|Setup)\.tsx)/;
 
 function files(dir: string, skip?: RegExp): Map<string, string> {
   const out = new Map<string, string>();

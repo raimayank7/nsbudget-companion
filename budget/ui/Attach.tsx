@@ -2,7 +2,7 @@
    New files and removals wait in the form and are saved together with the entry. */
 import { Download, FileText, Paperclip, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { canAttach, FileError, filesOf, MAX_FILES, prepare, type FileRow } from '../core/files';
+import { canAttach, FileError, filesOf, filesOnPhone, MAX_FILES, prepare, type FileRow } from '../core/files';
 import { Sheet, shut } from './Sheet';
 
 export type Pending = { add: Omit<FileRow, 'entry'>[]; remove: string[] };
@@ -105,7 +105,7 @@ export function AttachPart({ entry, value, set }: { entry: string; value: Pendin
         </li>))}</ul> : null}
       {room > 0 ? <label className="button attach-add"><Paperclip size={18} aria-hidden="true" /> {busy ? 'Reading…' : shown.length ? 'Attach another' : 'Attach a photo or PDF'}
         <input ref={pick} type="file" accept="image/*,application/pdf" multiple className="sr" disabled={busy} onChange={(e) => void add(e.target.files)} /></label> : null}
-      <p className="help">Bill photos, receipts or PDFs, up to {MAX_FILES}. They stay on this device and are in your backups. Photos are made smaller to save space.</p>
+      <p className="help">Bill photos, receipts or PDFs, up to {MAX_FILES}. {filesOnPhone() ? 'They are saved on your phone with the entry, and are in its backups.' : 'They stay on this device and are in your backups.'} Photos are made smaller to save space.</p>
       {problem ? <p className="problem" role="alert">{problem}</p> : null}
       {look ? <Look f={look} close={() => setLook(null)} /> : null}
     </div>

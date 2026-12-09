@@ -1,4 +1,4 @@
-import { MonitorSmartphone, Repeat2, Settings as Gear, Trash2 } from 'lucide-react';
+import { Archive, FileUp, MonitorSmartphone, Repeat2, Settings as Gear, Trash2 } from 'lucide-react';
 import { AutoPage } from '../budget/ui/Auto';
 import { VERSION } from '../budget/version';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -7,6 +7,7 @@ import type { Overview } from '../budget/core/read';
 import { Logo } from '../budget/Logo';
 import { LegalLinks, LegalPage } from '../budget/ui/Legal';
 import { DeviceChoices } from '../budget/ui/Device';
+import { BudgetSettings } from '../budget/ui/BudgetSettings';
 import type { News } from '../budget/ui/Home';
 import { count, lastBatch, Loading, Messages, refresh, say, setWords, showTime } from '../budget/ui/kit';
 import { getPref, setPref } from '../budget/ui/motion';
@@ -14,6 +15,11 @@ import Shell, { type Site } from '../budget/ui/Shell';
 import { offlineState, onOffline, useUpdate as startUpdate } from '../shared/offline';
 import { client, type State } from './client';
 import { Connection, Progress, stuckOf, useClient } from './Connection';
+import { PcBackup } from './PcBackup';
+import { later } from '../budget/ui/kit';
+
+/* Loaded when first opened, like in NSBudget. */
+const ImportPage = later(async () => (await import('../budget/ui/Import')).ImportPage);
 import { canInstall, framed, install, isInstalled, leaveToBudget, onInstall } from './install';
 
 client.onCopy = refresh;
@@ -90,14 +96,17 @@ function About({ show }: { show?: (id: string) => void }) {
 const site = (s: State): Site => ({
   name: 'NSBudget Companion',
   /* Recurring entries (owner 9 Dec 2026: "can't find recurring entries in Companion"): the list and its changes; the phone adds the due entries */
-  manage: [['/recurring', 'Recurring entries', Repeat2], ['/connection', 'Connection', MonitorSmartphone], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Gear]],
-  pages: { recurring: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> }, automatic: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> }, connection: { title: 'Connection', draw: (view: Overview) => <><h1 tabIndex={-1}>Connection</h1><Connection view={view} /></> } },
+  manage: [['/recurring', 'Recurring entries', Repeat2], ...(s.budget?.access === 'edit' ? [['/import', 'Import entries', FileUp] as [string, string, typeof FileUp]] : []), ['/backup', 'Backup', Archive], ['/connection', 'Connection', MonitorSmartphone], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Gear]],
+  pages: { import: { title: 'Import entries', draw: (view: Overview) => <ImportPage view={view} /> }, backup: { title: 'Backup', draw: () => <PcBackup /> }, recurring: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> }, automatic: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> }, connection: { title: 'Connection', draw: (view: Overview) => <><h1 tabIndex={-1}>Connection</h1><Connection view={view} /></> } },
   useNews,
   bar: <Bar />,
   viewOnly: s.budget?.access !== 'edit',
+  canDelete: s.budget?.access === 'edit',
   settings: (view) => <>
     <h1 tabIndex={-1}>Settings</h1>
-    <p className="lead">These choices are only for this computer. Change the budget's own settings on your phone.</p>
+    {s.budget?.access === 'edit' ? <><p className="lead">The budget's settings are saved on your phone, like any other change.</p><BudgetSettings key={view.settings.rev} view={view} /></>
+      : <p className="lead">This computer can only view the budget. Change the budget's settings on your phone.</p>}
+    <p className="lead">The choices below are only for this computer.</p>
     <DeviceChoices view={view} />
     <Install />
     <About />

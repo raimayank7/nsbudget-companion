@@ -13,10 +13,23 @@ export const MAX_SIZE = 5 * 1024 * 1024;
 export const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const PHOTO_SIDE = 1600;
 
-/* The Companion has no files: they stay on the phone. */
+/* The files stay on the phone. A Companion that cannot reach them has none; a connected one (owner 9 Dec 2026) reads and adds
+   them through the phone (RemoteFiles). */
 let can = true;
 export const noFiles = (): void => void (can = false);
 export const canAttach = (): boolean => can;
+export type RemoteFiles = {
+  list(entry: string): Promise<FileRow[]>;
+  counts(): Promise<Map<string, number>>;
+  save(entry: string, add: Omit<FileRow, 'entry'>[], remove: string[]): Promise<void>;
+  all(): Promise<FileData[]>;
+};
+let remote: RemoteFiles | null = null;
+export function useRemoteFiles(r: RemoteFiles): void {
+  remote = r;
+  can = true;
+}
+export const filesOnPhone = (): boolean => !!remote;
 
 export class FileError extends Error {}
 
@@ -35,6 +48,7 @@ export const filesChanged = (): void => {
 
 export async function filesOf(entry: string): Promise<FileRow[]> {
   if (!can) return [];
+  if (remote) return remote.list(entry);
   return (await db.files.where('entry').equals(entry).toArray()).sort((a, b) => a.made.localeCompare(b.made));
 }
 
@@ -42,6 +56,7 @@ export async function filesOf(entry: string): Promise<FileRow[]> {
 export async function fileCounts(): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (!can) return out;
+  if (remote) return remote.counts();
   await db.files.each((f) => void out.set(f.entry, (out.get(f.entry) ?? 0) + 1));
   return out;
 }
@@ -83,6 +98,11 @@ export async function prepare(file: File): Promise<Omit<FileRow, 'entry'>> {
 /* Saves new files and removes the ones taken off, for one entry, in one step. */
 export async function saveFiles(entry: string, add: Omit<FileRow, 'entry'>[], remove: string[]): Promise<void> {
   if (!can || (!add.length && !remove.length)) return;
+  if (remote) {
+    await remote.save(entry, add, remove);
+    filesChanged();
+    return;
+  }
   await db.transaction('rw', db.files, async () => {
     if (remove.length) await db.files.bulkDelete(remove);
     const have = await db.files.where('entry').equals(entry).count();
@@ -94,7 +114,7 @@ export async function saveFiles(entry: string, add: Omit<FileRow, 'entry'>[], re
 
 /* Removes files whose entry (or document reminder) no longer exists. Items in Trash keep their files. */
 export async function dropOrphans(): Promise<number> {
-  if (!can) return 0;
+  if (!can || remote) return 0;
   const gone: string[] = [];
   const known = new Set<string>([...(await db.entries.toCollection().primaryKeys()), ...(await db.extras.toCollection().primaryKeys())]);
   await db.files.each((f) => {
@@ -115,6 +135,7 @@ const b64 = (bytes: Uint8Array): string => {
 };
 export async function filesForBackup(): Promise<FileData[]> {
   if (!can) return [];
+  if (remote) return remote.all();
   const rows = await db.files.toArray();
   const out: FileData[] = [];
   for (const { blob, ...r } of rows) out.push({ ...r, data: b64(new Uint8Array(await blob.arrayBuffer())) });

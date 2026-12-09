@@ -4,6 +4,7 @@ import { BadCode, decodeCode, encodeCode } from '../shared/code';
 import { addPhoneAddresses, createOffer, createTrustedOffer, finishOffer, newCertificate, type Link } from '../shared/link';
 import { encodeScan, newSeed, openBox, openRoom, pairKeys, readAnswer, trustedKeys, type HelperWhy } from '../shared/pairing';
 import { MAX_CHANGES, MAX_SAVE, TABLES, type ChangedItem, type Message, type TableName } from '../shared/protocol';
+import { filesChanged } from '../budget/core/files';
 import { Session, type Trust } from '../shared/session';
 import { BadCopy, checked, Copy, emptyBase, type Base } from './copy';
 import * as jobs from './jobs';
@@ -41,6 +42,9 @@ export type State = {
   trust: 'no' | 'asked' | 'peer' | 'yes'; trusts: TrustRow[];
 };
 
+export type FileAsk = Message extends infer M ? M extends { t: 'fidx' | 'fget' | 'fput' | 'fdel'; req: number } ? Omit<M, 'req'> : never : never;
+export type FileAnswer = Message & { t: 'fidxs' | 'fpart' | 'fdone' };
+
 const TABLE: Record<ItemKind, TableName> = { settings: 'settings', account: 'accounts', value: 'values', extra: 'extras', entry: 'entries' };
 
 class Client {
@@ -73,6 +77,10 @@ class Client {
   private writes: Promise<void> = Promise.resolve();
   /* Messages are handled one at a time, in order. */
   private line: Promise<void> = Promise.resolve();
+  /* Questions to the phone about files, by their number, waiting for the answer. */
+  private asks = new Map<number, { done: (m: FileAnswer) => void; fail: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+  /* Called when the files on the phone change, so the list is read again. */
+  onFiles: () => void = () => undefined;
 
   constructor() {
     setGuard((s) => this.refuse(s));
@@ -304,6 +312,7 @@ class Client {
         this.inFlight = null;
         this.load = null;
         this.opened = false;
+        this.failAsks();
         this.set({ link: 'off', connect: { at: 'none' }, loading: null, trust: 'no', fresh: false, problem: ['lost', 'closed', 'user'].includes(e.why) ? '' : e.text });
         if (e.why === 'removed' && this.pairTrust) void this.removeTrust(this.pairTrust.pairId);
       },
@@ -337,6 +346,12 @@ class Client {
   private async receive(m: Message, s: Session): Promise<void> {
     if (m.t === 'open') return this.open(m, s);
     if (!this.state.budget || !this.opened) return;
+    if (m.t === 'fidxs' || m.t === 'fpart' || m.t === 'fdone') return this.answer(m);
+    if (m.t === 'fchanged') {
+      this.onFiles();
+      filesChanged();
+      return;
+    }
     if (m.t === 'items') await this.items(m, s);
     else if (m.t === 'changed') await this.change(m.items);
     else if (m.t === 'reload') this.reload(s);
@@ -438,6 +453,70 @@ class Client {
     this.keepCopySoon();
   }
 
+  /* ---- Supporting files (owner 9 Dec 2026). They stay on the phone; the Companion asks for them while connected. ---- */
+
+  /* Whether files can be read or sent now: connected, with the whole budget loaded. */
+  filesReady(): boolean {
+    return this.state.link === 'on' && this.opened && this.state.full && !this.load && !!this.session;
+  }
+
+  /* Sends one question about files and waits for its answer (one minute at most). */
+  askFiles(m: FileAsk): Promise<FileAnswer> {
+    const s = this.session;
+    if (!s || !this.filesReady()) return Promise.reject(new Error('Connect to your phone to see and attach files.'));
+    const req = ++this.lastReq;
+    return new Promise((done, fail) => {
+      const timer = setTimeout(() => {
+        this.asks.delete(req);
+        fail(new Error('The phone did not answer. Check the connection, then try again.'));
+      }, 60_000);
+      this.asks.set(req, { done, fail, timer });
+      if (!s.send({ ...m, req } as Message)) {
+        clearTimeout(timer);
+        this.asks.delete(req);
+        fail(new Error('Connect to your phone to see and attach files.'));
+      }
+    });
+  }
+
+  private answer(m: FileAnswer): void {
+    const a = this.asks.get(m.req);
+    if (!a) return;
+    clearTimeout(a.timer);
+    this.asks.delete(m.req);
+    a.done(m);
+  }
+
+  private failAsks(): void {
+    for (const a of this.asks.values()) {
+      clearTimeout(a.timer);
+      a.fail(new Error('The phone was disconnected. Connect it, then try again.'));
+    }
+    this.asks.clear();
+  }
+
+  /* A file belongs to an entry, so it is sent only after the phone has saved that entry (two minutes at most). */
+  waitSaved(id: string): Promise<void> {
+    const waiting = (): boolean => this.state.jobs.some((j) => j.out.some((o) => o.id === id));
+    if (!waiting()) return Promise.resolve();
+    return new Promise((done, fail) => {
+      const stop = (): void => {
+        clearTimeout(timer);
+        off();
+      };
+      const timer = setTimeout(() => {
+        stop();
+        fail(new Error('The entry is not saved on your phone yet, so its files were not sent. Attach them again when it is.'));
+      }, 120_000);
+      const off = this.subscribe(() => {
+        if (waiting() && !this.state.jobs.some((j) => j.stuck && j.out.some((o) => o.id === id))) return;
+        stop();
+        if (waiting()) fail(new Error('The entry is not saved on your phone yet, so its files were not sent. Attach them again when it is.'));
+        else done();
+      });
+    });
+  }
+
   /* ---- Waiting saves ---- */
 
   /* Checked before a change is made on this computer. */
@@ -446,7 +525,7 @@ class Client {
     if (!budget || !full) return 'Connect to your phone first. Nothing was changed.';
     if (budget.access !== 'edit') return 'This computer can only view the budget. Nothing was changed.';
     if ('undo' in s) return list.some((j) => j.stuck) ? 'First choose what to do with the changes in Connection. Nothing was undone.' : '';
-    if (s.commands.some((c) => c.do.endsWith('.purge') || c.do === 'settings.edit')) return 'You can do this only in NSBudget on your phone. Nothing was changed.';
+    /* Deleting forever and the budget's own settings are allowed since 9 Dec 2026 (owner); the phone checks them like its own. */
     if (s.commands.length > MAX_CHANGES || JSON.stringify(s.commands).length > MAX_SAVE) return 'This is too much to save at once. Save it in smaller parts. Nothing was changed.';
     const stuck = new Set(list.filter((j) => !jobs.ready(list).includes(j)).flatMap((j) => j.out.map((o) => o.id)));
     if (s.commands.some((c) => stuck.has(c.id))) return 'An earlier change to this is waiting for your choice. Open Connection first. Nothing was changed.';
