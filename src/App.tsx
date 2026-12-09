@@ -29,7 +29,7 @@ setWords((text) => {
   const { id, at, done } = client.lastSave;
   if (!text || !id || Date.now() - at > 1500 || !/saved|added|trash|undone|restored|changed|marked|skipped/i.test(text) || /\bnot\b|could/i.test(text)) {
     /* a message with details that comes a moment after its last change ("600 entries added, in 3 parts") is kept for "Saved on your phone" */
-    if (text && /added/i.test(text) && /\d/.test(text)) lead = text;
+    if (text && /added/i.test(text) && /\d/.test(text)) { lead = text; leadAt = Date.now(); }
     return text;
   }
   const { link, loading, remembered, storeProblem, jobs } = client.state;
@@ -37,13 +37,18 @@ setWords((text) => {
     : link === 'on' && !loading && !jobs.some((j) => j.stuck) ? 'Sending to your phone…'
       : `Kept ${remembered && !storeProblem ? 'on this PC' : 'in this window'}. Not saved on your phone yet.`;
   /* a plain "Saved" becomes where it is saved; a message with details ("600 entries added, in 3 parts") keeps them (9 Dec 2026) */
-  lead = /saved|added/i.test(text) && !/\d/.test(text) ? '' : text;
+  /* a plain "Saved" from one part of a long import must not wipe the detailed message said a moment before */
+  const plain = /saved|added/i.test(text) && !/\d/.test(text);
+  if (!plain) { lead = text; leadAt = Date.now(); } else if (Date.now() - leadAt > 8000) lead = '';
   return lead ? `${lead} ${where}` : where;
 });
 let lead = '';
+let leadAt = 0;
 client.onDone = (id) => {
   const last = client.lastSave;
   if (id !== last.id || Date.now() - last.at > 15_000) return;
+  /* parts of a long import still on their way: say it once, when the last one is saved */
+  if (client.state.jobs.length) return;
   say(lead ? `${lead} Saved on your phone.` : 'Saved on your phone.', lastBatch() === id ? id : '');
 };
 
