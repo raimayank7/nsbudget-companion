@@ -26,10 +26,18 @@ export function Bars({ items, names, currency, start, title, line = false }: { i
   const up = (high / size) * 100;
   const y = (n: number): number => ((high - n) / size) * 100;
   if (!now) return null;
+  const scrub = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const i = Math.min(items.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * items.length)));
+    const k = items[i]?.key;
+    if (k && k !== picked) setPicked(k);
+  };
   return (
     <figure className="chart" aria-label={title}>
       <figcaption><div role="status"><strong>{now.full}</strong>{now.n.map((n, i) => <span key={names[i]}>{names.length > 1 ? <i className={'swatch s' + i} /> : null}{names[i]} <Amount n={n} currency={currency} /></span>)}</div></figcaption>
-      <div className="plot">
+      {/* on a phone a finger slides across the chart to pick a day; thin bars (60 days) are too narrow to tap one by one
+          (phone test 9 Dec 2026). Up and down still scrolls the page. */}
+      <div className="plot" data-scrub onPointerDown={(e) => { if (e.pointerType !== 'mouse') scrub(e); }} onPointerMove={(e) => { if (e.pointerType !== 'mouse' && e.buttons) scrub(e); }}>
         <span className="zero" style={{ top: up + '%' }} />
         {line && items.length > 1 ? <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline vectorEffect="non-scaling-stroke" points={items.map((x, i) => `${((i + 0.5) / items.length) * 100},${y(x.n[0]!)}`).join(' ')} /></svg> : null}
         {items.map((x) => (

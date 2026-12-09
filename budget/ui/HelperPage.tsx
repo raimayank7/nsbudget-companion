@@ -1,8 +1,14 @@
 /* The helper's own page (owner 9 Dec 2026: "a proper space for the helper, beside keeping it on Home"): Gullu or Nidhi big,
    a chat of what they said and what you asked, a box to type or say an entry or a question, questions to tap, and the
    wardrobe and helper settings. Answers come from the same helper as the corner bubble on Home (Buddy.tsx). */
-import { CalendarClock, ChartPie, ChevronRight, EllipsisVertical, HandCoins, Mic, PiggyBank, Send, Settings2, Shirt, Trash2, UserRound, Wallet, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, ChartPie, CircleDollarSign, ChevronRight, EllipsisVertical, HandCoins, Mic, PiggyBank, Send, Settings2, Shirt, Trash2, UserRound, Wallet, X } from 'lucide-react';
 import { placeOf, placeUrl } from './wardrobe';
+import { HelperFace } from './HelperFace';
+import { missing, run, type Act } from './helperact';
+import { isMoney } from './entry';
+import { say } from './kit';
+import { setLine, addLine, type Line } from './helperlog';
+import { Amount } from './kit';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { feel } from './motion';
 import { greeting } from '../core/talk';
@@ -20,7 +26,7 @@ type Rec = { lang: string; interimResults: boolean; start(): void; onresult: (e:
 const SR = (): (new () => Rec) | undefined => (window as unknown as { SpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition;
 const time = (iso: string): string => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-export function HelperPage(_p: { view: Overview }) {
+export function HelperPage({ view }: { view: Overview }) {
   useSyncExternalStore(onHelper, helper);
   const chosen = useSyncExternalStore(onHelper, picked);
   const log = useSyncExternalStore(onLog, readLog);
@@ -61,7 +67,7 @@ export function HelperPage(_p: { view: Overview }) {
           title like every page, the helper standing in their wardrobe place like the Streak page, the chat in a normal card, and
           questions to ask as list rows like "Needs your attention" */}
       <header className="helper-head">
-        <div><h1 tabIndex={-1}>{name}</h1><p className="soft">Tell me what you spent or got, or ask me anything about NSBudget.</p></div>
+        <div><h1 tabIndex={-1}>{name}</h1><p className="soft">Tell me what you spent or got, ask me to add or change an account, or ask me anything about NSBudget.</p></div>
         <details className="helper-menu" ref={menu} data-helper-menu>
           <summary aria-label={`${name} menu`} className="button icon plain-button"><EllipsisVertical size={22} aria-hidden="true" /></summary>
           <div className="helper-menu-list" role="menu">
@@ -87,12 +93,23 @@ export function HelperPage(_p: { view: Overview }) {
           <section className="chat-card" aria-labelledby="h-chat" data-chat>
             <h2 id="h-chat">Chat</h2>
             <div className="chat">
-              {!log.length ? <p className="soft chat-empty">Nothing here yet. Ask a question, or type "200 on tea, cash" to add an entry.</p> : null}
+              {!log.length ? <p className="soft chat-empty">Nothing here yet. Try "200 on tea, cash", "add HDFC bank account with 20000", "rename Cash to Cash in hand" or "How do I make a backup?". I always ask before I change anything.</p> : null}
               <ol className="plain chat-list">{log.map((l, i) => (
                 <li key={i} className={'chat-line ' + l.who} data-chat-line={l.who}>
-                  <p>{l.text}</p>
-                  {l.go ? <a className="button" href={l.go[0]}>{l.go[1]}</a> : null}
-                  <small>{time(l.at)}</small>
+                  {l.who === 'helper' ? <span className="chat-face" aria-hidden="true"><HelperFace size={28} /></span> : null}
+                  <div className="chat-msg">
+                    <div className="chat-bubble">
+                      {l.steps?.length ? (<>
+                        {l.title ? <strong className="chat-title">{l.title}</strong> : null}
+                        <p>{l.intro}</p>
+                        <ol className="chat-steps">{l.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+                        {l.tip ? <p className="chat-tip"><strong>Tip:</strong> {l.tip}</p> : null}
+                      </>) : <p>{l.text}</p>}
+                      {l.go ? <a className="chat-go" href={l.go[0]}>{l.go[1]} <ChevronRight size={16} aria-hidden="true" /></a> : null}
+                      {l.act ? <ActCard line={l} view={view} /> : null}
+                    </div>
+                    <small>{time(l.at)}</small>
+                  </div>
                 </li>))}</ol>
               <div ref={end} />
             </div>
@@ -108,6 +125,14 @@ export function HelperPage(_p: { view: Overview }) {
           <section className="todo" aria-labelledby="h-ask"><h2 id="h-ask">Ask {name}</h2>
             <ul className="plain quick-asks">{QUICK.map(([q, Icon]) => (
               <li key={q}><button type="button" className="item" onClick={() => send(q)}><span className="badge c1"><Icon size={20} aria-hidden="true" /></span><span className="text"><strong>{q}</strong></span><ChevronRight size={18} aria-hidden="true" /></button></li>))}</ul>
+          </section>
+          {/* what the helper knows about this month, at a glance, with the month summary one tap away */}
+          <section className="todo helper-month" aria-labelledby="h-month"><h2 id="h-month">This month</h2>
+            <ul className="plain">
+              <li><a className="item" href="#/summary"><span className="badge c5"><ArrowDownLeft size={20} aria-hidden="true" /></span><span className="text"><strong>Money in</strong></span><span className="amount"><Amount n={view.income} currency={view.settings.currency} /></span></a></li>
+              <li><a className="item" href="#/summary"><span className="badge c7"><ArrowUpRight size={20} aria-hidden="true" /></span><span className="text"><strong>Money out</strong></span><span className="amount"><Amount n={view.spending} currency={view.settings.currency} /></span></a></li>
+              <li><a className="item" href="#/"><span className="badge c1"><CircleDollarSign size={20} aria-hidden="true" /></span><span className="text"><strong>Ready to spend</strong></span><span className="amount"><Amount n={view.ready} currency={view.settings.currency} /></span></a></li>
+            </ul>
           </section>
           <section className="todo helper-more" aria-labelledby="h-more"><h2 id="h-more">{name}'s corner</h2>
             <ul className="plain">
@@ -133,6 +158,49 @@ function ChooseHelper() {
           <span aria-hidden="true" className="choose-face">{id === 'gullu' ? <GulluPot mood="wave" size={144} /> : <Nidhi mood="wave" size={144} />}</span>
           <strong>{name}</strong><small>{about}</small><span className="choose-go">Choose {name}</span>
         </button>))}</div>
+    </div>
+  );
+}
+
+/* An action the helper offers (owner 9 Dec 2026): what it will do, anything still to choose, and one tap to do it. Nothing happens
+   before that tap; after it, Undo is on the message at the bottom of the screen and the change is in History. */
+function ActCard({ line, view }: { line: Line; view: Overview }) {
+  const [act, setAct] = useState<Act>(line.act!);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  if (line.state === 'done') return <p className="act-state done" data-act-done>Done</p>;
+  if (line.state === 'no') return <p className="act-state" data-act-no>Not done</p>;
+  const live = view.accounts.filter((a) => a.state === 'live');
+  const money = live.filter(isMoney), cats = (inc: boolean) => live.filter((a) => a.type === (inc ? 'income' : 'expense'));
+  const need = missing(act);
+  const f = act.kind === 'entry' ? act.form : null;
+  const set = (p: Partial<NonNullable<typeof f>>): void => { if (act.kind === 'entry') setAct({ ...act, form: { ...act.form, ...p } }); };
+  const pick = (label: string, value: string, list: typeof live, on: (v: string) => void, key: string) => (
+    <label className="act-pick" key={key}><span>{label}</span><select value={value} onChange={(e) => on(e.target.value)} data-act-pick={key}><option value="">Choose…</option>{list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>);
+  const go = async (): Promise<void> => {
+    setBusy(true); setProblem('');
+    try {
+      const r = await run(act, view);
+      setLine(line.at, { state: 'done', act });
+      addLine({ who: 'helper', text: r.text, go: r.go });
+      say(r.text, r.batch);
+    } catch (e) { setProblem((e as Error).message || 'That could not be done.'); }
+    setBusy(false);
+  };
+  const label = act.kind === 'trash' ? 'Move to Trash' : act.kind === 'rename' ? 'Rename' : act.kind === 'entry' ? 'Save' : 'Add';
+  return (
+    <div className="act-card" data-act={act.kind}>
+      {f && need.includes('amount') ? <label className="act-pick"><span>Amount</span><input inputMode="decimal" value={f.amount ?? ''} onChange={(e) => set({ amount: e.target.value })} data-act-pick="amount" /></label> : null}
+      {f && (need.includes('account') || f.account === '') ? pick(f.tab === 'income' ? 'Into' : 'From', f.account ?? '', money, (v) => set({ account: v }), 'account') : null}
+      {f && f.tab === 'move' && need.includes('to') ? pick('To', f.to ?? '', money, (v) => set({ to: v }), 'to') : null}
+      {f && f.tab === 'spend' && need.includes('category') ? pick('Category', f.parts?.[0]?.account ?? '', cats(false), (v) => set({ parts: [{ account: v, amount: '' }] }), 'category') : null}
+      {f && f.tab === 'income' && need.includes('category') ? pick('What was it for?', f.income ?? '', cats(true), (v) => set({ income: v }), 'category') : null}
+      {problem ? <p className="problem" role="alert">{problem}</p> : null}
+      <div className="row">
+        <button type="button" className={act.kind === 'trash' ? 'danger' : 'main'} disabled={busy || missing(act).length > 0} onClick={() => void go()} data-act-yes>{label}</button>
+        <button type="button" disabled={busy} onClick={() => setLine(line.at, { state: 'no' })} data-act-no-button>Not now</button>
+        {act.kind === 'entry' ? <a className="chat-go" href={'#/new?say=' + encodeURIComponent(act.said)}>Open the full entry</a> : null}
+      </div>
     </div>
   );
 }

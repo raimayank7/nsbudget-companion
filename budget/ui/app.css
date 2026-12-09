@@ -983,6 +983,47 @@ dialog.helper-settings{padding:16px 18px 22px;overflow-y:auto}.helper-settings h
 @media(max-width:959px){.helper-more{display:none}.helper-stage{height:150px}.helper-stage .gullu{width:130px}.stage-say{left:150px;top:14px;font-size:.92rem}}
 @media(min-width:1180px){
   .helper-cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,400px);gap:16px;align-items:start}
-  .helper-side{position:sticky;top:12px}
-  .chat-card .chat{min-height:220px;max-height:calc(100dvh - var(--bar) - 420px);overflow-y:auto;padding-right:4px}
+  /* the right column is as tall as the chat (owner: "in the right there is still space"): the cards share the height, the
+     questions' rows grow to fill it */
+  .helper-cols{align-items:stretch}
+  .helper-side{display:flex;flex-direction:column;gap:12px}.helper-side .todo{margin:0}
+  .helper-side .todo:first-child{flex:1;display:flex;flex-direction:column}
+  .helper-side .todo:first-child .quick-asks{flex:1;display:flex;flex-direction:column}.helper-side .todo:first-child .quick-asks>li{flex:1;display:flex}
+  .helper-side .todo:first-child .quick-asks .item{flex:1}
+  /* the chat always reaches down to the status bar, however tall the screen (owner screenshot 9 Dec 2026: empty space below) */
+  .chat-card .chat{height:calc(100dvh - var(--bar) - 434px);min-height:220px;overflow-y:auto;padding-right:4px}
 }
+/* not enough height for three cards on the right: the corner's two links are also in the ⋮ menu */
+@media(min-width:1180px) and (max-height:940px){.helper-side .helper-more{display:none}}
+.helper-side .todo button.item{box-shadow:none!important;margin:0!important}
+/* phones: the corner helper is taller than the + button, so the end of every page scrolls fully clear of him (phone test 9 Dec 2026:
+   he covered "Save your first backup" at the end of Home) */
+@media(max-width:959px){body:has(.buddy .buddy-button) main:not(.setup,.gate,.lock){padding-bottom:calc(var(--bar) + 150px + env(safe-area-inset-bottom))}}
+.plot[data-scrub]{touch-action:pan-y}
+/* the helper's chat like a chat app (owner 9 Dec 2026: "the bubble around chats looks odd"): the helper's face beside its messages,
+   light rounded bubbles, steps as a short numbered list, the time under the bubble */
+.chat-list{gap:14px}
+.chat-line{display:flex;align-items:flex-end;gap:8px;max-width:none;padding:0;background:none!important;border-radius:0}
+.chat-line.helper{align-self:flex-start}.chat-line.me{align-self:flex-end;flex-direction:row-reverse;text-align:left}
+.chat-face{flex:none;width:34px;height:34px;border-radius:50%;background:var(--band);display:grid;place-items:center;overflow:hidden;margin-bottom:18px}
+.chat-face .tab-face{width:30px;height:30px;margin:0}
+.chat-msg{display:flex;flex-direction:column;gap:3px;max-width:min(78vw,640px);min-width:0}
+.chat-line.me .chat-msg{align-items:flex-end}
+.chat-bubble{padding:10px 14px;border-radius:18px;line-height:1.45;overflow-wrap:anywhere}
+.chat-line.helper .chat-bubble{background:var(--band);border-bottom-left-radius:6px}
+.chat-line.me .chat-bubble{background:var(--ac);color:var(--on);border-bottom-right-radius:6px}
+.chat-bubble p{margin:0}.chat-bubble p+p{margin-top:6px}
+.chat-title{display:block;margin:0 0 2px;font-size:.95rem}
+.chat-steps{margin:8px 0 4px;padding-left:22px}.chat-steps li{margin:4px 0;padding-left:2px}
+.chat-tip{color:var(--soft);font-size:.92em}
+.chat-go{display:inline-flex;align-items:center;gap:2px;min-height:40px;margin:4px 0 -6px;font-weight:650;color:var(--ac);text-decoration:none}
+.chat-go:hover{text-decoration:underline}
+.chat-msg>small{font-size:.72rem;color:var(--soft);padding:0 6px}
+.chat-list .chat-line{flex-direction:row;gap:8px}.chat-list .chat-line.me{flex-direction:row-reverse}
+.chat-steps li{margin:2px 0;padding:0 0 0 2px;line-height:1.4}
+/* the helper's action card in the chat (9 Dec 2026) */
+.act-card{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--thin)}
+.act-card .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.act-card .row button{min-height:40px}
+.act-pick{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px}.act-pick span{font-weight:600;font-size:.9rem;min-width:70px}
+.act-pick select,.act-pick input{min-height:40px}
+.act-state{margin:6px 0 0;font-size:.85rem;color:var(--soft);font-weight:650}.act-state.done{color:var(--good,var(--ac))}

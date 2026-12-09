@@ -5,7 +5,7 @@
 import KNOW from '../data/helpknow.json';
 
 export type Part = { page: string; id: string; title: string; text: string };
-export type HelpAnswer = { text: string; go?: [string, string]; part?: Part };
+export type HelpAnswer = { text: string; go?: [string, string]; part?: Part; title?: string; intro?: string; steps?: string[]; tip?: string };
 const PARTS = KNOW as Part[];
 
 /* words that mean the same thing in a question and in Help */
@@ -68,6 +68,32 @@ export function findPart(q: string): { part: Part; score: number } | null {
   return best && best.score >= 2.2 ? best : null;
 }
 
+/* An answer that reads like a person talking (owner 9 Dec 2026: "too much like copy paste"): a short opening line, the steps
+   numbered with only their first sentence, and one tip. The full help text stays one tap away (Read the full help). */
+/* the first sentence, not stopping at a full stop or question mark inside brackets: "open Category (or What was it for?) and …" */
+const first = (s: string): string => {
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (c === '(') depth++;
+    else if (c === ')') depth = Math.max(0, depth - 1);
+    else if (!depth && '.!?'.includes(c) && (i === s.length - 1 || /\s/.test(s[i + 1]!))) return s.slice(0, i + 1).trim();
+  }
+  return s.trim();
+};
+export function friendly(part: Part): { title: string; intro: string; steps: string[]; tip?: string; text: string } {
+  const lines = part.text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const steps = lines.filter((l) => l.startsWith('•')).map((l) => first(l.replace(/^•\s*/, ''))).slice(0, 4);
+  const before = lines.findIndex((l) => l.startsWith('•'));
+  const lead = before > 0 ? first(lines[0]!) : '';
+  const rest = lines.filter((l, i) => !l.startsWith('•') && (before < 0 ? i > 0 : i > before));
+  const intro = steps.length ? (lead ? lead + ' Here is how:' : 'Sure, here is how, step by step:') : first(lines[0] ?? '');
+  const tipRaw = steps.length ? rest[0] : rest.find((l) => l !== lines[0]);
+  const tip = tipRaw ? first(tipRaw) : undefined;
+  const text = [intro, ...steps.map((s, i) => `${i + 1}. ${s}`), tip ? `Tip: ${tip}` : ''].filter(Boolean).join('\n');
+  return { title: part.title, intro, steps, tip, text: short(text, 480) };
+}
+
 /* the first steps or sentences of a part, short enough for a chat bubble */
 function short(text: string, max = 420): string {
   let out = '';
@@ -84,5 +110,5 @@ export function helpAnswer(q: string): HelpAnswer | null {
   if (!hit) return null;
   const { part } = hit;
   const where = part.page === 'help' ? 'help' : 'privacy-policy';
-  return { part, text: `${part.title}: ${short(part.text)}`, go: [`#/legal/${where}${part.id ? '?part=' + part.id : ''}`, 'Read more'] };
+  return { part, ...friendly(part), go: [`#/legal/${where}${part.id ? '?part=' + part.id : ''}`, 'Read the full help'] };
 }
