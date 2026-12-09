@@ -4,6 +4,7 @@
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Gullu } from './Gullu';
+import { placeOf, placeUrl } from './wardrobe';
 import { feel } from './motion';
 export { greeting } from '../core/talk';
 
@@ -15,7 +16,7 @@ const still = (): boolean => !feel('motion') || matchMedia('(prefers-reduced-mot
 
 /* A page with nothing yet: a drawing, a line and what to do. */
 export function EmptyPicture({ name, title, children }: { name: string; title: string; children?: React.ReactNode }) {
-  return <div className="empty-pic" data-empty-pic={name}><Gullu mood="think" size={92} /><p><strong>{title}</strong></p>{children}</div>;
+  return <div className="empty-pic" data-empty-pic={name}><Gullu mood="think" size={120} /><p><strong>{title}</strong></p>{children}</div>;
 }
 
 /* A short burst of colour, once for each key on this device (a goal reached, a challenge finished). */
@@ -36,9 +37,12 @@ export function cheer(key: string): void {
   /* Gullu jumps up for a moment */
   const pop = document.createElement('div');
   pop.className = 'cheer-gullu';
+  /* the place chosen in the wardrobe behind the helper (9 Dec 2026) */
+  const place = placeOf();
+  if (place) { pop.classList.add('with-place'); pop.style.backgroundImage = `url(${placeUrl(place)})`; }
   pop.setAttribute('aria-hidden', 'true');
   document.body.append(pop);
-  createRoot(pop).render(<Gullu mood="cheer" size={120} />);
+  createRoot(pop).render(<Gullu mood="cheer" size={150} />);
   setTimeout(() => pop.remove(), 1900);
   const start = performance.now();
   const frame = (t: number): void => {

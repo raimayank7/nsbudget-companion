@@ -639,7 +639,7 @@ html[data-still] .gullu *{animation:none!important}@media (prefers-reduced-motio
 /* Gullu as a floating companion (6 Dec 2026): bottom left above the tab bar on phones (the + button is on the right), bottom right on computers */
 .buddy{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));bottom:calc(var(--bar) + 14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 .buddy>*{pointer-events:auto}
-.buddy-button{width:66px;height:66px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;display:grid;place-items:center;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}.buddy-button:hover,.buddy-button:active{background:none;box-shadow:none;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}
+.buddy-button{width:90px;height:90px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;display:grid;place-items:center;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}.buddy-button:hover,.buddy-button:active{background:none;box-shadow:none;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}
 .buddy-button:focus-visible{outline:3px solid var(--c-in);outline-offset:2px}
 .bubble{position:relative;max-width:min(320px,calc(100vw - 32px));padding:12px 34px 12px 14px;border-radius:16px 16px 16px 4px;background:var(--card);color:var(--ink);border:1px solid var(--thin);box-shadow:0 10px 30px #0002;animation:bubble .32s cubic-bezier(.3,1.4,.5,1) both;transform-origin:20px 100%}
 .bubble p{margin:0 0 8px;line-height:1.4}.bubble p:last-child{margin:0}.bubble .row{gap:8px;flex-wrap:wrap}.bubble .button,.bubble button:not(.close){min-height:40px;padding:6px 14px}
@@ -669,7 +669,7 @@ html[data-still] .bubble{animation:none}@media (prefers-reduced-motion:reduce){.
 .badges .badge-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--band);color:var(--soft)}.badges .got .badge-ic{background:linear-gradient(var(--gold-hi),var(--gold));color:var(--gold-ink)}
 .badges small{color:var(--soft)}
 /* Gullu steps aside while a note (toast) is showing in the same corner */
-.buddy{transition:opacity .2s,transform .2s}body:has(.toast [data-toast] p) .buddy:not(:has(.bubble)){transform:translateY(-64px)}
+.buddy{transition:opacity .2s,transform .2s}body:has(.toast [data-toast] p) .buddy:not(:has(.bubble)){transform:translateY(-72px)}
 /* a message of more than one line would still sit under the helper: the helper steps out of sight until it goes (owner screenshot 7 Dec 2026) */
 @media(max-width:959px){body:has(.toast [data-toast] p.long) .buddy:not(:has(.bubble)){opacity:0;visibility:hidden;transform:none}}
 @media(min-width:960px){body:has(.toast [data-toast] p) .buddy:not(:has(.bubble)){transform:none}}
@@ -687,7 +687,7 @@ html[data-still] .bubble{animation:none}@media (prefers-reduced-motion:reduce){.
 /* Gullu, livelier (6 Dec 2026): a short word, eyes towards a tap, ducking while the page scrolls */
 .quip{margin:0;max-width:220px;padding:7px 12px;border-radius:14px 14px 14px 4px;background:var(--ink);color:var(--bg);font-weight:600;font-size:.92rem;box-shadow:0 6px 18px #0003;animation:bubble .3s cubic-bezier(.3,1.4,.5,1) both;transform-origin:16px 100%}
 @media(min-width:960px){.quip{border-radius:14px 14px 4px 14px;transform-origin:calc(100% - 16px) 100%}}
-.buddy.ducked{transform:translateY(46px)}.buddy.ducked .buddy-row{opacity:.55}
+.buddy.ducked{transform:translateY(62px)}.buddy.ducked .buddy-row{opacity:.55}
 /* a passing remark is not shown half see-through while Gullu ducks (too faint to read: contrast 3.6) */
 .buddy.ducked .quip{visibility:hidden}
 .gullu .g-look{transition:transform .35s cubic-bezier(.3,.7,.4,1)}.gullu.g-looking:not([data-look]) .g-look{transform:translate(var(--lx),var(--ly))}
@@ -754,8 +754,10 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .helper-pick label > span { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 10px; border: 2px solid var(--line, #d8dedb); border-radius: 14px; min-height: 76px; }
 .helper-pick .helper-face { grid-row: span 2; display: flex; }
 .helper-pick small { color: var(--soft); }
-.helper-pick input:checked + span { border-color: var(--deep, #0e7c6f); background: color-mix(in srgb, var(--deep, #0e7c6f) 8%, transparent); }
-.helper-pick input:focus-visible + span { outline: 3px solid var(--deep, #0e7c6f); outline-offset: 2px; }
+.helper-pick input:checked + span { border-color: var(--ac); background: var(--ac-soft); box-shadow: 0 0 0 1px var(--ac); }
+.helper-pick label > span { border-color: var(--thin); }
+.helper-pick .chosen { font-style: normal; font-size: .85rem; font-weight: 700; color: var(--ac); margin-left: 8px; white-space: nowrap; }
+.helper-pick input:focus-visible + span { outline: 3px solid var(--ac); outline-offset: 2px; }
 
 /* Offers (Offers.tsx, 7 Dec 2026): our own products, one labelled sponsor card, partner tips. Calm, clearly labelled, never in the way. */
 .from-us { margin-top: 18px; }
@@ -814,3 +816,137 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .gullu:not([data-art]) .helper-art,.gullu:not([data-art]) .art-coin{display:none}
 .gullu[data-art] .drawn,.gullu[data-art] [data-n="restCoins"],.gullu[data-art] [data-n^="coin"]{display:none}
 .gullu[data-art] .on-lid{transform:translate(0,13px)}
+/* outfits (9 Dec 2026): party and festival hats stay off when the outfit has its own; the coin sign stays off under headwear */
+.gullu[data-art] .helper-art[data-outfit] ~ .on-lid{display:none}
+.gullu[data-art] .helper-art:is([data-outfit="cricket"],[data-outfit="wedding"],[data-outfit="winter"]) ~ .art-coin{display:none}
+/* the helper's wardrobe on the Streak page (9 Dec 2026) */
+.ward-stage{display:flex;align-items:flex-end;justify-content:center;height:270px;margin:8px 0 6px;border-radius:var(--r);overflow:hidden;background:linear-gradient(180deg,var(--band),var(--card)) center/cover;border:1px solid var(--thin)}
+.ward-stage .gullu{margin-bottom:-6px}
+.ward-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:6px 0 14px}
+.ward-item{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;padding:10px 8px;border-radius:var(--r);background:var(--card);border:1px solid var(--thin);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.ward-item img{width:72px;height:72px;object-fit:contain}
+.ward-places .ward-item img{width:100%;height:72px;object-fit:cover;border-radius:10px}
+.ward-item small{display:inline-flex;align-items:center;gap:4px;color:var(--soft)}
+.ward-item[aria-checked="true"]{border:2px solid var(--gold);padding:9px 7px}
+.ward-item[aria-disabled="true"]{cursor:default}
+.ward-item[aria-disabled="true"] img{filter:grayscale(1);opacity:.45}
+.cheer-gullu.with-place{display:flex;align-items:flex-end;justify-content:center;width:260px;height:190px;border-radius:22px;background:center/cover;box-shadow:0 10px 30px rgb(0 0 0/.25);overflow:hidden}
+
+/* Receive money tidied (owner screenshot 9 Dec 2026): one frame round the QR, buttons in even columns */
+.qr-card{padding:14px 14px 12px;box-shadow:0 6px 18px #0002}
+.qr-card .qr{border:0;border-radius:0;margin:0 auto}
+.receive-box{display:grid;gap:12px}.receive-box>.row.tight,.receive-box>p{margin:0}
+.pay-actions,.recv-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pay-actions>*,.recv-actions>*{width:100%;min-width:0;justify-content:center;text-align:center;white-space:nowrap;padding-left:10px;padding-right:10px;gap:6px}
+.pay-actions>:only-child{grid-column:1/-1}
+.recv-actions>:last-child{grid-column:1/-1}
+@media(min-width:720px){.recv-actions{grid-template-columns:repeat(3,auto);justify-content:start}.recv-actions>:last-child{grid-column:auto}.pay-actions{grid-template-columns:repeat(2,auto);justify-content:start}}
+@media(max-width:380px){.pay-actions>*,.recv-actions>*{padding-left:6px;padding-right:6px;font-size:.88rem}}
+
+/* Look ahead (9 Dec 2026): money ahead, odd charges, emergency fund, what if */
+.ahead-page>section{margin-top:18px}
+.ahead-card .ahead-line{display:flex;gap:8px;align-items:flex-start;margin:6px 0}.ahead-card .ahead-line svg{flex:none;margin-top:3px}
+.ahead-card.short{border-left:4px solid var(--warn)}.ahead-card.short .ahead-line svg{color:var(--warn)}
+.ahead-card .ahead-line a{display:inline-flex;gap:8px;align-items:center}
+.warn-line,.ok-line{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:var(--r);margin:8px 0}
+.warn-line{background:var(--warn-soft);color:var(--ink)}.warn-line svg{color:var(--warn);flex:none;margin-top:2px}
+.ok-line{background:var(--card);border:1px solid var(--thin)}
+.ahead-days>li{padding:8px 0;border-bottom:1px solid var(--thin)}.ahead-days>li>ul{margin:4px 0 0 12px;font-size:.95rem}
+.ahead-days>li.below>.between strong{color:var(--warn)}
+.odd-list>li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--thin)}
+.odd-list .text{display:flex;flex-direction:column;gap:2px}.odd-list .text small{color:var(--soft)}.odd-list .row.tight{margin-top:4px}
+.fund-big{font-size:1.1rem;margin:4px 0}.fund-big strong{font-size:2rem;font-family:var(--head,inherit)}
+meter{width:100%;height:14px}
+.ahead-page .two{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.whatif-out{padding:10px 14px;border-radius:var(--r);background:var(--ac-soft,var(--card));border:1px solid var(--thin)}.whatif-out p{margin:4px 0}
+
+/* Search in plain words (9 Dec 2026) */
+.plain-read{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:6px 0;padding:6px 12px;border-radius:var(--r);background:var(--ac-soft,var(--card));font-size:.92rem}.plain-read button.link{padding:4px}
+
+/* Settle up (9 Dec 2026) */
+.settle-list>li{padding:10px 0;border-bottom:1px solid var(--thin)}.settle-list .row.tight{margin-top:8px}.settle-list .in{color:var(--c-in)}.settle-list .out{color:var(--c-out)}
+
+/* Envelopes (9 Dec 2026) */
+.envelopes{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr))}
+.envelope a{position:relative;display:flex;flex-direction:column;gap:4px;padding:26px 14px 14px;border-radius:12px;border:1px solid var(--thin);background:var(--card);text-decoration:none;color:var(--ink);overflow:hidden;min-height:136px}
+.envelope .env-flap{position:absolute;left:0;right:0;top:0;height:22px;background:linear-gradient(to bottom right,transparent 49.5%,var(--thin) 50%,transparent 51%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 49.5%,var(--thin) 50%,transparent 51%) right/50% 100% no-repeat}
+.envelope .env-name{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.95rem;min-width:0;overflow-wrap:anywhere}.envelope .env-name .mark{flex:none}
+.envelope .env-left{font-size:1.35rem;font-weight:700;margin-top:auto}.envelope .env-note{font-size:.82rem;color:var(--soft)}
+.envelope .env-fill{height:6px;border-radius:3px;background:var(--thin);overflow:hidden}.envelope .env-fill i{display:block;height:100%;background:var(--c-in)}
+.envelope.near .env-fill i{background:var(--warn)}.envelope.over a{border-color:var(--warn)}.envelope.over .env-left{color:var(--warn)}
+
+/* Shopping list (9 Dec 2026) */
+.shop-add{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}.shop-add>button{margin-bottom:14px}
+.shop-list>li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--thin)}
+.shop-list label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.shop-list input{width:22px;height:22px;flex:none}
+.shop-list li.got label span{text-decoration:line-through;color:var(--soft)}
+
+/* Tax year summary (9 Dec 2026) */
+.ty-table{width:100%;margin:6px 0}.ty-table th{text-align:left;font-weight:500}.ty-table th small{display:block;color:var(--soft);font-size:.82rem}.ty-table td{text-align:right}.ty-table tfoot th,.ty-table tfoot td{font-weight:700;border-top:2px solid var(--thin)}
+.two-fields{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.ty-check li{padding:6px 0}
+@media print{.taxyear-page .noprint,.taxyear-page #ty-16,.taxyear-page section[aria-labelledby=ty-16]{display:none!important}}
+
+/* Year at a glance (9 Dec 2026): one hue, light to dark */
+.heat-scroll{overflow-x:auto;padding-bottom:4px}
+.heat{--cell:13px;display:grid;grid-auto-flow:column;grid-auto-columns:var(--cell);gap:3px;width:max-content}
+.heat>*{width:var(--cell);height:var(--cell);border-radius:3px;padding:0;border:0;min-height:0;min-width:0;box-shadow:none}
+.heat{cursor:pointer;padding:3px}.heat>i.on{outline:2px solid var(--ink);outline-offset:1px}.heat:focus-visible{outline:3px solid var(--ac);outline-offset:2px;border-radius:6px}
+.heat>i{display:block;box-shadow:none;border:0}
+:is(.heat,.heat-key) .h0{background:var(--thin)!important}:is(.heat,.heat-key) .h1{background:color-mix(in oklab,var(--c-out) 25%,var(--card))!important}:is(.heat,.heat-key) .h2{background:color-mix(in oklab,var(--c-out) 45%,var(--card))!important}
+:is(.heat,.heat-key) .h3{background:color-mix(in oklab,var(--c-out) 65%,var(--card))!important}:is(.heat,.heat-key) .h4{background:color-mix(in oklab,var(--c-out) 85%,var(--card))!important}:is(.heat,.heat-key) .h5{background:var(--c-out)!important}
+.heat>i.pad{background:transparent!important}
+.heat-key{display:flex;align-items:center;gap:4px;font-size:.82rem;color:var(--soft);margin:6px 0}.heat-key i{width:11px;height:11px;border-radius:2px}
+.heat-read{min-height:28px;margin:4px 0 8px}
+@media (pointer:coarse){.heat{--cell:15px}}
+
+/* Festival colours on Home (work list E15, 9 Dec 2026): a thin band of the festival's colours on top of the money card on the
+   festival days in festival.ts; off with Settings › Festival looks */
+.hero[data-fest]{position:relative;overflow:hidden}
+.hero[data-fest]::before{content:"";position:absolute;left:0;right:0;top:0;height:5px}
+.hero[data-fest=diya]::before{background:linear-gradient(90deg,#f6a21a,#ffd36b,#e8590c,#ffd36b,#f6a21a)}
+.hero[data-fest=colours]::before{background:linear-gradient(90deg,#e64980,#fab005,#40c057,#228be6,#7950f2)}
+.hero[data-fest=kite]::before{background:linear-gradient(90deg,#4dabf7,#ffd43b,#ff6b6b,#4dabf7)}
+.hero[data-fest=santa]::before{background:repeating-linear-gradient(90deg,#c92a2a 0 18px,#f8f9fa 18px 26px,#2b8a3e 26px 44px)}
+.hero[data-fest=tricolour]::before{background:linear-gradient(90deg,#ff9933 33.3%,#ffffff 33.3% 66.6%,#138808 66.6%)}
+.hero[data-fest=newyear]::before{background:linear-gradient(90deg,#b8860b,#ffe066,#b8860b)}
+
+/* the grade stays readable in dark mode (contrast check 9 Dec 2026: it was dark brown on dark green) */
+:root[data-theme=dark] .report-card .rc-grade{color:var(--gold-text)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .report-card .rc-grade{color:var(--gold-text)}}
+
+/* Branch from IFSC (9 Dec 2026) */
+.ifsc-found{display:flex;flex-direction:column;gap:2px;margin:-6px 0 12px;padding:8px 12px;border-radius:var(--r);background:var(--ac-soft,var(--card));border:1px solid var(--thin);font-size:.95rem}.ifsc-found small{color:var(--soft)}
+
+/* The helper's own page and tab (owner 9 Dec 2026) */
+.tab-face{display:block;object-fit:contain;margin:-3px 0 -1px;position:relative}
+.bottom a[aria-current] .tab-face{filter:drop-shadow(0 0 4px var(--ac-soft))}
+.helper-page{display:flex;flex-direction:column;gap:12px;max-width:720px}
+.helper-hero{display:flex;align-items:flex-end;gap:14px}.helper-hero h1{margin:0}.helper-hero p{margin:4px 0 0}
+.chat{border:1px solid var(--thin);border-radius:16px;background:var(--card);padding:12px;max-height:min(52vh,520px);overflow-y:auto}
+.chat-list{display:flex;flex-direction:column;gap:10px}
+.chat-line{max-width:86%;padding:9px 13px;border-radius:16px;display:flex;flex-direction:column;gap:6px}
+.chat-line p{margin:0;overflow-wrap:anywhere}.chat-line small{font-size:.75rem;color:var(--soft)}
+.chat-line.helper{align-self:flex-start;background:var(--band);border-bottom-left-radius:4px}
+.chat-line.me{align-self:flex-end;background:var(--ac-soft);border-bottom-right-radius:4px;text-align:right}
+.chat-line .button{align-self:flex-start;min-height:38px;padding:6px 12px;font-size:.9rem}
+.chat-empty{margin:4px 0}
+.quick-asks{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.quick-asks .chip{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;font-weight:600;font-size:.9rem}
+.chat-box{display:flex;gap:8px;align-items:center;position:sticky;bottom:calc(var(--bar) + 8px);background:var(--bg);padding:6px 0;z-index:2}
+.chat-box input{flex:1;min-width:0}
+.helper-links{flex-wrap:wrap}
+@media(min-width:960px){.chat-box{bottom:8px}}
+.quick-asks{flex-wrap:nowrap;scrollbar-width:none}.quick-asks::-webkit-scrollbar{display:none}
+.quick-asks .chip{background:var(--card);border:1px solid var(--thin);white-space:nowrap}
+/* a chat page: the + button would sit on the Send button */
+body:has(.on-helper) .bottom .plus{display:none}
+/* first time: choose your helper */
+.choose-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.choose-card{display:flex!important;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:16px 14px!important;min-height:0!important;border-radius:18px!important;white-space:normal}
+.choose-card strong{font-size:1.2rem}.choose-card small{color:var(--soft);font-weight:500}
+.choose-card .choose-go{margin-top:6px;padding:8px 16px;border-radius:999px;background:var(--ac);color:var(--on);font-weight:700}
+
+/* Send a problem (9 Dec 2026) */
+.report-page{max-width:720px}.report-send{flex-wrap:wrap}.report-page .problem-log{max-height:260px;overflow:auto}
+.helper-problem{margin:0;padding:10px 14px;border-radius:var(--r);background:var(--warn-soft);border:1px solid var(--thin)}
+.report-page .problem-log{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
+.wa-mark{flex:none;display:block}

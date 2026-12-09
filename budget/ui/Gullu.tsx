@@ -11,6 +11,7 @@ import type { Look } from '../core/festival';
 import { helper } from './helper';
 import { Nidhi } from './Nidhi';
 import { HelperArt } from './HelperArt';
+import { outfitOf } from './wardrobe';
 
 /* The motion engine (gulluLife.ts) moves every part: breathing, swaying, blinking, hops with squash and stretch, arms, the coin,
    little walks, and a talking mouth. A tap makes it hop; `poke` asks for a hop (something was saved); `cue` asks for any action. */
@@ -119,7 +120,7 @@ export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = 
         <ellipse data-p="talk" cx="60" cy="73" rx="5.5" ry="1" fill={ink} style={{ opacity: 0 }} />
         </g>
         {/* the new pictures (9 Dec 2026), with the currency sign on the blank coin in the picture */}
-        <HelperArt who="gullu" mood={mood} />
+        <HelperArt who="gullu" mood={mood} outfit={outfitOf('gullu')} />
         <g className="art-coin" transform="translate(0 12.6)">{coinSign()}</g>
         {/* festival looks (festival.ts): drawn by us, all small, the face always stays clear */}
         <g className="on-lid">{deco === 'santa' ? <g data-deco="santa"><path d="M43 24Q55 -6 78 21z" fill="#d23b3b" /><rect x="40" y="19" width="40" height="8" rx="4" fill="#fff" /><circle cx="58" cy="-2" r="5" fill="#fff" /></g> : null}</g>

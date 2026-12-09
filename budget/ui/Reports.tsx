@@ -5,7 +5,7 @@ import { addDays } from '../core/extras';
 import { hidden, showDate, showMoney, today } from '../core/money';
 import { periodOf } from '../core/period';
 import { entriesBetween, monthTotals, type Overview } from '../core/read';
-import { breakdown, monthly, monthsOf, moveBy, rangeBefore, rangeOf, totalOf, type By, type Group, type Side } from '../core/reports';
+import { amountOf, breakdown, monthly, monthsOf, moveBy, rangeBefore, rangeOf, totalOf, type By, type Group, type Side } from '../core/reports';
 import { BrandLogo, Mark } from './icons';
 import { Amount, Info, Loading, swap, useData, useWide, When } from './kit';
 import { steer, useSwipe } from './motion';
@@ -181,9 +181,64 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
               {nets.length > 1 ? <p className="help" data-net-change={netChange}>{netChange >= 0 ? 'Up' : 'Down'} <Amount n={Math.abs(netChange)} currency={currency} /> from {monthName(nets[0]!.month)} to {monthName(nets.at(-1)!.month)}.</p> : null}
               <Bars line title="What you own minus what you owe" names={['At the end of the month']} currency={currency} items={nets.map((m) => ({ key: m.month, label: span > 24 ? (m.month.endsWith('-01') ? m.month.slice(0, 4) : '') : span > 12 ? (Number(m.month.slice(5)) % 3 === 1 ? shortMonth(m.month) : '') : shortMonth(m.month), full: monthName(m.month), n: [m.net] }))} />
               <p className="help">From your entries. Values you typed for investments and belongings are not included here.</p></section>
+            <YearHeat view={view} />
           </div>
         </div>
       )}</div>
     </>
+  );
+}
+
+/* Year at a glance (work list A4, 9 Dec 2026): each day of the last year as a small square, darker for more spending, like a
+   calendar on the wall. Tap or hover a day to read its amount; the busiest days and each month's total are in the table. */
+export function YearHeat({ view }: { view: Overview }) {
+  const { currency } = view.settings;
+  const end = today();
+  const start = addDays(end, -364);
+  const data = useData(async () => {
+    const by = new Map<string, number>();
+    for (const e of await entriesBetween(start, end)) { const n = amountOf(e, view.byId, 'expense'); if (n > 0) by.set(e.date, (by.get(e.date) ?? 0) + n); }
+    return by;
+  }, [view, end]);
+  const [pick, setPick] = useState('');
+  if (!data) return null;
+  const values = [...data.values()].sort((a, b) => a - b);
+  if (!values.length) return null;
+  const q = (f: number): number => values[Math.min(values.length - 1, Math.floor(values.length * f))]!;
+  const cuts = [q(0.25), q(0.5), q(0.75), q(0.92)];
+  const top = values.at(-1)!;
+  const level = (n: number): number => (n <= 0 ? 0 : n >= top ? 5 : 1 + cuts.filter((c) => n > c).length);
+  /* weeks start on the week day of the first square; the first column is padded */
+  const pad = new Date(start + 'T00:00:00Z').getUTCDay();
+  const cells: (string | null)[] = [...Array(pad).fill(null), ...Array.from({ length: 365 }, (_, i) => addDays(start, i))];
+  const busiest = [...data].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const months = new Map<string, number>();
+  for (const [d, n] of data) months.set(d.slice(0, 7), (months.get(d.slice(0, 7)) ?? 0) + n);
+  const shown = pick || busiest[0]![0];
+  return (
+    <section aria-labelledby="r-heat" data-heat>
+      <h2 id="r-heat">Spending each day, last 12 months</h2>
+      <p role="status" className="heat-read"><strong>{showDate(shown)}</strong> <Amount n={data.get(shown) ?? 0} currency={currency} /></p>
+      <div className="heat-scroll scroll-x" ref={(el) => { if (el && !el.dataset.end) { el.dataset.end = '1'; el.scrollLeft = el.scrollWidth; } }}>
+        {/* one control for the whole year (squares are too small to be buttons of their own): tap or point at a square, or use the
+            arrow keys to move a day (up and down a week) */}
+        <div className="heat" role="slider" tabIndex={0} aria-label="Day of the year" aria-valuemin={0} aria-valuemax={364} aria-valuenow={Math.max(0, cells.indexOf(shown) - pad)}
+          aria-valuetext={`${showDate(shown)}: ${showMoney(data.get(shown) ?? 0, currency)}`} style={{ gridTemplateRows: 'repeat(7, var(--cell))' }}
+          onClick={(e) => { const d = (e.target as HTMLElement).dataset.heatDay; if (d) setPick(d); }}
+          onPointerOver={(e) => { const d = (e.target as HTMLElement).dataset.heatDay; if (d && e.pointerType === 'mouse') setPick(d); }}
+          onKeyDown={(e) => {
+            const step = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1, Home: -999, End: 999 }[e.key];
+            if (!step) return;
+            e.preventDefault();
+            const i = Math.min(364, Math.max(0, cells.indexOf(shown) - pad + step));
+            setPick(addDays(start, i));
+          }}>
+          {cells.map((d, i) => (d ? <i key={d} className={'h' + level(data.get(d) ?? 0) + (d === shown ? ' on' : '')} data-heat-day={d} /> : <i key={'p' + i} className="pad" />))}
+        </div>
+      </div>
+      <p className="heat-key" aria-hidden="true">Less <i className="h0" /><i className="h1" /><i className="h2" /><i className="h3" /><i className="h4" /><i className="h5" /> More</p>
+      <Info title="Show the numbers"><h3>Busiest days</h3><ul className="plain">{busiest.map(([d, n]) => <li key={d} className="between"><span>{showDate(d)}</span><Amount n={n} currency={currency} /></li>)}</ul>
+        <h3>Each month</h3><ul className="plain">{[...months].sort().map(([m, n]) => <li key={m} className="between"><span>{monthName(m)}</span><Amount n={n} currency={currency} /></li>)}</ul></Info>
+    </section>
   );
 }

@@ -29,6 +29,8 @@ const ListsPage = later(async () => (await import('./Lists')).ListsPage);
 const NamesPage = later(async () => (await import('./Names')).NamesPage);
 const TrashPage = later(async () => (await import('./Records')).TrashPage);
 
+const noWatch = (): (() => void) => () => undefined;
+const noName = (): string => '';
 const NAV: [string, string, LucideIcon][] = [['/', 'Home', House], ['/entries', 'Entries', List], ['/reports', 'Reports', ChartNoAxesColumn], ['/accounts', 'Accounts', WalletMinimal], ['/more', 'More', Menu]];
 const SIDE: [string, [string, string, LucideIcon][]][] = [['Your money', [['/', 'Home', House], ['/entries', 'Entries', List], ['/accounts', 'Accounts', WalletMinimal], ['/reports', 'Reports', ChartNoAxesColumn], ['/calendar', 'Calendar', CalendarDays]]],
   ['Plan', [['/budgets', 'Budgets', ChartPie], ['/bills', 'Bills', Repeat], ['/goals', 'Goals', Target], ['/debts', 'Loans and lending', HandCoins]]]];
@@ -50,6 +52,8 @@ export type Site = {
   offers?: boolean;
   /* Only NSBudget can delete things forever. */
   canDelete?: boolean;
+  /* An extra tab before More, with a name that can change (NSBudget: the helper, owner 9 Dec 2026). */
+  tab?: { to: string; name: () => string; Icon: LucideIcon; watch?: (cb: () => void) => () => void };
   /* Runs while the app is open, with the budget (NSBudget: automatic items). */
   Background?: (p: { view: Overview }) => ReactNode;
   settings: (view: Overview) => ReactNode;
@@ -169,6 +173,7 @@ function openStart(): void {
 }
 
 export default function Shell({ hide, site }: { hide: (on: boolean) => void; site: Site }) {
+  const tabName = useSyncExternalStore(site.tab?.watch ?? noWatch, site.tab?.name ?? noName);
   const route = useRoute();
   const isWide = useWide();
   const kind = beside(route, isWide);
@@ -210,7 +215,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   /* Changing the month or day stays on the same page, so the focus and position are kept. */
   const pageKey = route.page === 'calendar' || route.page === 'budgets' || route.page === 'reports' ? route.page : route.key;
   /* Categories is a tab on the Accounts page. Everything else without its own button is under More. */
-  const onPhone = here === '/categories' ? '/accounts' : NAV.some(([to]) => to === here) ? here : '/more';
+  const onPhone = here === '/categories' ? '/accounts' : NAV.some(([to]) => to === here) || site.tab?.to === here ? here : '/more';
 
   useEffect(openStart, []);
   useEffect(() => {
@@ -299,7 +304,8 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
       if (route.key === to) scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
     }}><Icon size={22} aria-hidden="true" /><span>{name}</span></a>
   );
-  const sides = [...SIDE, ['Manage', [...MANAGE, ...site.manage]] as (typeof SIDE)[number]];
+  const tab: [string, string, LucideIcon][] = site.tab ? [[site.tab.to, tabName, site.tab.Icon]] : [];
+  const sides = [[SIDE[0]![0], [SIDE[0]![1][0]!, ...tab, ...SIDE[0]![1].slice(1)]] as (typeof SIDE)[number], ...SIDE.slice(1), ['Manage', [...MANAGE, ...site.manage]] as (typeof SIDE)[number]];
   return (
     <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '') + (route.page === 'add-account' || route.more === 'edit' || (route.page === 'bill' && route.id === 'new') ? ' form-page' : '')}>
       <div className="titlebar" aria-hidden="true"><img src="./brand/mark-dark.webp" alt="" width="28" height="20" /><span>{site.name}</span><span className="tb-page">{(route.page === 'legal' && (route as { id?: string }).id && LEGAL[(route as { id?: string }).id as string]) || site.pages[route.page]?.title || TITLES[route.page] || ''}</span></div>
@@ -325,8 +331,8 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
         <p className="print-credit" aria-hidden="true">Made with NSBudget · Designed &amp; Developed by: Nivesh Sahayak · www.niveshsahayak.in</p>
       </main>
       <StatusBar />
-      <nav aria-label="Main menu" className="bottom">
-        {NAV.map(link(true))}
+      <nav aria-label="Main menu" className="bottom" style={{ gridTemplateColumns: `repeat(${NAV.length + tab.length}, 1fr)` }}>
+        {[...NAV.slice(0, 4), ...tab, ...NAV.slice(4)].map(link(true))}
         <a className="plus" href="#/new"><Plus size={28} aria-hidden="true" /><span className="sr">New entry</span></a>
       </nav>
     </div>

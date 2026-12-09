@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { amountOn, nextOf, reachDate, toAdd, remindersOf, type Auto, type AutoHow } from '../core/auto';
 import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db';
 import type { ExtraOf } from '../core/extras';
-import { groupOf, type Account, type Entry } from '../core/model';
+import { groupOf, type Account, type Entry, PlainError } from '../core/model';
 import { readMoney, showDate, showMoney, today } from '../core/money';
 import { addMonths } from '../core/extras';
 import { EmptyPicture } from './Friendly';
@@ -184,20 +184,20 @@ export function AutoPage({ view }: { view: Overview }) {
       data.flow = k.kind === 'pf' ? 'in' : f.flow;
       data.every = f.every;
       if (f.every === 'week') delete data.day;
-      if (f.end) { if (f.end < f.start) throw new Error('The last date is before the first date.'); data.end = f.end; }
-      if (!amount) throw new Error('Type the amount.');
+      if (f.end) { if (f.end < f.start) throw new PlainError('The last date is before the first date.'); data.end = f.end; }
+      if (!amount) throw new PlainError('Type the amount.');
       if (!data.other) throw new Error(f.flow === 'move' ? 'Choose where the money goes.' : f.flow === 'in' ? 'Choose the income category.' : 'Choose the spending category.');
-      if (f.flow === 'move' && data.other === data.account) throw new Error('Choose two different accounts.');
+      if (f.flow === 'move' && data.other === data.account) throw new PlainError('Choose two different accounts.');
     }
     if ((k.how === 'move' || k.how === 'regular') && f.topHow && f.top) {
       const n = f.topHow === 'amount' ? readMoney(f.top, currency) ?? 0 : Math.round(parseFloat(f.top) * 100);
-      if (!(n > 0)) throw new Error('Type the top-up as a number.');
-      if (f.topHow === 'percent' && n > 10000) throw new Error('The top-up can be at most 100%.');
+      if (!(n > 0)) throw new PlainError('Type the top-up as a number.');
+      if (f.topHow === 'percent' && n > 10000) throw new PlainError('The top-up can be at most 100%.');
       data.topup = n;
       data.topupHow = f.topHow;
       data.topupEvery = Math.min(60, Math.max(1, parseInt(f.topEvery || '12', 10) || 12));
       const cap = f.topCap ? readMoney(f.topCap, currency) ?? 0 : 0;
-      if (cap) { if (cap < amount) throw new Error('The highest amount is below the amount you start with.'); data.topupCap = cap; }
+      if (cap) { if (cap < amount) throw new PlainError('The highest amount is below the amount you start with.'); data.topupCap = cap; }
       if (f.topMonth && data.topupEvery === 12) data.topupMonth = Number(f.topMonth);
     }
     if (k.how === 'move' && f.goal) {
@@ -205,11 +205,11 @@ export function AutoPage({ view }: { view: Overview }) {
       if (g > 0) { data.goal = g; if (f.ret) data.ret = Math.round(parseFloat(f.ret) * 100); }
     }
     if (k.kind === 'pf') { data.flow = 'in'; data.every = 'month'; }
-    if ((k.how === 'rise' || k.how === 'salary') && !f.repeat) throw new Error('Choose the saved bill or salary.');
+    if ((k.how === 'rise' || k.how === 'salary') && !f.repeat) throw new PlainError('Choose the saved bill or salary.');
     if (k.how === 'rise' || k.how === 'salary') data.account = bills.find((b) => b.id === f.repeat)?.data.entry.lines[0]?.account ?? '';
-    if (!data.account) throw new Error('Choose the account.');
-    if (k.how === 'interest' && !rate) throw new Error('Type the interest rate.');
-    if (k.how === 'interest' && !data.other) throw new Error('Choose the income category for the interest (for example Interest).');
+    if (!data.account) throw new PlainError('Choose the account.');
+    if (k.how === 'interest' && !rate) throw new PlainError('Type the interest rate.');
+    if (k.how === 'interest' && !data.other) throw new PlainError('Choose the income category for the interest (for example Interest).');
     const made: Command[] = [];
     for (const key of ['other', 'into'] as const) {
       const v = data[key];

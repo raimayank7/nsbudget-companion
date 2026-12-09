@@ -1,5 +1,6 @@
 /* Planning (owner 6 Dec 2026): trips and events with their own small budget, savings challenges, tax saving (80C, 80D), and on Home the
    cards for them and the month-end forecast. Nothing here adds entries; it reads them. */
+import { PlainError } from '../core/model';
 import { useState } from 'react';
 import { dueOf } from '../core/auto';
 import { apply, db, newId } from '../core/db';
@@ -83,9 +84,9 @@ export function PlanningPage({ view }: { view: Overview }) {
   }, [view.extras]);
   const add = (how: 'trip' | 'challenge' | 'tax'): void => void job.run('Saving…', async () => {
     const amount = v.amount ? readMoney(v.amount, currency) ?? 0 : 0;
-    if (how !== 'tax' && !v.name.trim()) throw new Error('Type a name.');
+    if (how !== 'tax' && !v.name.trim()) throw new PlainError('Type a name.');
     if (how !== 'trip' && !v.account) throw new Error(how === 'tax' ? 'Choose the savings, investment or category.' : 'Choose the account you save into.');
-    if (how === 'challenge' && !amount) throw new Error('Type the amount to add each week.');
+    if (how === 'challenge' && !amount) throw new PlainError('Type the amount to add each week.');
     const data = { name: (how === 'tax' ? view.byId.get(v.account)?.name ?? 'Tax saving' : v.name.trim()).slice(0, 80), how, account: how === 'trip' ? '' : v.account, on: true, start: how === 'tax' ? fy.from : v.start,
       ...(amount ? { amount } : {}), ...(how === 'trip' && v.end ? { end: v.end } : {}), ...(how === 'challenge' ? { months: Math.max(1, Math.min(600, parseInt(v.weeks, 10) || 52)) } : {}), ...(how === 'tax' ? { section: v.section } : {}) };
     saved(await apply(newId(), [{ do: 'extra.add', id: newId(), fields: { kind: 'auto', data } }]));
@@ -122,7 +123,7 @@ export function PlanningPage({ view }: { view: Overview }) {
         <ul className="auto-list">{items(view, 'tax').map((x) => <li key={x.id}><span><strong>{view.byId.get(x.data.account)?.name}</strong><small>{x.data.section === '80c' ? 'Section 123 (80C)' : 'Section 126 (80D)'} · {showMoney(tax?.by.get(x.data.account) ?? 0, currency)} this year</small></span><button type="button" className="plain-button" onClick={() => remove(x)}>Remove</button></li>)}</ul>
         {form === 'tax' ? <div className="auto-form">{pick('Savings, investment or category', live.filter((a) => ['savings', 'investment', 'expense'].includes(a.type)))}
           <div className="field"><label htmlFor="pl-section">Counts for</label><select id="pl-section" name="plsection" value={v.section} onChange={(e) => setV({ ...v, section: e.target.value as '80c' | '80d' })}><option value="80c">Section 123, earlier 80C</option><option value="80d">Section 126, earlier 80D (health insurance)</option></select></div>{buttons('tax')}</div>
-          : <button type="button" data-add-tax onClick={() => setForm('tax')}>Choose what counts</button>}
+          : <div className="row"><button type="button" data-add-tax onClick={() => setForm('tax')}>Choose what counts</button><a className="button" href="#/taxyear" data-taxyear-link>Tax year summary</a></div>}
       </section>
       <KeepParts view={view} />
       <Busy text={job.busy} /><Problem text={job.problem} />

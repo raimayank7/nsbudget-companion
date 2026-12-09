@@ -56,3 +56,7 @@ export function Mark({ name = '', from, type, tone = 'plain', payee = false }: {
   const Icon = iconFor(from, type);
   return <span className={'badge ' + (tone === 'plain' ? colourFor(from, type) : tone)}><Icon size={20} aria-hidden="true" /></span>;
 }
+
+/* The WhatsApp mark on buttons that open WhatsApp (owner 9 Dec 2026: "Chat icon instead of WhatsApp icon, why?"). The same
+   official logo file as in the payment-app list (public/app/logos), shown at icon size. */
+export const WhatsAppMark = ({ size = 20 }: { size?: number }) => <img className="wa-mark" src="./logos/app-whatsapp.svg" alt="" width={size} height={size} decoding="async" />;

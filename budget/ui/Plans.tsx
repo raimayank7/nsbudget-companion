@@ -11,7 +11,7 @@ import { choices, typeName } from './entry';
 import { Mark } from './icons';
 import { GoalPot } from './Gullu';
 import { Amount, Ask, back, Busy, Choose, Field, Info, Loading, Money, Problem, saved, say, swap, Text, useData, useDraft, useJob, When } from './kit';
-import { steer, useSwipe } from './motion';
+import { getPref, setPref, steer, useSwipe } from './motion';
 
 /* Calendar months always use their own name. */
 export const plainMonth = (m: string): string => new Date(m + '-15T12:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
@@ -108,7 +108,9 @@ export function BudgetsPage({ view, month: asked }: { view: Overview; month: str
   const sum = (rows: BudgetRow[]): number => rows.reduce((n, r) => n + r.plan.amount, 0);
   const spendPlan = b ? (b.all ? b.all.plan.amount : sum(b.spend)) : 0;
   const any = b && (b.all || b.spend.length || b.save.length || b.debt.length);
-  const block = (title: string, g: PlanGroup, rows: BudgetRow[]) => (rows.length ? (
+  const [env, setEnv] = useState(() => getPref('budget-view') === 'env');
+  const pickView = (on: boolean): void => { setPref('budget-view', on ? 'env' : ''); setEnv(on); };
+  const block = (title: string, g: PlanGroup, rows: BudgetRow[]) => (rows.length ? g === 'spend' && env ? <Envelopes key={g} rows={rows} currency={currency} month={month} /> : (
     <section key={g} aria-label={title}><h2>{title}</h2><ul className="plain">{rows.map((r) => <BudgetLine key={r.plan.account} r={r} g={g} currency={currency} month={month} />)}</ul></section>
   ) : null);
   return (
@@ -128,6 +130,7 @@ export function BudgetsPage({ view, month: asked }: { view: Overview; month: str
       </section>
       {b && !any ? <p className="empty">No budgets for this month. Set a limit for all spending or one category, or plan how much to save or pay off.</p> : null}
       {b ? <>
+        {b.spend.length ? <fieldset className="tabs two"><legend className="sr">Show spending budgets as</legend>{([[false, 'List'], [true, 'Envelopes']] as const).map(([v, t]) => <label key={t}><input type="radio" name="bview" checked={env === v} onChange={() => pickView(v)} /><span>{t}</span></label>)}</fieldset> : null}
         {block('Spending by category', 'spend', b.spend)}
         {b.spend.length && b.unplanned ? <p data-unplanned={b.unplanned}>Spending in categories without a budget: <strong>{showMoney(b.unplanned, currency).replace('-', '−')}</strong></p> : null}
         {block('Saving and investing', 'save', b.save)}
@@ -384,5 +387,29 @@ function TheGoal({ view, item }: { view: Overview; item: ExtraOf<'goal'> | null 
         back('/goals');
       })}><Trash2 size={18} aria-hidden="true" /> Move to Trash</button></div> : null}
     </>
+  );
+}
+
+/* Envelopes (work list B7, 9 Dec 2026): each spending budget as an envelope of money for the month, showing what is left in it,
+   like cash kept in labelled envelopes. The same budgets as the list; only the look changes. */
+function Envelopes({ rows, currency, month }: { rows: BudgetRow[]; currency: string; month: string }) {
+  return (
+    <section aria-label="Spending envelopes" data-envelopes>
+      <h2>Spending envelopes</h2>
+      <ul className="plain envelopes">{rows.map((r) => {
+        const part = r.total > 0 ? Math.max(0, Math.min(1, r.left / r.total)) : 0;
+        const tone = r.left < 0 ? 'over' : r.warn ? 'near' : 'ok';
+        return (
+          <li key={r.plan.account} className={'envelope ' + tone} data-envelope={r.account?.name ?? ''}>
+            <a href={`#/budget/${r.plan.account}?month=${month}`}>
+              <span className="env-flap" aria-hidden="true" />
+              <span className="env-name">{r.account ? <Mark name={r.account.name} from={r.account.from} type={r.account.type} /> : null}{r.account?.name ?? 'All spending'}</span>
+              <span className="env-left"><Amount n={Math.abs(r.left)} currency={currency} /></span>
+              <span className="env-note">{r.left < 0 ? 'over the budget' : `left of ${showMoney(r.total, currency)}`}</span>
+              <span className="env-fill" aria-hidden="true"><i style={{ width: part * 100 + '%' }} /></span>
+            </a>
+          </li>);
+      })}</ul>
+    </section>
   );
 }

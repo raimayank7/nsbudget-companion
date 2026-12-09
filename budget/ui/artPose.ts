@@ -39,7 +39,9 @@ export class Poser {
     this.svg.querySelectorAll<SVGGraphicsElement>('[data-pose]').forEach((i) => this.imgs.set(i.dataset.pose!, i));
   }
   private has(p: string): boolean {
-    if (!this.imgs.has(p)) this.scan();
+    /* rescan when a picture is new or was replaced (another outfit) */
+    const el = this.imgs.get(p);
+    if (!el?.isConnected || el.dataset.pose !== p) this.scan();
     return this.imgs.has(p);
   }
   private pick(p: string): string {

@@ -13,14 +13,18 @@ const KEY = 'nsbudget-helper';
 const EVENT = 'nsbudget-helper';
 const read = (): string => { try { return globalThis.localStorage?.getItem(KEY) ?? ''; } catch { return ''; } };
 export const helper = (): Helper => (read() === 'nidhi' ? 'nidhi' : 'gullu');
+/* chosen by the person (owner 9 Dec 2026): until then the tab says Helper and its page asks who it should be. Choosing Nidhi
+   in an older version counts as chosen. */
+const PICKED = 'nsbudget-helper-picked';
+export const picked = (): boolean => { try { return read() === 'nidhi' || globalThis.localStorage?.getItem(PICKED) === '1'; } catch { return true; } };
 
 /* changing the helper tells every part of the page at once (the corner bubble is already on screen) */
 export function setHelper(h: Helper): void {
-  try { if (h === 'gullu') localStorage.removeItem(KEY); else localStorage.setItem(KEY, h); } catch { /* not kept, still works */ }
+  try { if (h === 'gullu') localStorage.removeItem(KEY); else localStorage.setItem(KEY, h); localStorage.setItem(PICKED, '1'); } catch { /* not kept, still works */ }
   globalThis.dispatchEvent?.(new Event(EVENT));
 }
 export function onHelper(cb: () => void): () => void {
-  const other = (e: StorageEvent): void => { if (e.key === KEY) cb(); };   /* chosen in another window of the app */
+  const other = (e: StorageEvent): void => { if (e.key === KEY || e.key === PICKED) cb(); };   /* chosen in another window of the app */
   addEventListener(EVENT, cb);
   addEventListener('storage', other);
   return () => { removeEventListener(EVENT, cb); removeEventListener('storage', other); };

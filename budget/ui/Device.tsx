@@ -158,7 +158,7 @@ function GulluName() {
 }
 
 /* Who helps you (7 Dec 2026): Gullu, the clay gullak, or Nidhi, a small figure in the style of Goddess Lakshmi. Device only. */
-const HELPERS: [Helper, string, string][] = [
+export const HELPERS: [Helper, string, string][] = [
   ['gullu', 'Gullu', 'A cheerful clay gullak with a coin.'],
   ['nidhi', 'Nidhi', 'A calm helper in the style of Goddess Lakshmi, on a lotus.'],
 ];
@@ -170,7 +170,7 @@ function HelperPick() {
         setHelper(id);
         setWho(id);
         buzz();
-      }} /><span><span aria-hidden="true" className="helper-face">{id === 'gullu' ? <GulluPot mood="happy" size={56} /> : <Nidhi mood="happy" size={56} />}</span><strong>{name}</strong><small>{about}</small></span></label>)}
+      }} /><span><span aria-hidden="true" className="helper-face">{id === 'gullu' ? <GulluPot mood="happy" size={72} /> : <Nidhi mood="happy" size={72} />}</span><strong>{name}{who === id ? <em className="chosen"> ✓ Chosen</em> : null}</strong><small>{about}</small></span></label>)}
     </fieldset>
   );
 }

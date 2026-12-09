@@ -8,8 +8,10 @@ import { readMoney, showDate, showMoney, today } from '../core/money';
 import { listBills, type Overview } from '../core/read';
 import { choices, DEBTS, hasThread, KIND_NAMES, shown, typeName } from './entry';
 import { threadCsv } from './files';
-import { Mark } from './icons';
+import { Mark, WhatsAppMark } from './icons';
 import { PayoffPlanner } from './Payoff';
+import { askText, settleUp, type Side } from '../core/settle';
+import type { PayInfo } from '../core/extras';
 import { Amount, Busy, count, giveFile, Loading, Money, Problem, saved, say, Text, useData, useJob, When } from './kit';
 
 
@@ -32,6 +34,7 @@ export function DebtsPage({ view }: { view: Overview }) {
       <p className="lead">Open one to see what was added, what was paid and what is left.</p>
       {list('What you owe', DEBTS)}
       {list('What is owed to you', ['lent', 'waiting'])}
+      <SettleUp view={view} />
       <PayoffPlanner view={view} owed={view.accounts.filter((a) => a.state === 'live' && ['loan', 'card', 'borrowed'].includes(a.type)).map((a) => ({ a, left: left(a) })).filter((x) => x.left > 0)} />
       <section aria-labelledby="d-add"><h2 id="d-add">Add a loan or person</h2>
         <p>Use one account for each loan and person. Keep money lent and borrowed in separate accounts, even for the same person.</p>
@@ -161,5 +164,35 @@ function PastForm({ account, currency, lent }: { account: string; currency: stri
         <button disabled={!!job.busy}>Add to history</button>
       </form>
     </details>
+  );
+}
+
+/* Settle up with friends (work list E7, 9 Dec 2026): one figure per person across split bills and money borrowed, with a
+   message (and UPI link) to ask for it. Nothing is sent by itself: WhatsApp opens with the message for the person to send. */
+function SettleUp({ view }: { view: Overview }) {
+  const { currency } = view.settings;
+  const sides: Side[] = view.accounts.filter((a) => a.type === 'lent' || a.type === 'borrowed').map((a) => ({ id: a.id, name: a.name, type: a.type as Side['type'], left: shown(a, view.balances.get(a.id) ?? 0) }));
+  const people = settleUp(sides);
+  if (!people.length) return null;
+  const pay = view.extras.find((x): x is ExtraOf<'payinfo'> => x.kind === 'payinfo' && x.state === 'live' && !!(x.data as PayInfo).upi);
+  const me = pay ? { name: pay.data.holder || view.settings.name, upi: pay.data.upi } : null;
+  const money = (n: number): string => showMoney(n, currency);
+  return (
+    <section aria-labelledby="d-settle" data-settle>
+      <h2 id="d-settle">Settle up with friends</h2>
+      <p className="soft">Shares of split bills and money borrowed, added up for each person.{me ? '' : ' Add your UPI ID to a bank account to put a payment link in the message.'}</p>
+      <ul className="plain settle-list">{people.map((p) => {
+        const text = askText(p, me, money);
+        return (
+          <li key={p.key} data-person={p.name}>
+            <div className="between"><strong>{p.name}</strong><span className={p.net > 0 ? 'in' : 'out'}>{p.net > 0 ? 'owes you ' : 'you owe '}<Amount n={Math.abs(p.net)} currency={currency} /></span></div>
+            <div className="row tight">
+              {p.net > 0 ? <a className="button" data-settle-ask href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noopener noreferrer"><WhatsAppMark /> Ask on WhatsApp</a> : null}
+              {p.net > 0 ? <button type="button" onClick={() => void navigator.clipboard.writeText(text).then(() => say('Message copied.'), () => say('Could not copy here.'))}>Copy message</button> : null}
+              <a className="button" href={'#/debt/' + p.accounts[0]}>Record a payment</a>
+            </div>
+          </li>);
+      })}</ul>
+    </section>
   );
 }

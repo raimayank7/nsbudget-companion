@@ -9,6 +9,7 @@ import { groupOf, KINDS, OPENING, SORT, type Entry, type Kind } from '../core/mo
 import { readMoney, showDate, today } from '../core/money';
 import { periodOf, periodRange } from '../core/period';
 import { entriesBetween, listEntries, usedWords, type Filter, type Overview } from '../core/read';
+import { readSearch } from '../core/query';
 import { totalOf } from '../core/reports';
 import { choices, describe, isMoney, KIND_NAMES, shown } from './entry';
 import { colourFor, iconFor } from './icons';
@@ -257,6 +258,10 @@ export function EntriesPage({ view, account, beside = false, open = '', ask }: {
     ...(typeof least === 'number' && { least }), ...(typeof most === 'number' && { most }), ...(t.needs && { needsDetails: true }),
   }), [t, least, most]);
   const on = Object.keys(filter).length + (t.account ? 1 : 0) - (t.quick && !t.kind ? 1 : 0);
+  /* plain words (9 Dec 2026): "food last month over 500" becomes filters; "Search the words as typed" turns it off */
+  const [asTyped, setAsTyped] = useState(false);
+  const plain = useMemo(() => (asTyped || sort ? null : readSearch(search, today(), view.accounts.filter((a) => a.type === 'expense' || a.type === 'income'))), [search, asTyped, sort, view]);
+  const useFilter = useMemo<Filter>(() => (plain ? { ...filter, ...(plain.from && { from: plain.from, to: plain.to }), ...(plain.least !== undefined && { least: plain.least }), ...(plain.most !== undefined && { most: plain.most }), ...(plain.kinds && { kinds: plain.kinds }) } : filter), [plain, filter]);
   const period = useData(async () => (t.from && t.to && t.from <= t.to && !sort ? entriesBetween(t.from, t.to) : null), [t.from, t.to, sort]);
   const month = periodOf(today());
   const last = moveMonth(month, -1);
@@ -266,7 +271,8 @@ export function EntriesPage({ view, account, beside = false, open = '', ask }: {
       <div className="head">{beside ? <h2 className="page-name">{sort ? 'To sort' : 'Entries'}</h2> : <h1 tabIndex={-1}>{sort ? 'To sort' : 'Entries'}</h1>}{beside ? null : <a className="button main" href="#/new">Add entry</a>}</div>
       {sort ? <p className="lead">These do not have a reason yet, so they are not counted as income or spending. Open each one and choose what it was for.</p> : <>
         <label className="search"><Search size={20} aria-hidden="true" /><span className="sr">Search entries</span>
-          <input type="search" name="search" placeholder={isWide ? 'Search name, note, tag or account (Ctrl+K)' : 'Search name, note, tag or account'} aria-keyshortcuts="Control+K" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+          <input type="search" name="search" placeholder={isWide ? 'Search, such as "food last month over 500" (Ctrl+K)' : 'Search, such as "food last month"'} aria-keyshortcuts="Control+K" value={search} onChange={(e) => { setSearch(e.target.value); setAsTyped(false); }} /></label>
+        {plain ? <p className="plain-read" data-plain-read role="status"><span>Showing: {plain.shown.join(' · ')}{plain.words ? ` · "${plain.words}"` : ''}</span><button type="button" className="link" onClick={() => setAsTyped(true)}>Search the words as typed</button></p> : null}
         <div className="filter-row"><fieldset className="chips kinds-row"><legend className="sr">Type</legend>{QUICK.map(([id, text]) => <label key={id}><input type="radio" name="fquick" value={id} checked={t.quick === id && !t.kind} onChange={() => set({ quick: id, kind: '' })} /><span>{text}</span></label>)}</fieldset>
         <fieldset className="chips times"><legend className="sr">Dates</legend>{times.map(([text, from, to]) => <label key={text}><input type="radio" name="ftime" checked={t.from === from && t.to === to} onChange={() => set({ from, to })} /><span>{text}</span></label>)}</fieldset></div>
         {period ? <dl className="period" data-period><div><dt>Income</dt><dd><Amount n={totalOf(period, view.byId, 'income')} currency={currency} /></dd></div><div><dt>Spending</dt><dd><Amount n={totalOf(period, view.byId, 'expense')} currency={currency} /></dd></div>
@@ -289,7 +295,7 @@ export function EntriesPage({ view, account, beside = false, open = '', ask }: {
         </details>
       </>}
       <h2 className="sr">List of entries</h2>
-      <EntryList key={JSON.stringify(filter) + t.account} view={view} account={sort ? SORT : t.account} search={search} filter={sort ? NONE : filter} open={open} />
+      <EntryList key={JSON.stringify(useFilter) + t.account + (plain?.account ?? '')} view={view} account={sort ? SORT : plain?.account || t.account} search={plain ? plain.words : search} filter={sort ? NONE : useFilter} open={open} />
     </>
   );
 }

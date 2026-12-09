@@ -7,10 +7,12 @@
 type Encode = typeof import('qr').default;
 let encodeQR: Encode | null = null;
 const loadQR = async (): Promise<Encode> => (encodeQR ??= (await import('qr')).default);
+import { PlainError } from '../core/model';
 import { Check, Copy, Eye, EyeOff, Pencil, QrCode as QrIcon, Share2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { apply, newId } from '../core/db';
 import { isIfsc, isUpi, type ExtraOf, type PayInfo } from '../core/extras';
+import { lookupIfsc, type Branch } from '../core/ifsc';
 import type { Account } from '../core/model';
 import { readMoney, showMoney } from '../core/money';
 import type { Overview } from '../core/read';
@@ -58,7 +60,7 @@ export function PayCard({ view, account }: { view: Overview; account: Account })
           <button type="button" className="icon plain-button" onClick={() => copy('Account number', d.number)}><Copy size={16} aria-hidden="true" /><span className="sr">Copy the account number</span></button></dd></div> : null}
         {row('IFSC', d.ifsc)}{row('Branch', d.branch)}{row('UPI ID', d.upi)}
       </dl>
-      <div className="row tight">
+      <div className="row tight pay-actions">
         <button type="button" className="main" data-pay-share onClick={() => void shareText(payText(d, account.name), `Payment details: ${account.name}`).then(setNote)}><Share2 size={18} aria-hidden="true" /> Share details</button>
         {d.upi ? <button type="button" aria-expanded={qr} data-pay-receive onClick={() => setQr(!qr)}><QrIcon size={18} aria-hidden="true" /> Receive money</button> : null}
       </div>
@@ -68,20 +70,39 @@ export function PayCard({ view, account }: { view: Overview; account: Account })
   );
 }
 
+/* the usual slips (owner's problem log 9 Dec 2026): spaces or dashes inside, small letters, and the letter O typed for the zero */
+export const fixIfsc = (t: string): string => { const c = t.replace(/[\s-]/g, '').toUpperCase(); return c.length === 11 && c[4] === 'O' ? c.slice(0, 4) + '0' + c.slice(5) : c; };
+
 type Draft = { holder: string; bank: string; number: string; ifsc: string; upi: string; branch: string };
 function PayForm({ account, item, done }: { account: Account; item?: ExtraOf<'payinfo'>; done: () => void }) {
   const [f, setF] = useState<Draft>(() => item ? { ...item.data } : { holder: '', bank: account.name, number: '', ifsc: '', upi: '', branch: '' });
   const job = useJob();
+  /* the branch of a full IFSC, looked up as soon as it is typed (owner 9 Dec 2026); empty Bank and Branch boxes are filled in */
+  const [found, setFound] = useState<{ code: string; b: Branch | null | 'offline' } | null>(null);
+  const code = fixIfsc(f.ifsc);
+  useEffect(() => {
+    if (!isIfsc(code) || found?.code === code) return;
+    let live = true;
+    lookupIfsc(code).then((b) => {
+      if (!live) return;
+      setFound({ code, b });
+      if (b) setF((x) => ({ ...x, bank: !x.bank.trim() || x.bank.trim() === account.name ? b.bank : x.bank, branch: x.branch.trim() ? x.branch : [b.branch, b.place].filter(Boolean).join(', ') }));
+    }, () => live && setFound({ code, b: 'offline' }));
+    return () => { live = false; };
+  }, [code]);
+  const branchLine = found && found.code === code ? (found.b === 'offline' ? <p className="help" data-ifsc-found="offline">The branch could not be looked up now (no internet). You can type it yourself.</p>
+    : found.b ? <p className="ifsc-found" data-ifsc-found="yes" role="status"><strong>{found.b.bank}</strong>, {[found.b.branch, found.b.place, found.b.state].filter(Boolean).join(', ')}<small>{[found.b.neft && 'NEFT', found.b.rtgs && 'RTGS', found.b.imps && 'IMPS', found.b.upi && 'UPI'].filter(Boolean).join(' · ')}</small></p>
+    : <p className="problem" data-ifsc-found="no" role="status">No bank branch has this IFSC in the list. Check the code on your cheque book or passbook.</p>) : null;
   const field = (k: keyof Draft, label: string, help?: string, mode?: 'numeric' | 'email') => (
     <div className="field"><label htmlFor={'pay-' + k}>{label}</label><input id={'pay-' + k} name={'pay' + k} inputMode={mode} autoCapitalize={k === 'ifsc' ? 'characters' : 'off'} autoComplete="off" spellCheck={false}
       value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{help ? <p className="help">{help}</p> : null}</div>
   );
   const save = (): void => void job.run('Saving…', async () => {
-    const data: PayInfo = { account: account.id, holder: f.holder.trim(), bank: f.bank.trim(), number: f.number.replace(/\s/g, ''), ifsc: f.ifsc.trim().toUpperCase(), upi: f.upi.trim(), branch: f.branch.trim() };
-    if (data.number && !/^\d{6,18}$/.test(data.number)) throw new Error('The account number should be 6 to 18 digits.');
-    if (data.ifsc && !isIfsc(data.ifsc)) throw new Error('An IFSC has 11 characters: 4 letters, a zero, then 6 letters or digits, such as SBIN0001234.');
-    if (data.upi && !isUpi(data.upi)) throw new Error('A UPI ID looks like name@bank, such as asha.rai@oksbi or 9876543210@paytm.');
-    if (!data.holder && !data.number && !data.upi) throw new Error('Type at least the name, the account number or the UPI ID.');
+    const data: PayInfo = { account: account.id, holder: f.holder.trim(), bank: f.bank.trim(), number: f.number.replace(/\s/g, ''), ifsc: fixIfsc(f.ifsc), upi: f.upi.trim(), branch: f.branch.trim() };
+    if (data.number && !/^\d{6,18}$/.test(data.number)) throw new PlainError('The account number should be 6 to 18 digits.');
+    if (data.ifsc && !isIfsc(data.ifsc)) throw new PlainError('An IFSC has 11 characters: 4 letters, a zero, then 6 letters or digits, such as SBIN0001234.');
+    if (data.upi && !isUpi(data.upi)) throw new PlainError('A UPI ID looks like name@bank, such as asha.rai@oksbi or 9876543210@paytm.');
+    if (!data.holder && !data.number && !data.upi) throw new PlainError('Type at least the name, the account number or the UPI ID.');
     saved(await apply(newId(), [item ? { do: 'extra.edit', id: item.id, rev: item.rev, fields: { kind: 'payinfo', data } } : { do: 'extra.add', id: newId(), fields: { kind: 'payinfo', data } }]));
     say('Payment details saved.');
     refresh();
@@ -96,7 +117,7 @@ function PayForm({ account, item, done }: { account: Account; item?: ExtraOf<'pa
   return (
     <section className="pay-card auto-form" aria-labelledby="pay-h" data-pay-form><h2 id="pay-h">Payment details</h2>
       {field('holder', 'Name on the account')}{field('bank', 'Bank')}{field('number', 'Account number', undefined, 'numeric')}
-      {field('ifsc', 'IFSC', 'On your cheque book or passbook, such as SBIN0001234.')}{field('branch', 'Branch (optional)')}
+      {field('ifsc', 'IFSC', 'On your cheque book or passbook, such as SBIN0001234. The bank and branch are filled in from it.')}{branchLine}{field('branch', 'Branch (optional)')}
       {field('upi', 'UPI ID', 'In your UPI app, under your profile, such as asha.rai@oksbi.', 'email')}
       <p className="help">These stay on this phone and in your backups. Lock your backups with a password if you keep account numbers here.</p>
       <div className="row"><button type="button" className="main" onClick={save}>Save</button><button type="button" onClick={done}>Cancel</button>{item ? <button type="button" className="plain-button" onClick={remove}>Remove</button> : null}</div>
@@ -173,7 +194,7 @@ export function ReceiveBox({ view, only, pick = false }: { view: Overview; only:
           </figure>
         ) : null}
       </div>
-      <div className="row tight">
+      <div className="row tight recv-actions">
         <button type="button" className="main" data-receive-share onClick={() => void qrPicture(link, [name, p!.upi, ...(paise ? ['Amount ' + showMoney(paise, currency)] : []), ...(note ? [note] : [])]).then((b) => giveFile(`Pay ${name}.png`, b, 'image/png')).then((r) => setMsg(r.given ? '' : r.text))}><Share2 size={18} aria-hidden="true" /> Share the QR</button>
         <button type="button" onClick={() => void navigator.clipboard.writeText(p!.upi).then(() => setMsg('UPI ID copied.'), () => setMsg('Could not copy here.'))}><Copy size={18} aria-hidden="true" /> Copy UPI ID</button>
         <a className="button" data-receive-got href={`#/new?tab=income&account=${account}${paise ? `&say=${encodeURIComponent(`received ${(paise / 100).toFixed(2)} in ${a?.name ?? ''}`)}` : ''}`}><Check size={18} aria-hidden="true" /> Got it? Add as income</a>

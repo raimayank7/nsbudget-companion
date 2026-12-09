@@ -1,5 +1,6 @@
 /* Planning, part 2 (owner 6 Dec 2026): documents and renewals with a photo, gold by weight, and spending rules (with a Home card).
    Nothing here adds entries. Documents and rules are automatic items (how doc / limit); gold is a holding with its karat. */
+import { PlainError } from '../core/model';
 import { useState } from 'react';
 import { expiryOf, rulesOf, type Auto } from '../core/auto';
 import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db';
@@ -58,8 +59,8 @@ export function KeepParts({ view }: { view: Overview }) {
 
   const saveDoc = (): void => void job.run('Saving…', async () => {
     if (!doc) return;
-    if (!doc.name.trim()) throw new Error('Type a name, for example Car insurance.');
-    if (!doc.end) throw new Error('Choose the expiry or renewal date.');
+    if (!doc.name.trim()) throw new PlainError('Type a name, for example Car insurance.');
+    if (!doc.end) throw new PlainError('Choose the expiry or renewal date.');
     const data: Auto = { name: doc.name.trim().slice(0, 80), how: 'doc', account: '', on: true, start: today() < doc.end ? today() : doc.end, end: doc.end, before: Math.min(365, Math.max(0, parseInt(doc.before || '30', 10) || 0)) };
     const months = parseInt(doc.months, 10) || 0;
     if (months) data.months = Math.min(600, months);
@@ -74,8 +75,8 @@ export function KeepParts({ view }: { view: Overview }) {
   const saveRule = (): void => void job.run('Saving…', async () => {
     if (!rule) return;
     const amount = readMoney(rule.amount, currency) ?? 0;
-    if (!rule.other && !rule.match.trim()) throw new Error('Choose a category, or type a shop name, or both.');
-    if (!amount) throw new Error('Type the most you want to spend in a month.');
+    if (!rule.other && !rule.match.trim()) throw new PlainError('Choose a category, or type a shop name, or both.');
+    if (!amount) throw new PlainError('Type the most you want to spend in a month.');
     const typed = rule.name.trim() || rule.match.trim();
     const name = (typed ? typed.charAt(0).toUpperCase() + typed.slice(1) : '') || view.byId.get(rule.other)?.name || 'Spending rule';
     const data: Auto = { name: name.slice(0, 80), how: 'limit', account: '', on: true, start: today(), amount };
@@ -88,7 +89,7 @@ export function KeepParts({ view }: { view: Overview }) {
   });
   const saveGold = (): void => void job.run('Saving…', async () => {
     if (!gold) return;
-    if (!/^\d{1,6}(\.\d{1,3})?$/.test(gold.grams.trim()) || !(parseFloat(gold.grams) > 0)) throw new Error('Type the weight in grams, for example 10 or 8.5.');
+    if (!/^\d{1,6}(\.\d{1,3})?$/.test(gold.grams.trim()) || !(parseFloat(gold.grams) > 0)) throw new PlainError('Type the weight in grams, for example 10 or 8.5.');
     const commands: Command[] = [];
     let account = gold.account;
     if (!account) {
@@ -108,7 +109,7 @@ export function KeepParts({ view }: { view: Overview }) {
   });
   const revalue = (): void => void job.run('Saving…', async () => {
     const r = readMoney(rate, currency) ?? 0;
-    if (!r) throw new Error('Type today\'s rate for 1 gram of 24 carat gold.');
+    if (!r) throw new PlainError('Type today\'s rate for 1 gram of 24 carat gold.');
     const commands: Command[] = golds.map((x) => ({ do: 'extra.edit', id: x.id, rev: x.rev, fields: { kind: 'holding', data: { ...x.data, value: Math.round((parseFloat(x.data.units || '0') * r * x.data.karat!) / 24), date: today() } } }));
     if (commands.length) saved(await apply(newId(), commands));
     await setDevice('gold-rate', { rate: r, date: today() });
