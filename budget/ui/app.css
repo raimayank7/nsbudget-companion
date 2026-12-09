@@ -919,7 +919,7 @@ meter{width:100%;height:14px}
 /* The helper's own page and tab (owner 9 Dec 2026) */
 .tab-face{display:block;object-fit:contain;margin:-3px 0 -1px;position:relative}
 .bottom a[aria-current] .tab-face{filter:drop-shadow(0 0 4px var(--ac-soft))}
-.helper-page{display:flex;flex-direction:column;gap:12px;max-width:720px}
+.helper-page{display:flex;flex-direction:column;gap:12px}
 .helper-hero{display:flex;align-items:flex-end;gap:14px}.helper-hero h1{margin:0}.helper-hero p{margin:4px 0 0}
 .chat{border:1px solid var(--thin);border-radius:16px;background:var(--card);padding:12px;max-height:min(52vh,520px);overflow-y:auto}
 .chat-list{display:flex;flex-direction:column;gap:10px}
@@ -961,23 +961,28 @@ body:has(.on-helper) .bottom .plus{display:none}
 .helper-menu-list>:is(a,button):is(:hover,:focus-visible){background:var(--band)}
 .helper-menu-list .help{margin:6px 10px 4px;font-size:.8rem}
 dialog.helper-settings{padding:16px 18px 22px;overflow-y:auto}.helper-settings h2{margin:0}.helper-settings .row.spread{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.helper-page .chat{flex:1;min-height:0;max-height:none;border:0;background:none;padding:4px 0;border-radius:0;overflow:visible}
-.helper-page{min-height:calc(100dvh - var(--bar) - 90px)}.helper-page .quick-asks{margin-top:auto}
 
-/* Helper tab on a computer (owner screenshot 9 Dec 2026: "does this look like a helper area on desktop?"): the chat fills the
-   left, a side panel on the right holds the helper (big), its menu and the questions to ask, like a desktop chat program */
+/* Helper tab made from NSBudget's own pieces (owner 9 Dec 2026: "should look like a part of NSBudget"): page title, the helper
+   in their wardrobe place (Streak page), the chat in a normal card, questions and links as list rows (Home "Needs your attention") */
+.helper-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.helper-head h1{margin:0}.helper-head p{margin:4px 0 0}
+.helper-head .helper-menu{position:relative;top:auto;right:auto;flex:none}
+.helper-cols{display:flex;flex-direction:column;gap:12px}
+.helper-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.helper-stage{position:relative;height:190px;margin:0;justify-content:flex-start;padding-left:4%}
+.helper-stage .gullu{margin-bottom:-6px}
+.stage-say{position:absolute;left:calc(4% + 180px);top:22px;right:16px;max-width:420px;margin:0;padding:10px 14px;border-radius:16px 16px 16px 4px;background:var(--card);border:1px solid var(--thin);box-shadow:var(--shadow);font-weight:600}
+.chat-card{margin:0;display:flex;flex-direction:column;gap:8px}.chat-card h2{margin:0}
+.chat-card .chat{border:0;background:none;padding:0;border-radius:0;max-height:none;overflow:visible}
+.chat-card .chat-box{background:var(--card);padding:6px 0 0}
+.helper-side .todo{margin:0 0 12px}
+.helper-side button.item{width:100%;border:0;border-radius:0;background:none;box-shadow:none;font:inherit;text-align:left;justify-content:flex-start;cursor:pointer}
+.helper-side button.item:hover,.helper-side a.item:hover{background:var(--band)}
+.helper-side .item .text strong{font-weight:600}
+.helper-side .item>svg:last-child{color:var(--soft);flex:none}
+.quick-asks{display:block;overflow:visible;padding:0;margin:0}
+@media(max-width:959px){.helper-more{display:none}.helper-stage{height:150px}.helper-stage .gullu{width:130px}.stage-say{left:150px;top:14px;font-size:.92rem}}
 @media(min-width:1180px){
-  .helper-page{display:grid;max-width:none;grid-template-columns:minmax(0,1fr) clamp(320px,24vw,400px);grid-template-rows:auto auto auto 1fr auto;
-    grid-template-areas:"chat hero" "chat prob" "chat asks" "chat ." "box .";column-gap:24px;row-gap:12px;height:calc(100dvh - var(--bar) - 64px);min-height:520px}
-  .helper-page>.helper-problem{grid-area:prob}
-  .helper-page .chat{grid-area:chat;overflow-y:auto;padding:16px 18px;border:1px solid var(--thin);border-radius:18px;background:var(--card)}
-  .helper-page .chat-line{max-width:min(72%,760px)}
-  .helper-page .chat-box{grid-area:box;position:static;padding:0}
-  .helper-page .helper-hero{grid-area:hero;flex-direction:column;align-items:center;text-align:center;gap:6px;
-    padding:22px 18px 18px;border:1px solid var(--thin);border-radius:18px;background:var(--card)}
-  .helper-page .helper-hero svg:not(.helper-menu svg){width:200px;height:auto}
-  .helper-page .helper-hero .helper-menu{top:10px;right:10px}
-  .helper-page .quick-asks{grid-area:asks;flex-direction:column;flex-wrap:nowrap;overflow:visible;margin:0;padding:0 0 2px}
-  .helper-page .quick-asks::before{content:"Ask me";font-weight:700;color:var(--soft);font-size:.85rem;margin:0 2px 2px}
-  .helper-page .quick-asks .chip{white-space:normal;text-align:left;justify-content:flex-start;border-radius:12px;width:100%}
+  .helper-cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,400px);gap:16px;align-items:start}
+  .helper-side{position:sticky;top:12px}
+  .chat-card .chat{min-height:220px;max-height:calc(100dvh - var(--bar) - 420px);overflow-y:auto;padding-right:4px}
 }
