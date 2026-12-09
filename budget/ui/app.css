@@ -1049,3 +1049,5 @@ dialog.helper-settings{padding:16px 18px 22px;overflow-y:auto}.helper-settings h
   .helper-page[style*="--hp-h"] .helper-side{min-height:0;overflow-y:auto}
   main:has(.helper-page[style*="--hp-h"]){padding-bottom:0!important}
 }
+/* the helper's bubble on a phone: its buttons are full touch size like every other button (Companion screen test 10 Dec 2026) */
+@media(max-width:959px),(pointer:coarse){.buddy .bubble .row .button,.buddy .bubble .row button:not(.close),.buddy .bubble .tell-row button{min-height:44px}.buddy .bubble .close{min-width:44px;min-height:44px}}

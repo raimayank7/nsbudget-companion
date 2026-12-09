@@ -27,7 +27,11 @@ client.onCopy = refresh;
 /* "Saved" must mean saved on the phone. These words are used only just after a change made here. */
 setWords((text) => {
   const { id, at, done } = client.lastSave;
-  if (!text || !id || Date.now() - at > 1500 || !/saved|added|trash|undone|restored|changed|marked|skipped/i.test(text) || /\bnot\b|could/i.test(text)) return text;
+  if (!text || !id || Date.now() - at > 1500 || !/saved|added|trash|undone|restored|changed|marked|skipped/i.test(text) || /\bnot\b|could/i.test(text)) {
+    /* a message with details that comes a moment after its last change ("600 entries added, in 3 parts") is kept for "Saved on your phone" */
+    if (text && /added/i.test(text) && /\d/.test(text)) lead = text;
+    return text;
+  }
   const { link, loading, remembered, storeProblem, jobs } = client.state;
   const where = done ? 'Saved on your phone.'
     : link === 'on' && !loading && !jobs.some((j) => j.stuck) ? 'Sending to your phone…'

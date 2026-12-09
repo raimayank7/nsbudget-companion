@@ -147,7 +147,8 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         notices, name: getPref('gname'), helper: helperName(), hello: persona().hello,
         hour: new Date().getHours(), first: store.get('day') !== day, todayCount, entries,
         late: bills.filter((b) => b.date < day && (b.status === 'open' || b.status === 'part')).length,
-        backup: news ? news.text : '', over, incomes,
+        /* a backup reminder (NSBudget) or another reminder with its own screen (the Companion: changes waiting for the phone) */
+        backup: news && news.to.endsWith('/backup') ? news.text : '', note: news && !news.to.endsWith('/backup') ? { text: news.text, to: news.to.startsWith('#') ? news.to : '#' + news.to } : undefined, over, incomes,
         recurring: autos.filter((x) => ['regular', 'move', 'emi'].includes(x.data.how)).length,
         budgets: view.extras.filter((x) => x.kind === 'plan' && x.state === 'live').length,
         payday: recent.some((e) => e.date === day && (e.kind === 'salary' || e.kind === 'income')),

@@ -127,11 +127,21 @@ export function change(move: Move, update: () => void): void {
   }
   const root = document.documentElement;
   root.dataset.move = move;
+  let ran = false;
   const t = running = document.startViewTransition(async () => {
+    ran = true;
     flushSync(update);
     await settled();
     if (mine === turn) finish();
   });
+  /* The browser starts the movement only when the window draws a frame. A window partly covered or not being drawn may not,
+     so after 0.6 seconds the screen changes without the movement (Companion test 10 Dec 2026: the screen stayed put). */
+  setTimeout(() => {
+    if (ran || mine !== turn) return;
+    t.skipTransition();
+    flushSync(update);
+    void settled().then(() => mine === turn && finish());
+  }, 600);
   const end = (): void => {
     if (mine !== turn) return;
     delete root.dataset.move;
