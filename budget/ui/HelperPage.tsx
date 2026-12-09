@@ -9,7 +9,7 @@ import { isMoney } from './entry';
 import { say } from './kit';
 import { setLine, addLine, type Line } from './helperlog';
 import { Amount } from './kit';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { feel } from './motion';
 import { greeting } from '../core/talk';
 import type { Overview } from '../core/read';
@@ -38,6 +38,22 @@ export function HelperPage({ view }: { view: Overview }) {
   const closeMenu = (): void => { if (menu.current) menu.current.open = false; };
   const settings = (): void => { closeMenu(); box.current?.showModal(); };
   const name = helperName();
+  /* on a computer the page is locked to the window and only the chat scrolls (owner 9 Dec 2026): the space between the page's top
+     and the status bar is measured, so a window title bar, browser bars or zoom never push the typing box out of sight */
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const fit = (): void => {
+      const el = page.current;
+      if (!el) return;
+      if (innerWidth < 1180) { el.style.removeProperty('--hp-h'); return; }
+      const bar = document.querySelector<HTMLElement>('.statusbar');
+      const under = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().height : 0;
+      el.style.setProperty('--hp-h', Math.max(440, Math.floor(innerHeight - (el.getBoundingClientRect().top + scrollY) - under - 14)) + 'px');
+    };
+    fit();
+    addEventListener('resize', fit);
+    return () => removeEventListener('resize', fit);
+  }, []);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [log.length]);
   /* the menu closes when tapping elsewhere or pressing Escape */
   useEffect(() => {
@@ -62,7 +78,7 @@ export function HelperPage({ view }: { view: Overview }) {
   if (!chosen) return <ChooseHelper />;
   const pl = placeOf();
   return (
-    <div className="helper-page" data-helper-page>
+    <div className="helper-page" data-helper-page ref={page}>
       {/* built from NSBudget's own pieces (owner 9 Dec 2026: "it should look like a part of NSBudget, not another screen"): a page
           title like every page, the helper standing in their wardrobe place like the Streak page, the chat in a normal card, and
           questions to ask as list rows like "Needs your attention" */}

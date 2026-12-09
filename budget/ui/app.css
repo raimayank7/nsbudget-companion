@@ -1038,3 +1038,14 @@ dialog.helper-settings{padding:16px 18px 22px;overflow-y:auto}.helper-settings h
   .helper-page .helper-cols,.helper-page .helper-main,.helper-page .chat-card{flex:1}
   .helper-page .chat-card{display:flex;flex-direction:column}.helper-page .chat-card .chat{flex:1}
 }
+/* computer: the Helper tab is exactly as tall as the window allows (--hp-h, measured in HelperPage); the page never scrolls, the
+   chat scrolls inside its card, the right column scrolls by itself only if it ever does not fit (owner 9 Dec 2026) */
+@media(min-width:1180px){
+  .helper-page[style*="--hp-h"]{height:var(--hp-h);min-height:0;overflow:hidden}
+  .helper-page[style*="--hp-h"] .helper-cols{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .helper-page[style*="--hp-h"] .helper-main{display:flex;flex-direction:column;min-height:0}
+  .helper-page[style*="--hp-h"] .chat-card{flex:1;min-height:0;display:flex;flex-direction:column}
+  .helper-page[style*="--hp-h"] .chat-card .chat{flex:1;min-height:0;height:auto;overflow-y:auto}
+  .helper-page[style*="--hp-h"] .helper-side{min-height:0;overflow-y:auto}
+  main:has(.helper-page[style*="--hp-h"]){padding-bottom:0!important}
+}
