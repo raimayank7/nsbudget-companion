@@ -967,17 +967,17 @@ dialog.helper-settings{padding:16px 18px 22px;overflow-y:auto}.helper-settings h
 /* Helper tab on a computer (owner screenshot 9 Dec 2026: "does this look like a helper area on desktop?"): the chat fills the
    left, a side panel on the right holds the helper (big), its menu and the questions to ask, like a desktop chat program */
 @media(min-width:1180px){
-  .helper-page{display:grid;max-width:1280px;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto 1fr auto;
-    grid-template-areas:"prob side" "chat side" "box side";column-gap:24px;row-gap:12px;height:calc(100dvh - var(--bar) - 64px);min-height:520px}
+  .helper-page{display:grid;max-width:none;grid-template-columns:minmax(0,1fr) clamp(320px,24vw,400px);grid-template-rows:auto auto auto 1fr auto;
+    grid-template-areas:"chat hero" "chat prob" "chat asks" "chat ." "box .";column-gap:24px;row-gap:12px;height:calc(100dvh - var(--bar) - 64px);min-height:520px}
   .helper-page>.helper-problem{grid-area:prob}
   .helper-page .chat{grid-area:chat;overflow-y:auto;padding:16px 18px;border:1px solid var(--thin);border-radius:18px;background:var(--card)}
-  .helper-page .chat-line{max-width:72%}
+  .helper-page .chat-line{max-width:min(72%,760px)}
   .helper-page .chat-box{grid-area:box;position:static;padding:0}
-  .helper-page .helper-hero{grid-area:side;align-self:start;flex-direction:column;align-items:center;text-align:center;gap:6px;
+  .helper-page .helper-hero{grid-area:hero;flex-direction:column;align-items:center;text-align:center;gap:6px;
     padding:22px 18px 18px;border:1px solid var(--thin);border-radius:18px;background:var(--card)}
-  .helper-page .helper-hero svg:not(.helper-menu svg){width:190px;height:auto}
+  .helper-page .helper-hero svg:not(.helper-menu svg){width:200px;height:auto}
   .helper-page .helper-hero .helper-menu{top:10px;right:10px}
-  .helper-page .quick-asks{grid-area:side;align-self:end;flex-direction:column;flex-wrap:nowrap;overflow:visible;margin:0;padding:0 0 2px}
+  .helper-page .quick-asks{grid-area:asks;flex-direction:column;flex-wrap:nowrap;overflow:visible;margin:0;padding:0 0 2px}
   .helper-page .quick-asks::before{content:"Ask me";font-weight:700;color:var(--soft);font-size:.85rem;margin:0 2px 2px}
   .helper-page .quick-asks .chip{white-space:normal;text-align:left;justify-content:flex-start;border-radius:12px;width:100%}
 }
