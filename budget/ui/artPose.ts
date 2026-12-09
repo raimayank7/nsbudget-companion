@@ -38,6 +38,7 @@ export class Poser {
   private starts = 0;
   private cur = '';
   private prev = '';
+  private coins = new Map<string, SVGGraphicsElement>();
   private mix = 1;
   private act = '';
   private until = 0;
@@ -46,6 +47,8 @@ export class Poser {
   private scan(): void {
     this.imgs.clear();
     this.svg.querySelectorAll<SVGGraphicsElement>('[data-pose]').forEach((i) => this.imgs.set(i.dataset.pose!, i));
+    this.coins.clear();
+    this.svg.querySelectorAll<SVGGraphicsElement>('[data-coinpose]').forEach((i) => this.coins.set(i.dataset.coinpose!, i));
     this.patches.clear();
     this.svg.querySelectorAll<SVGGraphicsElement>('[data-patch]').forEach((i) => this.patches.set(i.dataset.patch!, i));
   }
@@ -147,6 +150,9 @@ export class Poser {
       const o = p === this.cur ? this.mix : p === this.prev ? 1 - this.mix : 0;
       const s = o > 0.999 ? '1' : o < 0.001 ? '0' : o.toFixed(2);
       if (el.style.opacity !== s) el.style.opacity = s;
+      /* the coin's sign goes with its picture */
+      const c = this.coins.get(p);
+      if (c && c.style.opacity !== s) c.style.opacity = s;
     }
   }
 }

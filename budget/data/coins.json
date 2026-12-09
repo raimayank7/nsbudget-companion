@@ -1,0 +1,162 @@
+{
+ "gullu-blink": [
+  59.83,
+  29.17,
+  8.5
+ ],
+ "gullu-cheer": [
+  59.83,
+  29.5,
+  8.5
+ ],
+ "gullu-cricket-blink": [
+  59.5,
+  29.83,
+  8.5
+ ],
+ "gullu-cricket-cheer": [
+  59.5,
+  30.17,
+  8.5
+ ],
+ "gullu-cricket-happy": [
+  59.5,
+  29.83,
+  8.5
+ ],
+ "gullu-cricket-talk": [
+  59.5,
+  30.5,
+  8.5
+ ],
+ "gullu-cricket-wave": [
+  59.5,
+  30.17,
+  8.5
+ ],
+ "gullu-happy": [
+  59.83,
+  29.17,
+  8.5
+ ],
+ "gullu-kurta-blink": [
+  60.17,
+  29.83,
+  8.5
+ ],
+ "gullu-kurta-cheer": [
+  59.83,
+  30.17,
+  8.5
+ ],
+ "gullu-kurta-happy": [
+  60.17,
+  29.83,
+  8.5
+ ],
+ "gullu-kurta-talk": [
+  59.83,
+  30.17,
+  8.5
+ ],
+ "gullu-kurta-wave": [
+  59.83,
+  29.83,
+  8.5
+ ],
+ "gullu-proud": [
+  59.83,
+  29.17,
+  8.5
+ ],
+ "gullu-sleep": [
+  60.0,
+  29.0,
+  8.33
+ ],
+ "gullu-surprise": [
+  60.17,
+  29.5,
+  8.5
+ ],
+ "gullu-talk": [
+  59.83,
+  29.17,
+  8.5
+ ],
+ "gullu-think": [
+  59.83,
+  29.17,
+  8.5
+ ],
+ "gullu-thumbs": [
+  59.83,
+  29.5,
+  8.5
+ ],
+ "gullu-traveller-blink": [
+  59.83,
+  30.17,
+  8.5
+ ],
+ "gullu-traveller-cheer": [
+  60.17,
+  30.17,
+  8.5
+ ],
+ "gullu-traveller-happy": [
+  60.17,
+  29.83,
+  8.5
+ ],
+ "gullu-traveller-talk": [
+  59.83,
+  29.83,
+  8.5
+ ],
+ "gullu-traveller-wave": [
+  59.83,
+  30.17,
+  8.5
+ ],
+ "gullu-wave": [
+  59.83,
+  29.17,
+  8.5
+ ],
+ "gullu-winter-blink": [
+  60.17,
+  29.83,
+  8.5
+ ],
+ "gullu-winter-cheer": [
+  59.67,
+  30.0,
+  8.33
+ ],
+ "gullu-winter-happy": [
+  59.67,
+  30.0,
+  8.33
+ ],
+ "gullu-winter-talk": [
+  59.67,
+  30.33,
+  8.67
+ ],
+ "gullu-winter-wave": [
+  59.67,
+  30.0,
+  8.33
+ ],
+ "gullu-worry": [
+  60.17,
+  29.17,
+  8.5
+ ],
+ "gullu-yawn": [
+  60.17,
+  29.17,
+  8.5
+ ]
+}

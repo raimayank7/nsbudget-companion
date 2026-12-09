@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import FACE from '../data/facepatch.json';
 import ARMS from '../data/armparts.json';
 import CLIPS from '../data/clips.json';
+import COINS from '../data/coins.json';
+import type { ReactNode } from 'react';
 
 type Arm = [number, number, number, number, number, number];
 import { POSES, artUrl, firstPose, type Who } from './artPose';
@@ -15,7 +17,7 @@ import { setOutfit } from './wardrobe';
 
 const calm = (): boolean => 'still' in document.documentElement.dataset || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function HelperArt({ who, mood, outfit = '' }: { who: Who; mood: string; outfit?: string }) {
+export function HelperArt({ who, mood, outfit = '', coin }: { who: Who; mood: string; outfit?: string; coin?: ReactNode }) {
   const [all, setAll] = useState(false);
   useEffect(() => {
     if (all || calm()) return;
@@ -53,6 +55,10 @@ export function HelperArt({ who, mood, outfit = '' }: { who: Who; mood: string; 
       )))}
       {clip && all ? <image data-clip={clip[4]} href={`./helpers/clips/${who}-${name}alive.webp`} x={clip[0]} y={clip[1]} width={clip[2]} height={clip[3]} preserveAspectRatio="none" opacity={0} /> : null}
       {patches.map(([p, x, y, w, h]) => <image key={'face-' + name + p} data-patch={p} href={`./helpers/mask/${who}-${name}${p}.webp`} x={x} y={y} width={w} height={h} preserveAspectRatio="none" opacity={0} />)}
+      {/* the currency sign on each picture's own coin (scripts/coin_spots.py, owner 9 Dec 2026: "sign is a little off"); the sign is
+          drawn for a coin of radius 7.5 centred at (60, 15), so it is moved and sized to the coin found in that picture */}
+      {coin ? list.map((p) => { const c = (COINS as unknown as Record<string, [number, number, number]>)[`${who}-${name}${p}`]; return c ? (
+        <g key={'coin-' + name + p} data-coinpose={p} opacity={p === start ? 1 : 0} transform={`translate(${c[0]} ${c[1]}) scale(${(c[2] / 7.5).toFixed(3)}) translate(-60 -15)`}>{coin}</g>) : null; }) : null}
     </g>
   );
 }

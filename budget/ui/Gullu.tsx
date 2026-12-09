@@ -120,8 +120,7 @@ export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = 
         <ellipse data-p="talk" cx="60" cy="73" rx="5.5" ry="1" fill={ink} style={{ opacity: 0 }} />
         </g>
         {/* the new pictures (9 Dec 2026), with the currency sign on the blank coin in the picture */}
-        <HelperArt who="gullu" mood={mood} outfit={outfitOf('gullu')} />
-        <g className="art-coin" transform="translate(0 12.6)">{coinSign()}</g>
+        <HelperArt who="gullu" mood={mood} outfit={outfitOf('gullu')} coin={coinSign()} />
         {/* festival looks (festival.ts): drawn by us, all small, the face always stays clear */}
         <g className="on-lid">{deco === 'santa' ? <g data-deco="santa"><path d="M43 24Q55 -6 78 21z" fill="#d23b3b" /><rect x="40" y="19" width="40" height="8" rx="4" fill="#fff" /><circle cx="58" cy="-2" r="5" fill="#fff" /></g> : null}</g>
         {deco === 'colours' ? <g data-deco="colours" opacity=".6"><circle cx="34" cy="62" r="6" fill="#ff4fa3" /><circle cx="88" cy="92" r="5" fill="#2ecc71" /><circle cx="76" cy="44" r="4" fill="#ffd43b" /><circle cx="38" cy="94" r="4.5" fill="#4dabf7" /><circle cx="90" cy="64" r="3.5" fill="#be4bdb" /></g> : null}
