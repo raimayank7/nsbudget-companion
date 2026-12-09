@@ -810,3 +810,7 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .ow-support .button { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
 .ow-heart { width: 48px; height: 48px; flex: none; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, #e5484d 18%, var(--card)); color: #e5484d; }
 .ow-support .ow-row p { margin: 0 0 6px; }
+/* the helpers' pictures (9 Dec 2026): shown once the first picture has loaded; the drawn figure is the stand-in until then */
+.gullu:not([data-art]) .helper-art,.gullu:not([data-art]) .art-coin{display:none}
+.gullu[data-art] .drawn,.gullu[data-art] [data-n="restCoins"],.gullu[data-art] [data-n^="coin"]{display:none}
+.gullu[data-art] .on-lid{transform:translate(0,13px)}

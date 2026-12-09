@@ -3,9 +3,12 @@
      The account number shows only its last 4 digits until Show is pressed.
    - Receive money: a QR made on the phone from the UPI ID (with an amount and note if wanted). The payer scans it with any UPI
      app. The QR can be shared as a picture. NSBudget never sees or checks the payment; add it as income when it arrives. */
-import encodeQR from 'qr';
+/* the QR maker loads only when a QR is shown (Batch 1 speed, 8 Dec 2026): it was 44 KB of every start */
+type Encode = typeof import('qr').default;
+let encodeQR: Encode | null = null;
+const loadQR = async (): Promise<Encode> => (encodeQR ??= (await import('qr')).default);
 import { Check, Copy, Eye, EyeOff, Pencil, QrCode as QrIcon, Share2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { apply, newId } from '../core/db';
 import { isIfsc, isUpi, type ExtraOf, type PayInfo } from '../core/extras';
 import type { Account } from '../core/model';
@@ -104,7 +107,7 @@ function PayForm({ account, item, done }: { account: Account; item?: ExtraOf<'pa
 
 /* The QR as a picture to share: white card, the QR, the name, the UPI ID and the amount. */
 async function qrPicture(link: string, lines: string[]): Promise<Blob> {
-  const rows = encodeQR(link, 'raw', { ecc: 'medium', border: 4 });
+  const rows = (await loadQR())(link, 'raw', { ecc: 'medium', border: 4 });
   const cell = 10, size = rows.length * cell, w = size + 80, h = size + 80 + lines.length * 34;
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -145,13 +148,15 @@ export function ReceiveBox({ view, only, pick = false }: { view: Overview; only:
   const paise = amount ? readMoney(amount, currency) ?? 0 : 0;
   const name = p?.holder || view.settings.name;
   const link = p ? upiLink({ upi: p.upi, name, amount: paise, note }) : '';
+  const [qrReady, setQrReady] = useState(!!encodeQR);
+  useEffect(() => { if (!encodeQR) void loadQR().then(() => setQrReady(true)); }, []);
   const qr = useMemo(() => {
-    if (!link) return null;
+    if (!link || !qrReady || !encodeQR) return null;
     const rows = encodeQR(link, 'raw', { ecc: 'medium', border: 4 });
     let d = '';
     rows.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x} ${y}h1v1h-1z`; }));
     return { size: rows.length, d };
-  }, [link]);
+  }, [link, qrReady]);
   if (!withUpi.length) return null;
   return (
     <div className="receive-box" data-receive>

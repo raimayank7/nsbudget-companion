@@ -14,7 +14,10 @@ export type Question = (
   | { kind: 'balance'; account: string }
   | { kind: 'due'; name: string }
   | { kind: 'afford'; amount: number }
-  | { kind: 'top'; period: Period }) & { lang?: Lang };
+  | { kind: 'top'; period: Period }
+  /* Batch 1 (8 Dec 2026): "how much did I save this month?", "how much do I usually spend on food?" */
+  | { kind: 'saved'; period: Period }
+  | { kind: 'usual'; account: string }) & { lang?: Lang };
 
 export function periodOf(t: string, today: string): Period {
   const month = today.slice(0, 8) + '01';
@@ -23,6 +26,18 @@ export function periodOf(t: string, today: string): Period {
   if (/\b(this|last 7 days|past) week\b|\blast 7 days\b/i.test(t)) return { from: addDays(today, -6), to: today, words: 'in the last 7 days' };
   if (/\blast month\b/i.test(t)) { const to = addDays(month, -1); return { from: to.slice(0, 8) + '01', to, words: 'last month' }; }
   if (/\b(this|current) year\b/i.test(t)) return { from: today.slice(0, 5) + '01-01', to: today, words: 'this year' };
+  /* a month by name: the latest one that has started ("petrol in March" in December = this year's March) */
+  const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const mm = t.toLowerCase().match(/\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b/);
+  if (mm && !/\bmay i\b/i.test(t)) {
+    const i = MONTHS.findIndex((m) => m.startsWith(mm[1]!.slice(0, 3)));
+    let y = Number(today.slice(0, 4));
+    if (i + 1 > Number(today.slice(5, 7))) y -= 1;
+    const from = `${y}-${String(i + 1).padStart(2, '0')}-01`;
+    const next = i === 11 ? `${y + 1}-01-01` : `${y}-${String(i + 2).padStart(2, '0')}-01`;
+    const to = addDays(next, -1) < today ? addDays(next, -1) : today;
+    return { from, to, words: 'in ' + MONTHS[i]!.charAt(0).toUpperCase() + MONTHS[i]!.slice(1) + (y !== Number(today.slice(0, 4)) ? ' ' + y : '') };
+  }
   return { from: month, to: today, words: 'this month' };
 }
 
@@ -50,6 +65,8 @@ export function readQuestion(said: string, lists: { out: Named[]; in: Named[]; m
   }
   /* where did the money go: the biggest categories */
   if (/\bwhere\b.*\b(money|spend|spent|go|went|gone)\b|\b(most|biggest|top)\b.*\b(spend|spent|spending|expense|money|went)\b|\b(spend|spent)\b.*\b(most|the most)\b/i.test(t)) return { kind: 'top', period: periodOf(t, today) };
+  if (/\b(save|saved|saving|savings|bachat|bachaya|bachai)\b/i.test(t) && /\b(how much|kitna|kitni|did i|have i)\b/i.test(t) && !/\b(balance|account)\b/i.test(t)) return { kind: 'saved', period: periodOf(t, today) };
+  if (/\b(usually|normally|average|typical|per month|a month|every month)\b/i.test(t) && /\b(spend|spent|spending|expense)\b/i.test(t)) return { kind: 'usual', account: find(t, lists.out) };
   if (/\b(when|due|next)\b/i.test(t) && !/\b(spend|spent|earn|earned|balance|owe)\b/i.test(t)) {
     const low = t.toLowerCase();
     const bill = lists.bills.filter((b) => low.includes(b.toLowerCase()) || b.toLowerCase().split(/\s+/).some((w) => w.length > 3 && low.includes(w))).sort((a, b) => b.length - a.length)[0];

@@ -10,6 +10,7 @@ import { signOf } from '../core/currency';
 import type { Look } from '../core/festival';
 import { helper } from './helper';
 import { Nidhi } from './Nidhi';
+import { HelperArt } from './HelperArt';
 
 /* The motion engine (gulluLife.ts) moves every part: breathing, swaying, blinking, hops with squash and stretch, arms, the coin,
    little walks, and a talking mouth. A tap makes it hop; `poke` asks for a hop (something was saved); `cue` asks for any action. */
@@ -86,6 +87,7 @@ export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = 
     <svg ref={ref} onPointerDown={tap} data-who="gullu" style={look ? ({ '--lx': `${(look.x * 3).toFixed(2)}px`, '--ly': `${(look.y * 2).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'gullu g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <ellipse cx="60" cy="113" rx="32" ry="4.5" fill="#000" opacity=".12" className="g-shadow" data-p="shadow" />
       <g className="g-hop" data-p="hop"><g className="g-body" data-p="body">
+        <g className="drawn">
         {/* feet */}
         <ellipse data-p="footL" cx="46" cy="106" rx="9" ry="5" fill="#a9532b" /><ellipse data-p="footR" cx="74" cy="106" rx="9" ry="5" fill="#a9532b" />
         {/* the clay pot */}
@@ -107,20 +109,25 @@ export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = 
         {/* the coin in the slot */}
         <g className="g-coin" data-p="coin"><circle cx="60" cy="15" r="7.5" fill="#e7c56d" stroke="#c4952f" strokeWidth="2" />{coinSign()}</g>
         {/* left arm, and the right arm that waves or cheers */}
-        <path className="g-arm-l" data-p="armL" d="M24 78q-13 0-19-11" stroke="#a24d25" strokeWidth="7" strokeLinecap="round" fill="none" />
-        <path className="g-arm-r" data-p="armR" d={mood === 'think' ? 'M97 78q-4 12-22 6' : mood === 'cheer' || mood === 'wave' ? 'M96 76q13 0 19-11' : 'M96 78q13 0 19-11'} stroke="#a24d25" strokeWidth="7" strokeLinecap="round" fill="none" />
+        {/* arms with small round hands (owner 8 Dec 2026: the plain sticks looked like pot handles) */}
+        <g className="g-arm-l" data-p="armL"><path d="M24 78q-13 0-19-11" stroke="#a24d25" strokeWidth="7" strokeLinecap="round" fill="none" /><circle cx="5" cy="66" r="5.6" fill="#c8703f" stroke="#a24d25" strokeWidth="1.6" /></g>
+        <g className="g-arm-r" data-p="armR"><path d={mood === 'think' ? 'M97 78q-4 12-22 6' : mood === 'cheer' || mood === 'wave' ? 'M96 76q13 0 19-11' : 'M96 78q13 0 19-11'} stroke="#a24d25" strokeWidth="7" strokeLinecap="round" fill="none" />{mood === 'think' ? <circle cx="74" cy="83" r="5.6" fill="#c8703f" stroke="#a24d25" strokeWidth="1.6" /> : <circle cx="115" cy={mood === 'cheer' || mood === 'wave' ? 64 : 66} r="5.6" fill="#c8703f" stroke="#a24d25" strokeWidth="1.6" />}</g>
         {/* face */}
         <circle cx="38" cy="70" r="5.5" fill="#f08a7e" opacity=".55" /><circle cx="82" cy="70" r="5.5" fill="#f08a7e" opacity=".55" />
         {eyes}{brows}
         <g data-p="mouth" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none">{mouth}</g>
         <ellipse data-p="talk" cx="60" cy="73" rx="5.5" ry="1" fill={ink} style={{ opacity: 0 }} />
+        </g>
+        {/* the new pictures (9 Dec 2026), with the currency sign on the blank coin in the picture */}
+        <HelperArt who="gullu" mood={mood} />
+        <g className="art-coin" transform="translate(0 12.6)">{coinSign()}</g>
         {/* festival looks (festival.ts): drawn by us, all small, the face always stays clear */}
-        {deco === 'santa' ? <g data-deco="santa"><path d="M43 24Q55 -6 78 21z" fill="#d23b3b" /><rect x="40" y="19" width="40" height="8" rx="4" fill="#fff" /><circle cx="58" cy="-2" r="5" fill="#fff" /></g> : null}
+        <g className="on-lid">{deco === 'santa' ? <g data-deco="santa"><path d="M43 24Q55 -6 78 21z" fill="#d23b3b" /><rect x="40" y="19" width="40" height="8" rx="4" fill="#fff" /><circle cx="58" cy="-2" r="5" fill="#fff" /></g> : null}</g>
         {deco === 'colours' ? <g data-deco="colours" opacity=".6"><circle cx="34" cy="62" r="6" fill="#ff4fa3" /><circle cx="88" cy="92" r="5" fill="#2ecc71" /><circle cx="76" cy="44" r="4" fill="#ffd43b" /><circle cx="38" cy="94" r="4.5" fill="#4dabf7" /><circle cx="90" cy="64" r="3.5" fill="#be4bdb" /></g> : null}
         {deco === 'tricolour' ? <g data-deco="tricolour"><rect x="26" y="83" width="14" height="3.4" rx="1" fill="#ff9933" /><rect x="26" y="86.4" width="14" height="3.4" fill="#fff" /><rect x="26" y="89.8" width="14" height="3.4" rx="1" fill="#138808" /><circle cx="33" cy="88.1" r="1.2" fill="#000080" /></g> : null}
         {deco === 'diya' ? <g data-deco="diya"><ellipse cx="106" cy="103" rx="14" ry="10" fill="#ffb020" opacity=".18" /><path d="M95 104q11 9 22 0z" fill="#c8663a" stroke="#8a3d1c" strokeWidth=".8" /><path d="M106 103q-4-6 0-13q4 7 0 13z" fill="#ffb020" /><path d="M106 102q-1.8-3 0-6q1.8 3 0 6z" fill="#fff3c4" /></g> : null}
         {deco === 'kite' ? <g data-deco="kite"><path d="M106 6l9 11-9 13-9-13z" fill="#ff7a1a" stroke="#c2410c" strokeWidth=".8" /><path d="M106 6v24M97 17h18" stroke="#c2410c" strokeWidth=".6" /><path d="M106 30q3 14 9 33" stroke="#7a5a14" strokeWidth=".7" fill="none" /></g> : null}
-        {hat || deco === 'newyear' ? <g className="g-hat"><path d="M47 22 60 -6 73 22z" fill="#0e7c6f" stroke="#063a34" strokeWidth="1.5" strokeLinejoin="round" /><path d="M51 14l18 0M54 6l12 0" stroke="#e7c56d" strokeWidth="2.4" strokeLinecap="round" /><circle cx="60" cy="-7" r="4" fill="#e7c56d" /></g> : null}
+        <g className="on-lid">{hat || deco === 'newyear' ? <g className="g-hat"><path d="M47 22 60 -6 73 22z" fill="#0e7c6f" stroke="#063a34" strokeWidth="1.5" strokeLinejoin="round" /><path d="M51 14l18 0M54 6l12 0" stroke="#e7c56d" strokeWidth="2.4" strokeLinecap="round" /><circle cx="60" cy="-7" r="4" fill="#e7c56d" /></g> : null}</g>
       </g></g>
       {mood === 'think' ? <g className="g-dots" data-p="extra" fill="#0e7c6f"><circle cx="96" cy="34" r="3" /><circle cx="104" cy="26" r="4" /><circle cx="113" cy="16" r="5" /></g> : null}
       {mood === 'sleep' ? <g className="g-z" data-p="extra" stroke="#0e7c6f" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d="M92 25h8l-8 9h8" /><path d="M103 15h6l-6 7h6" /></g> : null}

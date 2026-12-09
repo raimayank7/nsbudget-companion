@@ -9,6 +9,7 @@
    - a small gold tiara with a ruby; she sits inside an open pink lotus on a green leaf, a lotus in her right hand, her left
      hand raised in blessing, gold coins dropping from it into a kalash that fills as the savings goals fill.
    Her own motion engine is nidhiLife.ts (parts marked data-n). Kept respectful: no party or Santa hats, no sneezing, no Zs. */
+import { HelperArt } from './HelperArt';
 import { useEffect, useId, useRef } from 'react';
 import type { Look } from '../core/festival';
 import type { Cue, Mood } from './Gullu';
@@ -102,6 +103,7 @@ export function Nidhi({ mood = 'happy', size = 96, label, poke = 0, lively = fal
       <ellipse cx="60" cy="115" rx="40" ry="3.4" fill="#000" opacity=".14" data-n="shadow" />
       <circle cx="60" cy="46" r="34" fill={u('glow')} data-n="glow" />
       <g data-n="float">
+        <g className="drawn">
         {/* the lotus leaf and the petals behind her */}
         <ellipse cx="60" cy="110" rx="46" ry="5.4" fill={u('leaf')} stroke={C.leafDeep} strokeWidth="1" />
         {[[44, 101, -30, 30], [76, 101, 30, 30], [36, 103, -58, 27], [84, 103, 58, 27], [30, 106, -84, 22], [90, 106, 84, 22]].map(([x, y, d, l]) => petal(x!, y!, d!, l!, 'pb', 'b' + x))}
@@ -191,6 +193,9 @@ export function Nidhi({ mood = 'happy', size = 96, label, poke = 0, lively = fal
           <path d="M99.6 98q7.4 3 14.8 0" stroke={u('gold')} strokeWidth="1.9" fill="none" />
           <path d="M104.4 91.2q-4.4-6 0-9.4q3.2 4.4 0 9.4zM109.6 91.2q4.4-6 0-9.4q-3.2 4.4 0 9.4z" fill="#3aa356" stroke={C.leafDeep} strokeWidth=".6" />
         </g>
+        </g>
+        {/* the new pictures (9 Dec 2026) */}
+        <HelperArt who="nidhi" mood={mood} />
 
         {deco === 'diya' ? <g data-deco="diya"><ellipse cx="11" cy="105" rx="11" ry="7" fill="#ffb020" opacity=".22" /><path d="M3 106q8 6 16 0z" fill="#d0703f" stroke={C.line} strokeWidth=".9" /><path d="M11 105q-3.2-4.8 0-10.6q3.2 5.8 0 10.6z" fill="#ffb020" /><path d="M11 104q-1.4-2.4 0-5q1.4 2.6 0 5z" fill="#fff3c4" /></g> : null}
         {deco === 'colours' ? <g data-deco="colours" opacity=".6"><circle cx="20" cy="88" r="3.4" fill="#ff4fa3" /><circle cx="100" cy="62" r="3" fill="#2ecc71" /><circle cx="92" cy="30" r="2.8" fill="#ffd43b" /><circle cx="26" cy="36" r="2.8" fill="#4dabf7" /></g> : null}
