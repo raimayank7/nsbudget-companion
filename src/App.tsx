@@ -1,4 +1,5 @@
-import { MonitorSmartphone, Settings as Gear, Trash2 } from 'lucide-react';
+import { MonitorSmartphone, Repeat2, Settings as Gear, Trash2 } from 'lucide-react';
+import { AutoPage } from '../budget/ui/Auto';
 import { VERSION } from '../budget/version';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { hidden, setHidden } from '../budget/core/money';
@@ -88,8 +89,9 @@ function About({ show }: { show?: (id: string) => void }) {
 
 const site = (s: State): Site => ({
   name: 'NSBudget Companion',
-  manage: [['/connection', 'Connection', MonitorSmartphone], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Gear]],
-  pages: { connection: { title: 'Connection', draw: (view: Overview) => <><h1 tabIndex={-1}>Connection</h1><Connection view={view} /></> } },
+  /* Recurring entries (owner 9 Dec 2026: "can't find recurring entries in Companion"): the list and its changes; the phone adds the due entries */
+  manage: [['/recurring', 'Recurring entries', Repeat2], ['/connection', 'Connection', MonitorSmartphone], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Gear]],
+  pages: { recurring: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> }, automatic: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> }, connection: { title: 'Connection', draw: (view: Overview) => <><h1 tabIndex={-1}>Connection</h1><Connection view={view} /></> } },
   useNews,
   bar: <Bar />,
   viewOnly: s.budget?.access !== 'edit',
