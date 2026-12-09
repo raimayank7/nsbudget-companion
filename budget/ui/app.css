@@ -639,7 +639,7 @@ html[data-still] .gullu *{animation:none!important}@media (prefers-reduced-motio
 /* Gullu as a floating companion (6 Dec 2026): bottom left above the tab bar on phones (the + button is on the right), bottom right on computers */
 .buddy{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));bottom:calc(var(--bar) + 14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 .buddy>*{pointer-events:auto}
-.buddy-button{width:90px;height:90px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;display:grid;place-items:center;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}.buddy-button:hover,.buddy-button:active{background:none;box-shadow:none;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}
+.buddy-button{width:100px;height:100px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;display:grid;place-items:center;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}.buddy-button:hover,.buddy-button:active{background:none;box-shadow:none;filter:drop-shadow(0 0 1.5px var(--bg)) drop-shadow(0 3px 6px #0003)}
 .buddy-button:focus-visible{outline:3px solid var(--c-in);outline-offset:2px}
 .bubble{position:relative;max-width:min(320px,calc(100vw - 32px));padding:12px 34px 12px 14px;border-radius:16px 16px 16px 4px;background:var(--card);color:var(--ink);border:1px solid var(--thin);box-shadow:0 10px 30px #0002;animation:bubble .32s cubic-bezier(.3,1.4,.5,1) both;transform-origin:20px 100%}
 .bubble p{margin:0 0 8px;line-height:1.4}.bubble p:last-child{margin:0}.bubble .row{gap:8px;flex-wrap:wrap}.bubble .button,.bubble button:not(.close){min-height:40px;padding:6px 14px}
@@ -751,7 +751,7 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .helper-pick legend { font-weight: 700; margin-bottom: 6px; }
 .helper-pick label { display: block; position: relative; cursor: pointer; }
 .helper-pick input { position: absolute; inset: 0; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
-.helper-pick label > span { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 10px; border: 2px solid var(--line, #d8dedb); border-radius: 14px; min-height: 76px; }
+.helper-pick label > span { display: grid; grid-template-columns: 80px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 10px; border: 2px solid var(--line, #d8dedb); border-radius: 14px; min-height: 76px; }
 .helper-pick .helper-face { grid-row: span 2; display: flex; }
 .helper-pick small { color: var(--soft); }
 .helper-pick input:checked + span { border-color: var(--ac); background: var(--ac-soft); box-shadow: 0 0 0 1px var(--ac); }

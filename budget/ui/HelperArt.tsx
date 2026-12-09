@@ -23,7 +23,7 @@ export function HelperArt({ who, mood, outfit = '' }: { who: Who; mood: string; 
   const list = all ? set : [first];
   const name = outfit ? `${outfit}-` : '';
   return (
-    <g className="helper-art" data-outfit={outfit || undefined} transform={who === 'nidhi' ? 'translate(60 117) scale(.97) translate(-60 -117)' : 'translate(60 117) scale(1.12) translate(-60 -117)'}>
+    <g className="helper-art" data-outfit={outfit || undefined} /* Nidhi is slender and seated on a lotus, so she is drawn a little larger to look the same size as round Gullu (owner 9 Dec 2026) */ transform={who === 'nidhi' ? 'translate(60 117) scale(1.1) translate(-60 -117)' : 'translate(60 117) scale(1.12) translate(-60 -117)'}>
       {list.map((p) => (
         <image key={name + p} data-pose={p} href={artUrl(who, name + p)} x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet" opacity={p === first ? 1 : 0}
           onLoad={p === first ? (e) => { const s = e.currentTarget.ownerSVGElement; if (s) s.dataset.art = '1'; } : undefined}

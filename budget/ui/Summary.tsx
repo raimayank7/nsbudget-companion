@@ -205,7 +205,7 @@ function ReportCardBox({ card, name }: { card: Card; name: string }) {
   };
   return (
     <section className="report-card" aria-labelledby="rc-h" data-grade={card.grade}>
-      <Gullu mood={card.mood} size={104} />
+      <Gullu mood={card.mood} size={116} />
       <div><h2 id="rc-h">{helperName()}'s report card</h2>
         <p className="rc-grade" aria-label={'Grade ' + card.grade}>{card.grade}</p>
         <p><strong>What went well:</strong> {card.well}</p>

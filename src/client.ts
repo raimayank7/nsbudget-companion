@@ -232,8 +232,6 @@ class Client {
       this.cert = row.certificate;
       this.link = link;
       const text = encodeCode(code);
-      this.set({ connect: { at: 'one', code: text, name: row.name } });
-      this.run(link, row);
       /* The phone sends its own addresses through the helper (owner 9 Dec 2026), locked with the pair's secret: this computer then
          reaches out to the phone, which its firewall allows, instead of waiting for the phone to reach in, which it usually blocks. */
       const keys = await trustedKeys(row.secret, code);
@@ -246,6 +244,9 @@ class Client {
           if (n === this.attempt) await addPhoneAddresses(link, phone.candidates);
         })().catch(() => undefined),
       });
+      /* the room is opened before the code is shown, so a quick scan finds it */
+      this.set({ connect: { at: 'one', code: text, name: row.name } });
+      this.run(link, row);
       this.renew = setTimeout(() => {
         if (this.link !== link || this.state.connect.at !== 'one' || link.pc.connectionState === 'connected') return;
         /* a new code every 45 seconds for about 7 minutes, so an open page does not keep using the helper */

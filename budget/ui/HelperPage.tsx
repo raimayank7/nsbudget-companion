@@ -44,7 +44,7 @@ export function HelperPage(_p: { view: Overview }) {
   return (
     <div className="helper-page" data-helper-page>
       <div className="helper-hero">
-        <Gullu mood="wave" size={150} lively />
+        <Gullu mood="wave" size={168} lively />
         <div><h1 tabIndex={-1}>{name}</h1><p className="soft">{greeting().text}! Tell me what you spent or got, or ask me about your money.</p></div>
       </div>
       {askAboutProblems() && newProblems().length ? <p className="helper-problem" data-helper-problem>Something went wrong in NSBudget on this device. <a href="#/report-problem">Send the details to the developer</a> on WhatsApp or by email, so it can be fixed.</p> : null}
@@ -84,7 +84,7 @@ function ChooseHelper() {
       <p className="soft">Your helper answers questions about your money, adds entries you type or say, and keeps an eye on bills and budgets. Both know the same things; choose the one you like. You can change it any time in Settings.</p>
       <div className="choose-grid">{HELPERS.map(([id, name, about]) => (
         <button key={id} type="button" className="choose-card" data-choose={id} onClick={() => pick(id)}>
-          <span aria-hidden="true" className="choose-face">{id === 'gullu' ? <GulluPot mood="wave" size={130} /> : <Nidhi mood="wave" size={130} />}</span>
+          <span aria-hidden="true" className="choose-face">{id === 'gullu' ? <GulluPot mood="wave" size={144} /> : <Nidhi mood="wave" size={144} />}</span>
           <strong>{name}</strong><small>{about}</small><span className="choose-go">Choose {name}</span>
         </button>))}</div>
     </div>
