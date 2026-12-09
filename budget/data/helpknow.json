@@ -1,0 +1,296 @@
+[
+{
+"page": "help",
+"id": "install",
+"title": "Install NSBudget",
+"text": "• Open budget.niveshsahayak.in in Chrome on Android or a computer, or in Safari on an iPhone.\n• Choose Install NSBudget, free, then follow the steps on the screen. On an iPhone, tap Share, then Add to Home Screen.\n• Open NSBudget from its icon. Choose Start now for the usual accounts and categories, or Choose my own setup.\nYour budget is saved on this device. After installing, NSBudget works without the internet."
+},
+{
+"page": "help",
+"id": "entries",
+"title": "Add, change and find entries",
+"text": "• Tap + (or New entry on a computer).\n• Choose Spending, Income, Transfer or Not sure, type the amount, and choose a category and an account.\n• Choose Save, or Save and new to add another one.\nTo change or delete an entry, open Entries and tap it. Deleted entries go to Trash, where you can bring them back. After a change, a message with Undo appears for a few seconds. Use the search box on Entries to find a shop, note or amount.\nNot sure puts money in To sort. It is not counted as spending or income until you choose what it was.\nTo keep a bill photo or receipt with an entry, choose Attach a photo or PDF in the entry (up to 5 files). Tap a file to see it or save a copy, or tap × to take it off. Entries with files show a paperclip. The files are in your backups and stay on your phone."
+},
+{
+"page": "help",
+"id": "accounts",
+"title": "Accounts and categories",
+"text": "Accounts hold money (cash, bank, wallet, savings) or money you owe (credit card, loan). Categories say what money was for, such as Groceries or Salary.\n• Open Accounts and choose Add account. To add a category, open the Categories tab and choose Add category.\n• For a bank or wallet, tap your bank under Or tap your bank, or type the name. Its logo then appears beside the account.\n• Type the Balance at the start and its date, so the balance in NSBudget matches your bank.\nWhile you add an entry, you can also make a new category right in the list: open Category (or What was it for? for income) and choose Add a new category. To rename a category or hide one you no longer use, open it under Accounts, Categories, and choose Change."
+},
+{
+"page": "help",
+"id": "import",
+"title": "Import a bank statement or your own sheet",
+"text": "• Download the statement from your bank's website or app as CSV, Excel or PDF. A PhonePe, Google Pay or Paytm statement works too: download it from the app's history or statement screen.\n• In NSBudget, open More, then Import entries, and choose A bank statement.\n• Choose the account the statement belongs to, then the file. If the PDF has a password, type it. It is not saved. For an app statement, choose the bank account the app pays from; if the app paid from more than one account, NSBudget asks which payments to bring in.\n• Check the lines. Change a category where needed: other lines of the same shop change too. Lines that may already be in NSBudget are not ticked.\n• Choose Add. If something looks wrong, choose Undo, or find the change in History.\nThe file is read on your device only. Lines NSBudget is not sure about go to To sort. A scanned picture of a statement cannot be read: use the CSV or Excel version.\nYour own sheet, or another budget app\n• Open More, then Import entries, and choose My own sheet or another app. If you are starting a sheet, press Download the template: it opens in Excel with the right columns and four examples.\n• Choose the Excel or CSV file. An export from Money Manager or another budget app works too.\n• Check Which column is which. NSBudget matches the columns by their headings; change any that are wrong.\n• Check What each name becomes: each account and category in the sheet is matched to yours by name. A name NSBudget does not have is added as a new account or category, or you can pick one of yours, or To sort.\n• Check the lines and choose Add. Lines that may already be in NSBudget are not ticked. Everything, including new accounts and categories, is one change that Undo takes back."
+},
+{
+"page": "help",
+"id": "automatic",
+"title": "Recurring entries: rent, salary, SIPs, EMIs, interest",
+"text": "• Open More, then Recurring entries, and press Add a recurring entry.\n• Choose what it is. Regular payment or income covers rent, school fees, a subscription, salary or a regular transfer, every week, month, 3 months, 6 months or year, with an optional last date. The others are a SIP or monthly saving, savings account interest, an FD, an RD, PPF, a loan EMI, something that loses value, and the reminders for a credit card bill, a bill that goes up every year and salary day.\n• Type the amounts and dates. For an FD or RD, NSBudget shows the maturity amount the way banks work it out. Save.\nFrom then on, each time you open NSBudget it adds what has fallen due, tagged auto, once only. Home shows a short note with Undo. Each one in the list shows its next date and amount, with Edit, Stop and Delete. A change counts from the next date; entries already added stay as they are. Delete asks whether to keep the entries it added or move them to Trash too. Your bank's own figures can differ by a few rupees: change an entry if needed. When FD or savings interest passes ₹50,000 in the year, NSBudget reminds you that banks usually cut TDS.\nTop-up SIP\nFor a SIP (or any regular entry), choose Increase by a percentage or by a fixed amount, how often (every year, 6 months or 3 months) and, if you like, the highest amount. You see how it grows, for example ₹5,000, then ₹5,500, ₹6,050. Percentage top-ups are rounded to the rupee, as fund houses do. Set the same top-up as on your SIP mandate: NSBudget records it, it does not change your SIP."
+},
+{
+"page": "help",
+"id": "planning",
+"title": "Planning: trips, challenges and tax saving",
+"text": "• Trips and events: give it a name, a budget and dates. While it is on, new spending has a tick Part of …; ticked spending counts towards it, and Home shows how much is left.\n• Savings challenges: choose the amount to add each week and the account. Home shows the week and how much should be saved by now.\n• Tax saving: choose the savings and categories that count for section 123 (earlier 80C) or section 126 (earlier 80D) of the Income-tax Act, 2025. NSBudget adds up what went into them since 1 April. This is for the old tax regime only; check with your tax filer.\n• Documents and renewals: insurance, vehicle PUC, passport, licence or a warranty, with its date, how often it renews and a photo. Home reminds you before the date (30 days by default).\n• Spending rules: a category, a shop name or both, and the most to spend in a month, for example \"Swiggy, ₹3,000\". Home warns you at 80% and when it is over.\n• Gold by weight: add jewellery or coins with their weight and purity (24K, 22K, 18K, 14K). Type today's rate for 1 gram of 24K and press Value my gold; 22K is valued at 22/24 of it. Making charges are not counted."
+},
+{
+"page": "help",
+"id": "recurring-more",
+"title": "More about recurring entries",
+"text": "• Make this recurring: open any spending, income or transfer and press Make this recurring; its details are filled in for you, starting next month.\n• Skip next leaves out one date; Pause leaves out every date between two dates, and it starts again by itself after.\n• A rise every year: for salary or school fees, choose the increase and When: Every April (or any month).\n• Goal check for a SIP: type the goal and the return you expect; the list shows about when the fund reaches it. Returns are not certain.\n• Subscriptions found in your spending: Recurring entries lists charges that came back at a steady gap in the last 13 months (streaming, a gym, a recharge, insurance), with what they cost a year and a note when the price went up. Track it fills in a recurring entry from the last charge; Not a subscription hides one on this device. Nothing is added until you save.\n• EPF or NPS from your employer: your employer's share is added every month. EPF interest is added on 31 March on each month's closing balance, at the rate you type."
+},
+{
+"page": "help",
+"id": "gullu",
+"title": "Gullu",
+"text": "Gullu is the little clay gullak in the corner of Home and the main lists. Tap it for a tip or the most useful suggestion; tap again to close. Now and then it speaks up by itself: at most once each time you open NSBudget and three times a day, never while you are typing an entry, and never the same suggestion twice in a day. It works everything out on your device from your own budget; nothing is sent anywhere. To hide it, turn off Settings › Show Gullu.\nGullu reacts to what you do: it hops in and waves when you open Home, the coin jingles when money comes in, it gives a thumbs up after a spend, looks worried when a spending rule goes over, wears a party hat on a streak milestone, points at + when you have nothing recorded yet, and moves its mouth while it talks. Now and then it hops a few steps along the bottom and comes back. It rests when nothing happens, and stays still when Settings › Show animations is off. Small sounds are off until you turn on Settings › Your helper's sounds; they are made on your phone, and nothing is downloaded or sent."
+},
+{
+"page": "help",
+"id": "pay",
+"title": "Payment details and Receive money",
+"text": "• Open a bank, wallet or savings account and choose Add payment details. Type what you have: the name on the account, the bank, the account number, the IFSC (on your cheque book or passbook), the branch and your UPI ID (in your UPI app under your profile). Save.\n• Share details sends them as one message, for example on WhatsApp. Each line also has a copy button.\n• Receive money shows a UPI QR. Type an amount and a note if you like; the person paying scans it with any UPI app and sees them filled in. Share the QR sends it as a picture. You can also open it from More › Receive money, or by long-pressing the NSBudget icon.\nNSBudget does not see or check payments. When the money arrives, check it in your bank or UPI app, then press Got it? Add as income. Payment details stay on your device and in your backups; lock your backups with a password if you keep account numbers in NSBudget."
+},
+{
+"page": "help",
+"id": "offers",
+"title": "Offers and Support NSBudget",
+"text": "NSBudget is free. At the bottom of More you find our other free products (NSBiz, website designs, DeskOrg) and Support NSBudget, where you can say thanks with any amount by UPI. There is also one card labelled Sponsored (on More and after you save a backup) and a small partner tip on Receive money and Bills. More › Offers lists every offer in one place; it shows them even when offers are turned off, because you opened it. They are referral offers that fit a money app; NSBudget may earn if you sign up. They are part of the app: showing one sends nothing anywhere and uses nothing about you or your budget. To stop seeing them, press Hide offers, or turn off Settings › Show offers."
+},
+{
+"page": "help",
+"id": "nidhi",
+"title": "Nidhi, the other helper",
+"text": "In Settings › Your helper, choose Gullu (the clay gullak) or Nidhi. Nidhi is a small figure in the style of Goddess Lakshmi, seated on a lotus with a lotus in her hand. Gold coins fall from her other hand into a kalash, and the kalash fills as your savings goals fill. She gives the same tips, answers the same questions and understands Hindi and Hinglish the same way. She moves in her own calm way: she sways a little on her lotus, her jhumkas swing, she nods and raises her hand in blessing, and a coin drops into the kalash whenever money comes in. Out of respect she keeps calm: no party hats or jokes. Your choice is kept on this device only."
+},
+{
+"page": "help",
+"id": "tell",
+"title": "Tell Gullu",
+"text": "Tap Gullu, then Tell me…, and type or say:\n• An entry: \"spent 450 on groceries from SBI\", \"got salary 52,000 in HDFC\", \"moved 5,000 from HDFC to savings\". The new entry opens filled in; check it and press Save. Gullu never saves anything by itself.\n• A question: \"How much did I spend on food this month?\", \"How much did I earn last month?\", \"What is my cash balance?\", \"What do I owe on my card?\", \"When is rent due?\". Gullu answers from your budget, with a button to see the entries.\nYou can also write or say it in Hindi or Hinglish: \"chai pe 50\", \"kal petrol 500 diya\", \"is mahine khane pe kitna gaya\", \"mera cash kitna hai\". Gullu answers in the same way. For the microphone to listen for Hindi, turn on Speak in Hindi in Settings. Other questions Gullu knows: \"Can I afford 3,000?\" and \"Where did I spend the most this month?\"\nGullu understands these kinds of sentences, not free conversation. It works it all out on your device. When you speak instead of typing, your phone's speech recognition turns it into text; in Chrome this is done by Google's speech service."
+},
+{
+"page": "help",
+"id": "gullu-more",
+"title": "Gullu's guesses, notes and report card",
+"text": "• Gullu's guess: on a new spend, a button may show the category and account you usually use at this time of day (seen at least 4 times in the last 90 days). Tap it to use them, or ignore it.\n• Notes: Gullu mentions a spend you seem to have added twice, a bill due within 3 days, a category at more than twice its usual level, or a spend far bigger than your usual ones. Nothing changes by itself.\n• Goals: on the Goals screen, Gullu fills with gold as each goal fills, with about how much a month reaches it by its date.\n• Report card: Month summary shows a grade from what you saved out of what came in (A+ for 30% or more), one thing that went well and one tip. Share as a picture makes an image you can send.\n• Settings › Your helper: a name for Gullu to call you (stays on this device), festival looks, reading aloud with your device's voice, and Hindi for the microphone.\nAll of this is worked out on your device from your own entries. It is not financial advice."
+},
+{
+"page": "help",
+"id": "streak",
+"title": "Streak and badges",
+"text": "The small flame beside Gullu counts the days in a row you added something. Missed a day? A rest day keeps it going (2 each month), and today never counts as missed until it is over. Entries NSBudget adds by itself do not count. Gullu celebrates at 3, 7, 14, 30, 100 days and more. More › Streak and badges shows the last five weeks and the badges: first step, one week, one month, a full month, a hundred days, a goal reached, a challenge done and a whole year. There are no points and no comparing with others; it stays on your device. Hide it in Settings › Show my streak."
+},
+{
+"page": "help",
+"id": "helper-tab",
+"title": "Your helper's own tab",
+"text": "Tap Gullu (or Nidhi) in the bottom bar, or in the side menu on a computer. Tap a question such as \"How much did I spend this month?\", or type or say an entry such as \"200 on tea, cash\": an entry opens filled in for you to check and save. What your helper tells you on Home is also kept here, so you can read it again.\nAsk your helper how to use NSBudget or the Companion, for example \"How do I make a backup?\" or \"How do I use it on my laptop?\". The answer comes from this Help, on your device, with Read more to open the full part.\nThe ⋮ menu at the top has Helper settings (who helps you, the name it calls you, read aloud, sounds, Hindi, festival looks and the streak), Choose your helper, Wardrobe and streak and Clear the chat. The chat stays on this device."
+},
+{
+"page": "help",
+"id": "wardrobe",
+"title": "Outfits and places",
+"text": "Keep recording day after day to unlock outfits for Gullu and Nidhi and places behind them. Your best run counts, so nothing is taken away after a missed day. Open More › Streak and badges and choose them under Wardrobe."
+},
+{
+"page": "help",
+"id": "ahead",
+"title": "Look ahead",
+"text": "Open More › Look ahead. Money ahead shows the next 30, 60 or 90 days: bills, EMIs, SIPs, salary and recurring entries on their days, and how your ready money would move. If it could go below zero, the first such day is shown in red, so you can move money in or move a payment. Spending that is not set up anywhere (food, travel) is not in it.\nWorth a second look lists a spend added twice, a spend far above usual, a category running high this week and new repeat charges. Open the entry to check it; the cross hides one that is fine. Emergency fund shows how many months your ready money would cover your usual spending (aim: 6). What if shows how spending less or earning more each month brings a goal closer."
+},
+{
+"page": "help",
+"id": "search",
+"title": "Search in plain words",
+"text": "In Entries, type for example \"food last month\", \"petrol over 500\", \"swiggy this week\" or \"income in November\". NSBudget turns the dates, amounts and category into filters and shows what it understood; choose Search the words as typed for an ordinary search."
+},
+{
+"page": "help",
+"id": "shopping",
+"title": "Shopping list and envelopes",
+"text": "Open More › Shopping list, add what you need with a rough price, and tick each item in the shop. Add bought items as a spend opens one spending entry with the total to check and save. The list stays on this device. On Budgets, choose Envelopes to see each spending budget as an envelope of money with what is left in it."
+},
+{
+"page": "help",
+"id": "taxyear",
+"title": "Tax year summary",
+"text": "From Planning › Tax saving, open Tax year summary: income by kind, tax already paid (categories such as Income tax, Advance tax or TDS), and the old-regime deductions you chose, for one financial year. Type two figures from Form 16 to check them against your entries. Print it or save it as PDF for whoever files your return. It is information, not tax advice."
+},
+{
+"page": "help",
+"id": "reminders",
+"title": "Bill reminders",
+"text": "In Settings › Bill reminders, choose Turn reminders on and allow notifications. On the day a bill, EMI or SIP is due, your phone shows a reminder, even when NSBudget is closed. This works in the NSBudget app installed with Chrome on Android; Chrome may allow it only after you have used the app for a few days. Open NSBudget now and then so the list stays up to date."
+},
+{
+"page": "help",
+"id": "family",
+"title": "Family view",
+"text": "Under More details on an entry, choose who spent or received it; the family members you have used appear as buttons. In Reports, choose Family member to see each person's spending."
+},
+{
+"page": "help",
+"id": "voice",
+"title": "Say it",
+"text": "On a new entry, press Say it and say the amount, what it was for and the account, for example \"200 on tea, cash\" or \"got salary 52,000 in HDFC\". Check the entry and save. Your phone's speech recognition turns the words into text; in Chrome this is done by Google's speech service."
+},
+{
+"page": "help",
+"id": "photo",
+"title": "Read a bill photo or a payment screenshot",
+"text": "• Open a new entry and press Read a bill or payment photo. Take a picture of the bill, or choose a photo or screenshot.\n• NSBudget reads the total, the shop and the date and fills them in. The photo is attached to the entry. Check, choose the category and save.\nThe photo is read on your phone. The first time, NSBudget downloads its reading files (about 7 MB) from its own website and keeps them for next time. A sharp, straight photo in good light reads best; long or crumpled bills may need the amount typed.\nA payment screenshot: after paying with PhonePe, Google Pay, Paytm or your bank app, take a screenshot and share it to NSBudget (Share › NSBudget), or choose it with the button above. NSBudget reads the amount, who you paid (or who paid you), the date and the reference, and fills the entry; the screenshot is attached. Check and save."
+},
+{
+"page": "help",
+"id": "message",
+"title": "Fill an entry from a bank message",
+"text": "• In your Messages or UPI app, copy the message about the payment.\n• In NSBudget, open a new entry and press Fill from a bank message (or long-press the NSBudget icon and choose Add from a bank message).\n• Paste the message and press Fill the entry. The amount, money in or out, the shop or person, the date and the account (from its last numbers) are filled in. Check them, choose the category if needed, and save.\nThe message is read on your phone only and is not kept. A web app cannot read your SMS by itself, so the message has to be copied."
+},
+{
+"page": "help",
+"id": "summary",
+"title": "Month summary",
+"text": "Open More, then Month summary. It shows one month on one page. Press Print or save as PDF to keep it, or Share to send it as text, for example on WhatsApp."
+},
+{
+"page": "help",
+"id": "budgets",
+"title": "Budgets, bills and goals",
+"text": "• Budgets: open Budgets, choose Add budget, pick a category or all spending and the amount for each month. Home shows what is left.\n• Bills: open Bills, choose Add bill, and say how often it comes. When you pay, choose Add payment beside it. You can also add the dates to your phone's calendar.\n• Goals: open Goals, choose Add goal, type the amount, and link the savings that count towards it."
+},
+{
+"page": "help",
+"id": "letter",
+"title": "Your monthly letter and price changes",
+"text": "In the first ten days of each month, Home shows Your (month) letter is ready. Tap it to read what your helper wrote about the month before. The letter is also at the top of Month summary for any past month. When a repeat charge costs more than last time, Home shows it under Prices that went up; press ✕ to hide one."
+},
+{
+"page": "help",
+"id": "family-phone",
+"title": "Use the budget on a family member's phone",
+"text": "• On their phone, open pc.niveshsahayak.in in Chrome and choose Connect to my phone. Both phones must use the same Wi-Fi.\n• On your phone, open More › Companion and scan the code on their phone, or type its six digits.\n• Choose View only or View and edit. What they add is saved on your phone.\nYour phone keeps the only budget, so it must have NSBudget open while they use it. Remove their phone at any time in More › Companion."
+},
+{
+"page": "help",
+"id": "loans",
+"title": "Loans and lending",
+"text": "Plan to clear your debts: on Loans and lending, type each loan's or card's interest rate and the least you pay every month, then how much you can pay in all each month. NSBudget shows when you are free of debt with Highest interest first (the least interest) or Smallest first (a debt gone sooner), and the order. These numbers stay on this device and add nothing to your budget; the plan is an estimate.\nTo share a bill, add the spending as usual and tick Split with friends: your share stays spending, and each friend's share is added here as money they owe you. Open Loans and lending and choose Add a loan or person. Money you lend or borrow is never spending or income. For a loan payment, only the interest and fees count as spending. Each loan or person keeps a history of every payment.\nSettle up with friends: Loans and lending adds up, for each person, their shares of split bills less what you owe them. Ask on WhatsApp opens WhatsApp with a polite message and, if you saved your UPI ID on a bank account, a payment link; you send it yourself."
+},
+{
+"page": "help",
+"id": "reports",
+"title": "Reports",
+"text": "Open Reports to see spending and income by week, month, year or any dates, by category, shop or account. Tap a total to see the entries behind it. Charts have Show the numbers under them, for a table of the same figures."
+},
+{
+"page": "help",
+"id": "backup",
+"title": "Backups and moving to a new phone",
+"text": "• Open Backup and press Save a backup. Keep the file somewhere other than the phone, such as Google Drive or a computer. If you keep it in online storage, add a backup password first: a backup without a password can be read by anyone who gets the file.\n• On a computer or an Android phone, choose Choose a folder under Save copies by themselves and pick a place such as Documents. NSBudget makes its own NSBudget folder there and keeps only that folder: the browser does not let it see or change anything outside it. It saves a copy there after each change while it is open (on Android, once a day on your first tap).\n• On a new phone, install NSBudget, choose Restore a backup and pick the file.\nA backup without a password can be opened by anyone who gets the file. To lock your backups, choose Add a password on the Backup page and keep the recovery code it shows. If you lose the password, the recovery code and the key file, nobody can open a locked backup, including us."
+},
+{
+"page": "help",
+"id": "computer",
+"title": "Use NSBudget on a computer",
+"text": "• On the computer, open budget.niveshsahayak.in in Chrome or Edge and install NSBudget.\n• Choose Use my phone's budget on this computer, then Connect to my phone.\n• On the phone, open More, then Companion, and choose Scan the computer's code, or type the six digits.\nTo disconnect, choose Disconnect on the bar at the top of any screen on the phone, or on the Connection page on the computer. The phone and the computer must be on the same Wi-Fi. The budget stays on the phone. On a computer you can also use keyboard shortcuts."
+},
+{
+"page": "help",
+"id": "look",
+"title": "Look and safety",
+"text": "• Open Settings, then Look, to choose a colour theme, a font style, the text size, and light or dark.\n• In Settings, under Screen lock (PIN), choose Set a PIN. Other people then cannot open NSBudget on this device without your PIN: not when the app starts, and not after you leave it. Under Lock the app choose when it locks again (at once when you leave it, or after 1, 5 or 15 minutes). The PIN does not lock the saved data itself, so also keep a screen lock on your phone.\n• When you set the PIN, NSBudget shows a recovery code once. Write it down and keep it away from the phone. If you forget the PIN, choose Forgot your PIN? and type the code: the app opens and the PIN is removed, so you can set a new one. New recovery code in Settings makes a new one (the old one stops working).\n• The locked screen has a number pad. NSBudget opens as soon as the whole PIN is typed; to press Open yourself instead, turn off Open as soon as the PIN is typed in Settings, under Screen lock (PIN).\n• On a phone or computer with a fingerprint reader, face unlock or Windows Hello, tick Unlock with fingerprint or face under Screen lock (PIN). NSBudget then asks for it when you open the app; the PIN still works if it does not.\n• After 5 wrong tries the app makes you wait, longer each time. The PIN does not lock the saved data, so also use a screen lock on your phone.\n• Hide NSBudget when you switch apps (Settings, on unless you turn it off): while another app is in front, and in the list of open apps, NSBudget shows only its logo, even without a PIN.\n• Choose the eye button on Home to hide amounts when others can see your screen.\n• Your NSBudget ID is in Settings. If you ask us for help, you can share it so we know which budget you mean. Never send us your entries or backups."
+},
+{
+"page": "help",
+"id": "",
+"title": "Still need help?",
+"text": "Tell us on the Nivesh Sahayak contact page. Never send us your entries, codes, passphrase, recovery code or backups."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "Your budget stays on your device",
+"text": "Everything you enter (accounts, entries, budgets, bills, goals, loans, categories and settings) is saved in your browser's storage on the device where you installed NSBudget. It is not sent to us, and we have no server that holds budgets.\n• The budget saved on your device is not encrypted. Anyone who can open your device and your browser may be able to see it. Use a screen lock on your device.\n• The optional screen lock (a PIN) stops other people from opening NSBudget on your device. It does not encrypt the saved budget. The PIN and its recovery code are kept on your device only as scrambled values (a one-way hash), never as typed, and never sent to us.\n• Other websites and apps cannot open NSBudget or the Companion inside their own pages: both refuse to work in another site's frame, and the Companion opens inside NSBudget only after NSBudget proves where it comes from. Links and shared text or photos from other apps can only open a screen or fill in a new entry for you to check; they never save, change, delete, restore or send anything.\n• With Hide NSBudget when you switch apps (on unless you turn it off, in Settings), NSBudget shows only its logo while another app is in front and in the list of open apps. Your phone or computer can still take screenshots of the screen while NSBudget is open; a web app cannot stop that.\n• Bill photos you read are read on your device. The reading files come from NSBudget's own website, not another company, and the photo is never sent anywhere. A pasted bank message is also read on your device and is not kept.\n• The problem log in Settings stays on your device. It holds only what went wrong and on which screen. Long numbers are hidden, but short ones or words in a message may remain, so have a look before you send it. It is sent only if you press Send on WhatsApp or Send by email (to loveraimfd@gmail.com); then WhatsApp's or your email service's own privacy terms apply, and section 14 explains what we receive. Your helper may tell you, at most once a day, when a new problem was noted and offer to send it; nothing is sent unless you send it yourself, and you can turn this off in Settings. Dropped internet connections and errors from browser add-ons are not noted.\n• Something you share into NSBudget from another app is read on your device. Shared text is not kept. A shared photo is attached to the new entry, so it stays with yo"
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "Backups",
+"text": "Backups are files that you choose to save, for example on your device, a pen drive or your own cloud storage. We never receive them.\nA backup saved without a password is not encrypted. Anyone who gets the file can open it with NSBudget and read your budget. Keep such files in a safe place.\nIf you add a password for backups (optional, on the Backup page), every new backup is locked (encrypted) with AES-256-GCM. It opens only with your password, your recovery code or your optional key file. We never receive any of them. If you lose all of them, nobody, including us, can open a locked backup.\nFiles you export yourself, such as spreadsheet (CSV) files, calendar (.ics) files or printouts, are not encrypted. Keep them safe."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "Bank statements",
+"text": "When you import a bank statement, or a PhonePe, Google Pay or Paytm statement (CSV, Excel or PDF), the file is read on your device only. It is not uploaded to us or anyone else, and NSBudget does not keep the file. Only the entries you choose to add are saved in your budget. An app statement can show names, UPI IDs and the names on linked bank accounts; these stay in the file, except the names and notes of the lines you add. A PDF password you type is used only to open the file and is never saved."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "NSBudget Companion on a computer",
+"text": "The Companion connects your phone and your computer directly on the same Wi-Fi. What they send to each other is encrypted (WebRTC). Your budget does not travel to us or over the internet.\n• On a computer you have not marked as trusted, the budget is kept only while the Companion is open, in the computer's memory.\n• Attached files stay on your phone. The Companion does not receive them.\n• On a computer you mark as trusted, the Companion keeps a locked copy of the budget and any changes still waiting for your phone. The key that opens it is kept in the same browser, so anyone who can use that computer's browser may be able to open it. The copy is deleted after 7 days without connecting. Waiting changes are kept until your phone saves them or you choose Clear this PC.\n• Use the Companion only on your own computer."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "The pairing helper",
+"text": "When you connect a new computer with a QR code or six digits, or reconnect a trusted computer with one scan, a small online helper passes connection details between your phone and your computer. These details are the devices' addresses on your Wi-Fi and one-time connection codes. They contain nothing from your budget, and the codes stop working after a few minutes.\n• The helper is run by us on Cloudflare Workers; Cloudflare handles these details for us. Our helper does not save or log them.\n• To stop misuse, the helper counts requests from each internet address for 10 minutes. These counts are kept only in memory.\n• Cloudflare receives each device's internet (IP) address and may keep its own records, under the Cloudflare privacy policy.\n• When a trusted computer reconnects with one scan, your phone sends its addresses on your Wi-Fi through the helper, locked with a key that only your two devices have, so the helper cannot read them. This lets the computer reach your phone, which most computers' firewalls allow, instead of waiting for your phone to reach in, which they usually block. If the helper cannot be reached, the two devices still try to connect directly.\n• The \"two codes\" way of connecting does not use the helper."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "The camera",
+"text": "NSBudget uses the camera only when you press a button: to scan a connection code, to take a bill photo, or to add a photo to an entry or a document. A connection code picture is read and not kept. Bill and document photos are kept on your device with your budget and go into your backups. Nothing from the camera is sent to us."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "Hosting",
+"text": "GitHub Pages hosts the files of NSBudget, NSBudget Companion and this website. When you open them, GitHub receives your internet (IP) address and basic browser details, under the GitHub privacy statement. GitHub does not receive your entries."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "Offers, and how NSBudget earns",
+"text": "NSBudget is free and always will be. To pay for it, it shows a few clearly labelled offers. They work like this:\n• From Nivesh Sahayak: the More screen lists our own products (NSBiz, website designs, DeskOrg) and a Support NSBudget link to our UPI page.\n• One sponsor card, labelled Sponsored, on the More screen and after you save a backup, a partner tip on Receive money and Bills, and the Offers page (More › Offers) that lists them all in one place. These are referral links: if you sign up through one, the company may pay us. We only show offers that fit a money app; no loans, lending, credit cards or betting.\n• Nothing about you is used or shared. The offer pictures and words are part of the app, so showing an offer asks no other website for anything. Which offer you see is chosen by chance each time NSBudget opens, never from your budget or what you do. When you open an offer, it opens on the company's own website, which is told nothing about where you came from; from then on their own privacy policy applies.\n• You can turn them off: Hide offers on the card (it asks once, in case you pressed it by mistake), or Settings › Show offers. Our own products and the Support link stay on the More screen."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "What we do not do",
+"text": "• No sign-up, account, email or phone number is needed.\n• No advertising networks, analytics or tracking, and no cookies (only the browser storage described above). The labelled offers in section 8 are part of the app and send nothing anywhere.\n• No scripts are loaded from other companies' websites. The open-source code NSBudget uses is served from our own site.\n• We do not sell, share or look at your budget, because we never have it."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "Your rights",
+"text": "Your budget is under your control on your own device. You can change, export or delete it at any time in the app. Because we do not hold your budget, we cannot see, correct or delete it for you. Under India's Digital Personal Data Protection Act, 2023 and other laws, you may contact us with any question about your information."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "Children",
+"text": "NSBudget is meant for adults. Someone under 18 should use it only with a parent or guardian. We do not knowingly take messages from children; a parent or guardian should write to us for them."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "Changes to this policy",
+"text": "If we change how information is handled, we will update this page and the date at the top."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "Contact and complaints",
+"text": "For questions about this policy, use the Nivesh Sahayak contact page. Please never send us your entries, codes, password, recovery code or backups.\nGrievance contact: Love Rai, Nivesh Sahayak, loveraimfd@gmail.com. We reply within 30 days."
+},
+{
+"page": "privacy-policy",
+"id": "",
+"title": "What we receive when you contact us",
+"text": "If you send us the problem log on WhatsApp or by email, or write to us on the contact page, we receive what you send and your WhatsApp number, name or email. We use it only to answer you and to fix the problem. We keep it for up to 12 months, then delete it. You can ask us to delete your messages at any time. Do not include your entries, backups, passwords or codes."
+}
+]

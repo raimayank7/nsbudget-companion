@@ -147,6 +147,22 @@ function Shortcuts() {
   );
 }
 
+/* The helper's own choices, also shown from the helper tab's menu (owner 9 Dec 2026: "setting related to the helper can move there") */
+const HELPER_FEELS: Feel[] = ['gullu', 'gvoice', 'hindi', 'gsound', 'festive', 'streak'];
+export function HelperSettings() {
+  const [feels, setFeels] = useState(() => Object.fromEntries(HELPER_FEELS.map((id) => [id, feel(id)])) as Record<Feel, boolean>);
+  return (
+    <>
+      <HelperPick />
+      <GulluName />
+      {FEELS.filter(([id]) => HELPER_FEELS.includes(id)).map(([id, text, help]) => <Tick key={id} name={'hfeel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
+        setFeel(id, yes);
+        setFeels({ ...feels, [id]: yes });
+      }} />)}
+    </>
+  );
+}
+
 /* What Gullu calls you (7 Dec 2026): kept on this device only, never in backups or sent anywhere */
 function GulluName() {
   const [name, setName] = useState(() => getPref('gname'));

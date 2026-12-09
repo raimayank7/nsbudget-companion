@@ -1,14 +1,14 @@
 /* The helper's own page (owner 9 Dec 2026: "a proper space for the helper, beside keeping it on Home"): Gullu or Nidhi big,
    a chat of what they said and what you asked, a box to type or say an entry or a question, questions to tap, and the
    wardrobe and helper settings. Answers come from the same helper as the corner bubble on Home (Buddy.tsx). */
-import { Mic, Send, Shirt, Trash2 } from 'lucide-react';
+import { EllipsisVertical, Mic, Send, Settings2, Shirt, Trash2, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { feel } from './motion';
 import { greeting } from '../core/talk';
 import type { Overview } from '../core/read';
 import { Gullu } from './Gullu';
 import { helper, helperName, onHelper, picked, setHelper, type Helper } from './helper';
-import { HELPERS } from './Device';
+import { HELPERS, HelperSettings } from './Device';
 import { GulluPot } from './Gullu';
 import { Nidhi } from './Nidhi';
 import { ask, clearLog, onLog, readLog } from './helperlog';
@@ -26,8 +26,20 @@ export function HelperPage(_p: { view: Overview }) {
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const box = useRef<HTMLDialogElement>(null);
+  const closeMenu = (): void => { if (menu.current) menu.current.open = false; };
+  const settings = (): void => { closeMenu(); box.current?.showModal(); };
   const name = helperName();
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [log.length]);
+  /* the menu closes when tapping elsewhere or pressing Escape */
+  useEffect(() => {
+    const away = (e: Event): void => { if (menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open = false; };
+    const esc = (e: KeyboardEvent): void => { if (e.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); } };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, []);
   const send = (t: string): void => { const x = t.trim(); if (!x) return; setText(''); ask(x); };
   const listen = (): void => {
     const R = SR();
@@ -43,10 +55,25 @@ export function HelperPage(_p: { view: Overview }) {
   if (!chosen) return <ChooseHelper />;
   return (
     <div className="helper-page" data-helper-page>
-      <div className="helper-hero">
-        <Gullu mood="wave" size={168} lively />
-        <div><h1 tabIndex={-1}>{name}</h1><p className="soft">{greeting().text}! Tell me what you spent or got, or ask me about your money.</p></div>
-      </div>
+      {/* a chat app's header (owner 9 Dec 2026: "neatly organized"): the helper, its name, and a menu for everything else */}
+      <header className="helper-hero">
+        <Gullu mood="wave" size={112} lively />
+        <div><h1 tabIndex={-1}>{name}</h1><p className="soft">{greeting().text}! Tell me what you spent or got, or ask me anything about NSBudget.</p></div>
+        <details className="helper-menu" ref={menu} data-helper-menu>
+          <summary aria-label={`${name} menu`} className="button icon plain-button"><EllipsisVertical size={22} aria-hidden="true" /></summary>
+          <div className="helper-menu-list" role="menu">
+            <button type="button" role="menuitem" onClick={settings} data-helper-settings><Settings2 size={18} aria-hidden="true" /> Helper settings</button>
+            <button type="button" role="menuitem" onClick={settings}><UserRound size={18} aria-hidden="true" /> Choose your helper</button>
+            <a role="menuitem" href="#/streak" onClick={closeMenu}><Shirt size={18} aria-hidden="true" /> Wardrobe and streak</a>
+            {log.length ? <button type="button" role="menuitem" onClick={() => { clearLog(); closeMenu(); }} data-clear-chat><Trash2 size={18} aria-hidden="true" /> Clear the chat</button> : null}
+            <p className="help">The chat stays on this device. Answers are worked out on this device from your budget and NSBudget's own help; nothing is sent anywhere.</p>
+          </div>
+        </details>
+      </header>
+      <dialog ref={box} className="sheet helper-settings" aria-labelledby="hs-h" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+        <div className="row spread"><h2 id="hs-h">Helper settings</h2><button type="button" className="icon plain-button" aria-label="Close" onClick={() => box.current?.close()}><X size={20} aria-hidden="true" /></button></div>
+        <HelperSettings />
+      </dialog>
       {askAboutProblems() && newProblems().length ? <p className="helper-problem" data-helper-problem>Something went wrong in NSBudget on this device. <a href="#/report-problem">Send the details to the developer</a> on WhatsApp or by email, so it can be fixed.</p> : null}
       <section aria-label={`Chat with ${name}`} className="chat" data-chat>
         {!log.length ? <p className="soft chat-empty">Nothing here yet. Try a question below, or type "200 on tea, cash" to add an entry.</p> : null}
@@ -65,12 +92,6 @@ export function HelperPage(_p: { view: Overview }) {
         {SR() ? <button type="button" className="icon" aria-label={listening ? 'Listening' : 'Say it'} aria-pressed={listening} onClick={listen}><Mic size={20} aria-hidden="true" /></button> : null}
         <button type="submit" className="main icon" aria-label="Send"><Send size={20} aria-hidden="true" /></button>
       </form>
-      <div className="row helper-links">
-        <a className="button" href="#/streak"><Shirt size={18} aria-hidden="true" /> Wardrobe and streak</a>
-        <a className="button" href="#/settings">Choose your helper</a>
-        {log.length ? <button type="button" className="plain-button" onClick={clearLog}><Trash2 size={17} aria-hidden="true" /> Clear the chat</button> : null}
-      </div>
-      <p className="help">The chat stays on this device. Answers are worked out from your own budget; nothing is sent anywhere.</p>
     </div>
   );
 }

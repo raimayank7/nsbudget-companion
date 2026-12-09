@@ -36,6 +36,8 @@ export function LegalPage({ id, back }: { id: string; back?: () => void }) {
         const href = a.getAttribute('href')!;
         const slug = /^\.\.\/([a-z-]+)\/$/.exec(href)?.[1];
         if (slug && LEGAL[slug]) a.setAttribute('href', '#/legal/' + slug);
+        /* a link to a part of the same page (Help's contents) opens that part inside the app */
+        else if (href.startsWith('#')) a.setAttribute('href', `#/legal/${id}?part=${href.slice(1)}`);
         else if (href.endsWith('licences.txt')) a.setAttribute('href', '#/legal/licences');
         else {
           a.setAttribute('target', '_blank');
@@ -49,6 +51,13 @@ export function LegalPage({ id, back }: { id: string; back?: () => void }) {
       on = false;
     };
   }, [id]);
+  /* #/legal/help?part=backup opens Help at that part (the helper's "Read more", 9 Dec 2026) */
+  useEffect(() => {
+    if (!got || !('html' in got)) return;
+    const part = new URLSearchParams(location.hash.split('?')[1] ?? '').get('part');
+    const el = part ? document.getElementById(part) : null;
+    if (el) { el.scrollIntoView({ block: 'start' }); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); }
+  }, [got]);
   const name = LEGAL[id] ?? 'Page not found';
   return (
     <div className="legal-page">

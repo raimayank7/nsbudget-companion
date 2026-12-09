@@ -953,3 +953,14 @@ body:has(.on-helper) .bottom .plus{display:none}
 
 /* the confirm button of a delete (owner screenshot 9 Dec 2026): the app-wide button background hid it in dark mode */
 :is(button,.button).danger.full,:is(button,.button).danger.full:hover{background:var(--bad)!important;border-color:var(--bad)!important;color:var(--bg)!important;box-shadow:none}
+
+/* Helper tab as a chat app (owner 9 Dec 2026): header with the helper and a menu, the chat fills the screen, the box at the bottom */
+.helper-hero{position:relative;align-items:center;padding-right:48px}.helper-hero>div{min-width:0}
+.helper-menu{position:absolute;top:0;right:0}.helper-menu>summary{list-style:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;cursor:pointer}.helper-menu>summary::-webkit-details-marker{display:none}
+.helper-menu-list{position:absolute;right:0;top:48px;z-index:20;min-width:250px;max-width:min(320px,86vw);display:flex;flex-direction:column;padding:6px;border:1px solid var(--thin);border-radius:14px;background:var(--card);box-shadow:0 12px 32px #0004}
+.helper-menu-list>:is(a,button){display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:none;box-shadow:none;color:var(--ink);text-decoration:none;font-weight:600;justify-content:flex-start;text-align:left}
+.helper-menu-list>:is(a,button):is(:hover,:focus-visible){background:var(--band)}
+.helper-menu-list .help{margin:6px 10px 4px;font-size:.8rem}
+dialog.helper-settings{padding:16px 18px 22px;overflow-y:auto}.helper-settings h2{margin:0}.helper-settings .row.spread{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.helper-page .chat{flex:1;min-height:0;max-height:none;border:0;background:none;padding:4px 0;border-radius:0;overflow:visible}
+.helper-page{min-height:calc(100dvh - var(--bar) - 90px)}.helper-page .quick-asks{margin-top:auto}

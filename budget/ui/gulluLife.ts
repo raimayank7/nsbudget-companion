@@ -40,6 +40,8 @@ export class Life {
   private tilt = new Spring(0, 0, 90, 9);
   private armL = new Spring(0, 0, 140, 11);
   private armR = new Spring(0, 0, 140, 11);
+  private artArmL: SVGGElement | null = null;
+  private artArmR: SVGGElement | null = null;
   private coin = new Spring(0, 0, 120, 6);
   private coinY = new Spring(0, 0, 200, 10);
   private walkX = new Spring(0, 0, 40, 11);
@@ -156,6 +158,8 @@ export class Life {
     /* a small thing to do now and then, chosen by mood */
     const m = this.o.mood;
     if (m === 'sleep') { if (Math.random() < 0.3) this.act('yawn'); return; }
+    /* now and then a gentle moment of life: the head moves a little, the eyes look round, a soft smile */
+    if ((m === 'happy' || m === 'wave') && Math.random() < 0.35 && this.poser.alive(performance.now())) return;
     const late = new Date().getHours() >= 22 || new Date().getHours() < 5;
     const pool: Action[] = m === 'worry' ? ['worry', 'nod', 'look'] : m === 'think' ? ['nod', 'look', 'look'] : this.o.lively
       ? ['hop', 'nod', 'wave', 'jingle', 'dance', 'walk', 'walk', 'nod', 'hop', 'look', 'look', 'stretch', ...(late ? ['yawn', 'yawn'] as Action[] : [])] : ['nod', 'hop', 'look'];
@@ -211,6 +215,13 @@ export class Life {
     P.body?.setAttribute('transform', `rotate(${(this.tilt.x + sway * (moving ? 2 : 1)).toFixed(2)} 60 112) translate(60 112) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-60 -112)`);
     P.armL?.setAttribute('transform', `rotate(${armL.toFixed(1)} 24 75)`);
     P.armR?.setAttribute('transform', `rotate(${armR.toFixed(1)} 96 75)`);
+    /* the arms cut from the picture (HelperArt), turning at their own shoulders, with a small easy swing while resting */
+    const idle = Math.sin(this.t * 1.3) * 1.6;
+    for (const [el, deg] of [[this.artArmL, armL + idle], [this.artArmR, armR - idle]] as const) {
+      if (!el?.isConnected) continue;
+      el.setAttribute('transform', `rotate(${deg.toFixed(1)} ${el.dataset.px} ${el.dataset.py})`);
+    }
+    if (!this.artArmL?.isConnected || !this.artArmR?.isConnected) { this.artArmL = this.svg.querySelector('[data-artp="armL"]'); this.artArmR = this.svg.querySelector('[data-artp="armR"]'); }
     P.coin?.setAttribute('transform', `translate(0 ${this.coinY.x.toFixed(2)}) rotate(${(this.coin.x * 0.08).toFixed(1)} 60 22)`);
     P.eyes?.setAttribute('transform', `translate(${this.eyeX.x.toFixed(2)} 0) translate(60 59) scale(${this.eyeS.x.toFixed(3)} ${(this.eyeS.x * eyeY).toFixed(3)}) translate(-60 -59)`);
     P.footL?.setAttribute('transform', `translate(0 ${(-stepL).toFixed(2)})`);

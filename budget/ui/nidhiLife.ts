@@ -140,6 +140,8 @@ export class NidhiLife {
     if (m === 'sleep') return;
     if (m === 'worry') { this.act(Math.random() < 0.5 ? 'worry' : 'nod'); return; }
     if (m === 'think') { this.act(Math.random() < 0.5 ? 'nod' : 'walk'); return; }
+    /* now and then a gentle moment of life: the head moves a little, the eyes look round, a soft smile */
+    if ((m === 'happy' || m === 'wave') && Math.random() < 0.35 && this.poser.alive(performance.now())) return;
     const r = Math.random();
     /* her own small things: a wink, a wide smile, a heart, a nod, a look around, a greeting, a little sway */
     if (r < 0.18) this.wink = 0.38;
