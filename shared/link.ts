@@ -151,6 +151,19 @@ export async function acceptTrusted(code: TrustedCode, certificate: RTCCertifica
   }
 }
 
+/* Computer, one scan: the phone's own addresses, sent through the helper, so the computer can reach out to the phone. */
+export async function addPhoneAddresses(link: Link, list: Candidate[]): Promise<void> {
+  for (const [i, c] of usable(list).entries()) {
+    await link.pc.addIceCandidate({ candidate: `candidate:${i + 101} 1 udp ${2122260223 - i} ${c.address} ${c.port} typ host`, sdpMid: '0', sdpMLineIndex: 0 }).catch(() => undefined);
+  }
+}
+
+/* Phone, one scan: its own connection details once it has found its addresses (at most a few seconds). */
+export async function myDetails(link: Link): Promise<IceLogin & { fingerprint: string; candidates: Candidate[] }> {
+  await gathered(link.pc);
+  return detailsOf(link.pc.localDescription!.sdp);
+}
+
 export function fingerprints(pc: RTCPeerConnection): { mine: string; theirs: string } {
   return { mine: fingerprintOf(pc.localDescription!.sdp), theirs: fingerprintOf(pc.remoteDescription!.sdp) };
 }

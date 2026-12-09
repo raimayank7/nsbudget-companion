@@ -1,8 +1,8 @@
 /* Connects to the phone, keeps the temporary copy up to date and sends the waiting saves. The official budget is always on the phone. */
 import { onSave, setGuard, type Changed, type ItemKind, type Save } from '../budget/core/db';
 import { BadCode, decodeCode, encodeCode } from '../shared/code';
-import { createOffer, createTrustedOffer, finishOffer, newCertificate, type Link } from '../shared/link';
-import { encodeScan, newSeed, openBox, openRoom, pairKeys, readAnswer, type HelperWhy } from '../shared/pairing';
+import { addPhoneAddresses, createOffer, createTrustedOffer, finishOffer, newCertificate, type Link } from '../shared/link';
+import { encodeScan, newSeed, openBox, openRoom, pairKeys, readAnswer, trustedKeys, type HelperWhy } from '../shared/pairing';
 import { MAX_CHANGES, MAX_SAVE, TABLES, type ChangedItem, type Message, type TableName } from '../shared/protocol';
 import { Session, type Trust } from '../shared/session';
 import { BadCopy, checked, Copy, emptyBase, type Base } from './copy';
@@ -223,7 +223,7 @@ class Client {
     }
   }
 
-  async oneScan(row: TrustRow): Promise<void> {
+  async oneScan(row: TrustRow, made = 1): Promise<void> {
     const n = this.endAttempt();
     this.set({ connect: { at: 'working' }, problem: '', link: 'off', fresh: false });
     try {
@@ -231,10 +231,26 @@ class Client {
       if (n !== this.attempt) return link.close();
       this.cert = row.certificate;
       this.link = link;
-      this.set({ connect: { at: 'one', code: encodeCode(code), name: row.name } });
+      const text = encodeCode(code);
+      this.set({ connect: { at: 'one', code: text, name: row.name } });
       this.run(link, row);
+      /* The phone sends its own addresses through the helper (owner 9 Dec 2026), locked with the pair's secret: this computer then
+         reaches out to the phone, which its firewall allows, instead of waiting for the phone to reach in, which it usually blocks. */
+      const keys = await trustedKeys(row.secret, code);
+      if (n !== this.attempt) return;
+      this.room = openRoom(keys.room, text, {
+        code: () => undefined, joined: () => undefined, end: () => undefined,
+        reply: (r) => void (async () => {
+          if (n !== this.attempt || r.how !== 'scan') return;
+          const phone = await openBox(keys, r.box);
+          if (n === this.attempt) await addPhoneAddresses(link, phone.candidates);
+        })().catch(() => undefined),
+      });
       this.renew = setTimeout(() => {
-        if (this.link === link && this.state.connect.at === 'one' && link.pc.connectionState !== 'connected') void this.oneScan(row);
+        if (this.link !== link || this.state.connect.at !== 'one' || link.pc.connectionState === 'connected') return;
+        /* a new code every 45 seconds for about 7 minutes, so an open page does not keep using the helper */
+        if (made < MOST_CODES * 2) void this.oneScan(row, made + 1);
+        else { this.cancel(); this.set({ problem: 'The code has expired. Choose Connect with one scan for a new one.' }); }
       }, NEW_CODE_MS);
     } catch {
       if (n === this.attempt) this.set({ connect: { at: 'none' }, problem: 'This browser does not allow one scan. Connect as a new device.' });

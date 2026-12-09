@@ -7,7 +7,7 @@
    Six digits: they only find the right computer, so they can be short. The helper could see or change these details, and a wrong
    number could belong to someone else's computer. So the person must check that both screens show the same number (session.ts). */
 import { fromB64Url, fromUtf8, random, sha256, toB64Url, toHex, utf8, type Bytes } from './bytes';
-import { BadCode, decodeCode, MAX_CODE, PREFIX, type PairCode } from './code';
+import { BadCode, decodeCode, MAX_CODE, PREFIX, type PairCode, type TrustedCode } from './code';
 
 /* The same address is in both apps' security policies (index.html). */
 export const HELPER = 'nsbudget-pair.send-meet.workers.dev';
@@ -55,6 +55,16 @@ export function readAnswer(text: string): PairCode {
   const c = decodeCode(text);
   if (c.kind !== 'answer') throw new BadCode('This is not a phone\'s code.');
   return c;
+}
+
+/* One scan of a trusted computer (owner 9 Dec 2026): the phone also sends its own addresses through the helper, locked with a key
+   from the secret the two devices already share. Without them the phone has to reach in to the computer, and a computer's firewall
+   usually blocks that; with them the computer reaches out first, as with a new device. The helper sees only a room name and a
+   locked box. The code's own login is part of the key, so each code has its own room. */
+export async function trustedKeys(secret: CryptoKey, code: TrustedCode): Promise<PairKeys> {
+  const about = ['nsbudget trusted room v1', code.pairId, code.ufrag, code.pwd].join(':');
+  const seed = new Uint8Array(await crypto.subtle.sign('HMAC', secret, utf8(about)));
+  return pairKeys(seed, about);
 }
 
 /* The computer's details are part of every key. If they were changed, the two devices get different keys. */

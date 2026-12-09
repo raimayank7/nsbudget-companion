@@ -93,12 +93,13 @@ footer{padding:12px 0 36px;color:var(--soft);font-size:.95rem}footer p{margin:6p
 </ul>
 
 <h2>5. The pairing helper</h2>
-<p>When you connect a new computer with a QR code or six digits, a small online helper passes connection details between your phone and your computer. These details are the devices' addresses on your Wi-Fi and one-time connection codes. They contain nothing from your budget, and the codes stop working after a few minutes.</p>
+<p>When you connect a new computer with a QR code or six digits, or reconnect a trusted computer with one scan, a small online helper passes connection details between your phone and your computer. These details are the devices' addresses on your Wi-Fi and one-time connection codes. They contain nothing from your budget, and the codes stop working after a few minutes.</p>
 <ul>
 <li>The helper is run by us on Cloudflare Workers; Cloudflare handles these details for us. Our helper does not save or log them.</li>
 <li>To stop misuse, the helper counts requests from each internet address for 10 minutes. These counts are kept only in memory.</li>
 <li>Cloudflare receives each device's internet (IP) address and may keep its own records, under the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</li>
-<li>Trusted computers and the "two codes" way of connecting do not use the helper.</li>
+<li>When a trusted computer reconnects with one scan, your phone sends its addresses on your Wi-Fi through the helper, locked with a key that only your two devices have, so the helper cannot read them. This lets the computer reach your phone, which most computers' firewalls allow, instead of waiting for your phone to reach in, which they usually block. If the helper cannot be reached, the two devices still try to connect directly.</li>
+<li>The "two codes" way of connecting does not use the helper.</li>
 </ul>
 
 <h2>6. The camera</h2>

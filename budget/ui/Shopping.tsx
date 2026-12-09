@@ -10,13 +10,21 @@ import { Amount, Money, say, Text } from './kit';
 type Item = { id: string; name: string; price: number; got: boolean };
 const KEY = 'shopping-list';
 
+/* saves run one after another and always write the newest list, so two quick ticks on a slow phone can never end with the older list saved */
+let saving: Promise<void> = Promise.resolve();
+let newest: Item[] = [];
+function save(list: Item[]): void {
+  newest = list;
+  saving = saving.then(() => setDevice(KEY, newest.length ? newest : null)).catch(() => undefined);
+}
+
 export function ShoppingPage({ view }: { view: Overview }) {
   const { currency } = view.settings;
   const [items, setItems] = useState<Item[] | null>(null);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   useEffect(() => { void getDevice<Item[]>(KEY).then((x) => setItems(x ?? [])).catch(() => setItems([])); }, []);
-  const keep = (next: Item[]): void => { setItems(next); void setDevice(KEY, next.length ? next : null).catch(() => undefined); };
+  const keep = (next: Item[]): void => { setItems(next); save(next); };
   if (!items) return null;
   const add = (): void => {
     const n = name.trim();
