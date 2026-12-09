@@ -950,3 +950,6 @@ body:has(.on-helper) .bottom .plus{display:none}
 .helper-problem{margin:0;padding:10px 14px;border-radius:var(--r);background:var(--warn-soft);border:1px solid var(--thin)}
 .report-page .problem-log{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
 .wa-mark{flex:none;display:block}
+
+/* the confirm button of a delete (owner screenshot 9 Dec 2026): the app-wide button background hid it in dark mode */
+:is(button,.button).danger.full,:is(button,.button).danger.full:hover{background:var(--bad)!important;border-color:var(--bad)!important;color:var(--bg)!important;box-shadow:none}
