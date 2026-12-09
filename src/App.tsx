@@ -32,7 +32,8 @@ setWords((text) => {
   const where = done ? 'Saved on your phone.'
     : link === 'on' && !loading && !jobs.some((j) => j.stuck) ? 'Sending to your phone…'
       : `Kept ${remembered && !storeProblem ? 'on this PC' : 'in this window'}. Not saved on your phone yet.`;
-  return /saved|added/i.test(text) ? where : `${text} ${where}`;
+  /* an import says how many entries and parts, so that stays (9 Dec 2026) */
+  return /saved|added/i.test(text) && !/ from the (statement|sheet)/.test(text) ? where : `${text} ${where}`;
 });
 client.onDone = (id) => {
   const last = client.lastSave;
