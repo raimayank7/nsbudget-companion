@@ -142,7 +142,11 @@ function tellSaved(c: Changed): void {
 let guard: (s: Save) => string = () => '';
 export function setGuard(f: (s: Save) => string): void {
   guard = f;
+  guarded = true;
 }
+/* true in the Companion: changes go to the phone, so a very big change is sent in parts */
+let guarded = false;
+export const sentElsewhere = (): boolean => guarded;
 
 /* ---- Making changes ---- */
 

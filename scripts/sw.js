@@ -62,6 +62,15 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const asked = r.url.split(/[?#]/)[0];
+    /* bill photo reading (ocr/, about 7 MB): not part of the app download; kept the first time it is used, across app updates */
+    if (asked.startsWith(url('ocr/'))) {
+      const keep = await caches.open('ocr-' + NAME);
+      const hit = await keep.match(asked);
+      if (hit) return hit;
+      const got = await fetch(r);
+      if (got.ok) await keep.put(asked, got.clone());
+      return got;
+    }
     const file = r.mode === 'navigate' && asked !== url('licences.txt') ? url(HOME) : asked;
     return (await cache.match(file)) || fetch(r);
   })());

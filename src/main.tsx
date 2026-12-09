@@ -4,6 +4,7 @@ import { Component, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../budget/ui/app.css';
 import { noFiles } from '../budget/core/files';
+import { hooks } from '../budget/core/hooks';
 import { startTheme } from '../budget/theme';
 import { Loading } from '../budget/ui/kit';
 import { startOffline } from '../shared/offline';
@@ -12,6 +13,8 @@ import { framed, setHost, watchInstall } from './install';
 import { showBlocked, waitForHost } from '../shared/frame';
 /* Attached files stay on the phone; the Companion never stores or shows them (4 Dec 2026). */
 noFiles();
+/* Bill and payment photos are read on this computer, like on the phone; only the entry is sent to the phone. */
+hooks.ocr = async () => (await import('../budget/import/ocr')).ocr;
 
 /* Two Companion windows could replace each other's waiting changes, so only one can be used at a time. */
 function OneWindow({ children }: { children: ReactNode }) {

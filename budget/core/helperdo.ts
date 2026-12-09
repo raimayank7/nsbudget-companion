@@ -65,12 +65,15 @@ export function planOf(text: string, accounts: Account[]): Plan | null {
     const type = TYPE_WORDS.find(([re]) => re.test(rest))?.[1] ?? 'bank';
     const drop = (x: string): string => tidy(x.replace(/\b(a|an|new|my|the)\b/gi, ' ').replace(/\b(?:with|having|balance)\b.*$/i, ' '));
     /* the name: after "called", else the words before "account", else the words after it ("open a new account Kotak") */
-    let name = called ? tidy(called) : drop(before ?? '') || drop(after);
+    /* "add a bank account HDFC Bank": when the words before "account" only say its kind, the name is the words after it (test 9 Dec 2026) */
+    const kindOnly = (x: string): boolean => !tidy(x.replace(/\b(bank|savings?|current|credit\s*card|card|wallet|loan|cash|investments?|prepaid|joint|salary)\b/gi, ' '));
+    const pre = drop(before ?? '');
+    let name = called ? tidy(called) : (pre && !(kindOnly(pre) && drop(after)) ? pre : drop(after) || pre);
     if (!called) name = tidy(name.replace(/\b(savings?|current|account)\b\s*$/i, ''));
     /* "credit card ICICI Amazon": the type words are not part of the name when other words are there */
     const bare = tidy(name.replace(/\b(credit\s*card|card|loan|wallet|prepaid)\b/gi, ' '));
     if (bare && bare !== name && type !== 'bank') name = bare;
-    if (!name || (!called && norm(name).split(' ').length === 1 && type !== 'bank' && TYPE_WORDS.some(([re, ty]) => ty === type && re.test(name)))) name = DEFAULT_NAME[type] || 'Account';
+    if (!name || (!called && kindOnly(name)) || (!called && norm(name).split(' ').length === 1 && type !== 'bank' && TYPE_WORDS.some(([re, ty]) => ty === type && re.test(name)))) name = DEFAULT_NAME[type] || 'Account';
     name = title(name);
     return { kind: 'add', name: name.slice(0, 60), type, opening: money ? amountOf(money) : 0 };
   }

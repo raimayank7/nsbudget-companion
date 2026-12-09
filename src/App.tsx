@@ -1,5 +1,11 @@
-import { MonitorSmartphone, Repeat2, Settings as Gear, Trash2 } from 'lucide-react';
+import { CalendarRange, FileText, FileUp, Flame, MonitorSmartphone, Plane, QrCode, Repeat2, Settings as Gear, ShoppingCart, Trash2, type LucideIcon } from 'lucide-react';
 import { AutoPage } from '../budget/ui/Auto';
+import { Buddy } from '../budget/ui/Buddy';
+import { HelperFace } from '../budget/ui/HelperFace';
+import { helperName, onHelper, picked } from '../budget/ui/helper';
+import { PlanningPage } from '../budget/ui/Planning';
+import { ReceivePage } from '../budget/ui/Pay';
+import { StreakPage } from '../budget/ui/Streak';
 import { VERSION } from '../budget/version';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { hidden, setHidden } from '../budget/core/money';
@@ -8,7 +14,7 @@ import { Logo } from '../budget/Logo';
 import { LegalLinks, LegalPage } from '../budget/ui/Legal';
 import { DeviceChoices } from '../budget/ui/Device';
 import type { News } from '../budget/ui/Home';
-import { count, lastBatch, Loading, Messages, refresh, say, setWords, showTime } from '../budget/ui/kit';
+import { count, lastBatch, later, Loading, Messages, refresh, say, setWords, showTime } from '../budget/ui/kit';
 import { getPref, setPref } from '../budget/ui/motion';
 import Shell, { type Site } from '../budget/ui/Shell';
 import { offlineState, onOffline, useUpdate as startUpdate } from '../shared/offline';
@@ -26,12 +32,15 @@ setWords((text) => {
   const where = done ? 'Saved on your phone.'
     : link === 'on' && !loading && !jobs.some((j) => j.stuck) ? 'Sending to your phone…'
       : `Kept ${remembered && !storeProblem ? 'on this PC' : 'in this window'}. Not saved on your phone yet.`;
-  return /saved|added/i.test(text) ? where : `${text} ${where}`;
+  /* a plain "Saved" becomes where it is saved; a message with details ("600 entries added, in 3 parts") keeps them (9 Dec 2026) */
+  lead = /saved|added/i.test(text) && !/\d/.test(text) ? '' : text;
+  return lead ? `${lead} ${where}` : where;
 });
+let lead = '';
 client.onDone = (id) => {
   const last = client.lastSave;
   if (id !== last.id || Date.now() - last.at > 15_000) return;
-  say('Saved on your phone.', lastBatch() === id ? id : '');
+  say(lead ? `${lead} Saved on your phone.` : 'Saved on your phone.', lastBatch() === id ? id : '');
 };
 
 function useNews(): News | null {
@@ -87,11 +96,43 @@ function About({ show }: { show?: (id: string) => void }) {
   );
 }
 
+/* The same screens as NSBudget, loaded when first opened. What they change is sent to the phone like any other change. */
+const HelperPage = later(async () => (await import('../budget/ui/HelperPage')).HelperPage);
+const AheadPage = later(async () => (await import('../budget/ui/AheadPage')).AheadPage);
+const SummaryPage = later(async () => (await import('../budget/ui/Summary')).SummaryPage);
+const ShoppingPage = later(async () => (await import('../budget/ui/Shopping')).ShoppingPage);
+const TaxYearPage = later(async () => (await import('../budget/ui/TaxYear')).TaxYearPage);
+const ImportPage = later(async () => (await import('../budget/ui/Import')).ImportPage);
+const ReportProblemPage = later(async () => (await import('../budget/ui/ReportProblem')).ReportProblemPage);
+
+/* The helper in the corner of Home; its reminder here is about changes still waiting for the phone. */
+function Helpers({ view }: { view: Overview }) {
+  const news = useNews();
+  return <Buddy view={view} news={news} />;
+}
+
 const site = (s: State): Site => ({
   name: 'NSBudget Companion',
   /* Recurring entries (owner 9 Dec 2026: "can't find recurring entries in Companion"): the list and its changes; the phone adds the due entries */
-  manage: [['/recurring', 'Recurring entries', Repeat2], ['/connection', 'Connection', MonitorSmartphone], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Gear]],
-  pages: { recurring: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> }, automatic: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> }, connection: { title: 'Connection', draw: (view: Overview) => <><h1 tabIndex={-1}>Connection</h1><Connection view={view} /></> } },
+  /* Every NSBudget screen except the phone's own: backups, budget settings, PIN, History and the Companion link (owner 9 Dec 2026) */
+  manage: [['/ahead', 'Look ahead', CalendarRange], ['/summary', 'Month summary', FileText], ['/recurring', 'Recurring entries', Repeat2], ['/planning', 'Planning', Plane], ['/shopping', 'Shopping list', ShoppingCart], ['/streak', 'Streak and badges', Flame], ['/receive', 'Receive money', QrCode], ['/import', 'Import entries', FileUp], ['/connection', 'Connection', MonitorSmartphone], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Gear]],
+  pages: {
+    recurring: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> },
+    automatic: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> },
+    connection: { title: 'Connection', draw: (view: Overview) => <><h1 tabIndex={-1}>Connection</h1><Connection view={view} /></> },
+    helper: { title: 'Helper', draw: (view: Overview) => <HelperPage view={view} /> },
+    ahead: { title: 'Look ahead', draw: (view: Overview) => <AheadPage view={view} /> },
+    summary: { title: 'Month summary', draw: (view: Overview) => <SummaryPage view={view} /> },
+    planning: { title: 'Planning', draw: (view: Overview) => <PlanningPage view={view} /> },
+    shopping: { title: 'Shopping list', draw: (view: Overview) => <ShoppingPage view={view} /> },
+    taxyear: { title: 'Tax year summary', draw: (view: Overview) => <TaxYearPage view={view} /> },
+    streak: { title: 'Streak and badges', draw: () => <StreakPage /> },
+    receive: { title: 'Receive money', draw: (view: Overview) => <ReceivePage view={view} /> },
+    import: { title: 'Import entries', draw: (view: Overview) => <ImportPage view={view} /> },
+    'report-problem': { title: 'Send a problem', draw: () => <ReportProblemPage /> },
+  },
+  tab: { to: '/helper', name: () => (picked() ? helperName() : 'Helper'), Icon: HelperFace as unknown as LucideIcon, watch: onHelper },
+  Background: Helpers,
   useNews,
   bar: <Bar />,
   viewOnly: s.budget?.access !== 'edit',
