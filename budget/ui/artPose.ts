@@ -5,7 +5,12 @@
    then, and the talking picture while the helper speaks. Pictures cross-fade quickly. The drawn figure stays underneath for
    when the pictures cannot load. */
 
+import VIDEOS from '../data/videos.json';
+
 export type Who = 'gullu' | 'nidhi';
+/* the resting videos (scripts/make_video.py): place on the 120 frame and, for Gullu, where his coin is in every frame */
+type Coin = { k: number; at: number[]; xy: number[] };
+type Vid = { box: number[]; coin?: Coin; dur?: number; acts?: Record<string, Vid> };
 export const POSES: Record<Who, string[]> = {
   gullu: ['happy', 'blink', 'talk', 'wave', 'cheer', 'think', 'worry', 'surprise', 'proud', 'sleep', 'yawn', 'thumbs'],
   nidhi: ['happy', 'blink', 'talk', 'wave', 'cheer', 'think', 'worry', 'surprise', 'proud', 'sleep', 'yawn', 'bless'],
@@ -46,7 +51,8 @@ export class Poser {
 
   private scan(): void {
     this.imgs.clear();
-    this.svg.querySelectorAll<SVGGraphicsElement>('[data-pose]').forEach((i) => this.imgs.set(i.dataset.pose!, i));
+    /* only pictures that have finished loading: switching to one still on its way showed nothing for a moment (owner 10 Dec 2026: flicker) */
+    this.svg.querySelectorAll<SVGGraphicsElement>('[data-pose]').forEach((i) => { if (i.dataset.ok) this.imgs.set(i.dataset.pose!, i); });
     this.coins.clear();
     this.svg.querySelectorAll<SVGGraphicsElement>('[data-coinpose]').forEach((i) => this.coins.set(i.dataset.coinpose!, i));
     this.patches.clear();
@@ -55,20 +61,25 @@ export class Poser {
   private has(p: string): boolean {
     /* rescan when a picture is new or was replaced (another outfit) */
     const el = this.imgs.get(p);
-    if (!el?.isConnected || el.dataset.pose !== p) this.scan();
+    if (!el?.isConnected || el.dataset.pose !== p || !el.dataset.ok) this.scan();
     return this.imgs.has(p);
   }
   private pick(p: string): string {
     if (this.has(p)) return p;
     const a = ALIAS[p];
     if (a && this.has(a)) return a;
-    return this.has(this.base) ? this.base : 'happy';
+    if (this.has(this.base)) return this.base;
+    if (this.has('happy')) return 'happy';
+    /* the wanted pictures have not loaded yet: keep the one that shows now, or any that has loaded (a helper that just appeared
+       waving has only its wave picture for a moment) */
+    if (this.cur && this.has(this.cur)) return this.cur;
+    return this.imgs.keys().next().value ?? (this.cur || p);
   }
 
   /* a gentle moment of life (a LivePortrait clip of the head), only over the resting picture; false if there is none */
   alive(now: number): boolean {
     const el = this.svg.querySelector<SVGImageElement>('[data-clip]');
-    if (!el || this.cur !== 'happy' || now < this.until) return false;
+    if (!el || this.cur !== 'happy' || now < this.until || this.vidOn) return false;
     /* start the clip from its first frame: a new address (same file, kept by the browser) restarts the animation */
     const base = (el.getAttribute('href') ?? '').split('#')[0];
     el.setAttribute('href', `${base}#${++this.starts}`);
@@ -77,13 +88,28 @@ export class Poser {
     return true;
   }
 
-  /* an action asks for its picture for a moment */
-  play(action: string, now: number): void {
+  /* an action asks for its picture for a moment; true when a clip plays it (then the figure itself does not move its arm) */
+  play(action: string, now: number): boolean {
     const x = ACTS[action];
-    if (!x) return;
+    if (!x) return false;
+    /* nothing interrupts a wave clip while it plays (another pose started half-way showed both at once) */
+    if (now < this.waveUntil) return true;
+    /* a wave clip (action clips, owner 10 Dec 2026) plays once over the resting picture instead of the wave picture or the arm */
+    if (action === 'wave' && this.cur === 'happy') {
+      const w = this.svg.querySelector<SVGGraphicsElement>('[data-actvideo="wave"]');
+      const v = w?.dataset.ok ? w.querySelector('video') : null;
+      if (w && v) {
+        const r = (VIDEOS as unknown as Record<string, Vid>)[w.dataset.vkey ?? '']?.acts?.wave;
+        try { v.currentTime = 0; } catch { /* not ready */ }
+        void v.play().catch(() => undefined);
+        this.waveUntil = now + (r?.dur ?? 2.2) * 1000;
+        return true;
+      }
+    }
     /* with arms cut out of the resting picture, the arm itself moves for these: no other picture */
-    if (ARM_ACTS.has(action) && this.svg.querySelector('[data-arms]')) return;
+    if (ARM_ACTS.has(action) && this.svg.querySelector('[data-arms]')) return false;
     this.act = x[0]; this.until = now + x[1];
+    return false;
   }
 
   /* every frame: blink and talk only over the resting happy face, so other poses keep their look */
@@ -97,11 +123,26 @@ export class Poser {
     if (open > 0.3 || !resting) this.clipTo = Math.min(this.clipTo, now);
     const clip = now >= this.clipFrom && now < this.clipTo;
     this.fadeClip(clip ? 1 : 0, dt);
+    /* the resting video (HelperArt video): shown while the helper rests and is not talking; it has its own blinking */
+    const vid = this.svg.querySelector<SVGGraphicsElement>('[data-video]');
+    const talkV = this.svg.querySelector<SVGGraphicsElement>('[data-actvideo="talk"]');
+    const waveV = this.svg.querySelector<SVGGraphicsElement>('[data-actvideo="wave"]');
+    /* speech opens and closes the mouth many times a second: the video stays away until she has been quiet for a moment */
+    if (open > 0.05) this.quietFrom = now + 700;
+    const speaking = now < this.quietFrom;
+    /* which clip shows: a wave while it plays, the talking loop while she speaks, the resting video when she is quiet */
+    const on = now < this.waveUntil && waveV?.dataset.ok && this.cur === 'happy' ? waveV
+      : resting && speaking && talkV?.dataset.ok && !clip ? talkV
+      : resting && !speaking && vid?.dataset.ok && !clip ? vid : null;
+    this.vidOn = !!on;
+    this.talkClip = on === talkV && !!on;
+    for (const el of [vid, talkV, waveV]) if (el) this.fadeVideo(el, el === on, dt);
+    this.moveCoin(on);
     if (layers) {
-      this.fade('blink', resting && blink && !clip ? 1 : 0, dt, 0.05);
-      this.fade('talk', resting && open > 0.3 ? 1 : 0, dt, 0.06);
+      this.fade('blink', resting && blink && !clip && !this.vidOn ? 1 : 0, dt, 0.05);
+      this.fade('talk', resting && open > 0.3 && !this.talkClip ? 1 : 0, dt, 0.06);
     } else if (want === 'happy' || want === 'wave') {
-      if (open > 0.3) want = 'talk';
+      if (open > 0.3 && !this.talkClip) want = 'talk';
       else if (blink && want === 'happy') want = 'blink';
     }
     want = this.pick(want);
@@ -117,6 +158,39 @@ export class Poser {
   }
 
   private shown = 0;
+  /* the video comes in over the resting picture, which stays solid underneath until the video is fully in; going back, the picture
+     is there at once and the video fades away over it, so the helper never looks see-through */
+  private vidOn = false;
+  private talkClip = false;
+  private waveUntil = 0;
+  private quietFrom = 0;
+  private vShown = 0;
+  private vs = new Map<Element, number>();
+  /* while the video shows, the currency sign rides on the coin in the video (it moves as he sways) */
+  private moveCoin(vid: SVGGraphicsElement | null): void {
+    const w = this.svg.querySelector<SVGGElement>('[data-coinmove]');
+    if (!w) return;
+    const rec = vid ? (VIDEOS as unknown as Record<string, Vid>)[vid.dataset.video ?? vid.dataset.vkey ?? ''] : undefined;
+    const act = vid?.dataset.actvideo;
+    const c = act ? rec?.acts?.[act]?.coin : rec?.coin;
+    const v = c ? vid!.querySelector('video') : null;
+    if (!c || !v) { if (w.hasAttribute('transform')) w.removeAttribute('transform'); return; }
+    const n = c.xy.length / 2, f = Math.floor(v.currentTime * 15), i = act === 'wave' ? Math.min(f, n - 1) : f % n;
+    w.setAttribute('transform', `translate(${c.xy[i * 2]} ${c.xy[i * 2 + 1]}) scale(${c.k}) translate(${-c.at[0]!} ${-c.at[1]!})`);
+  }
+  private fadeVideo(el: SVGGraphicsElement, show: boolean, dt: number): void {
+    const was = this.vs.get(el) ?? 0, to = show ? 1 : 0;
+    /* the talking loop comes in quickly (speech starts at once); the others over 0.3 s */
+    const up = el.dataset.actvideo === 'talk' ? 0.12 : 0.3;
+    const v = to > was ? Math.min(1, was + dt / up) : to < was ? Math.max(0, was - dt / 0.3) : to;
+    this.vs.set(el, v);
+    if (show) this.vShown = v;
+    else if (!this.vidOn) this.vShown = 0;
+    const s = v > 0.999 ? '1' : v < 0.001 ? '0' : v.toFixed(2); if (el.style.opacity !== s) el.style.opacity = s;
+    /* a talking loop plays only while it shows */
+    if (el.dataset.actvideo === 'talk') { const vv = el.querySelector('video'); if (vv) { if (show && vv.paused) void vv.play().catch(() => undefined); else if (!show && v === 0 && !vv.paused) vv.pause(); } }
+  }
+
   private fadeClip(to: number, dt: number): void {
     const el = this.svg.querySelector<SVGImageElement>('[data-clip]');
     if (!el) return;
@@ -142,17 +216,26 @@ export class Poser {
     this.act = ''; this.until = 0;
     this.cur = this.pick(this.base); this.prev = ''; this.mix = 1;
     for (const [p, el] of this.patches) { el.style.opacity = '0'; this.seen.set(p, 0); }
+    this.vidOn = false; this.vShown = 0; this.talkClip = false; this.waveUntil = 0; this.vs.clear();
+    this.svg.querySelectorAll<SVGGraphicsElement>('[data-video],[data-actvideo]').forEach((v) => { v.style.opacity = '0'; });
     this.show();
   }
 
   private show(): void {
+    /* the figure stays solid while it changes pose (owner 10 Dec 2026: flicker): the new picture comes in fully over the first half,
+       the old one leaves over the second half. A plain cross-fade left both half see-through in the middle, so the helper
+       looked faded for a moment. */
+    const inn = Math.min(1, this.mix * 2), out = Math.min(1, (1 - this.mix) * 2);
     for (const [p, el] of this.imgs) {
-      const o = p === this.cur ? this.mix : p === this.prev ? 1 - this.mix : 0;
+      let o = p === this.cur ? inn : p === this.prev ? out : 0;
+      if (p === 'happy' && this.vidOn && this.vShown >= 1) o = 0;
       const s = o > 0.999 ? '1' : o < 0.001 ? '0' : o.toFixed(2);
       if (el.style.opacity !== s) el.style.opacity = s;
       /* the coin's sign goes with its picture */
       const c = this.coins.get(p);
-      if (c && c.style.opacity !== s) c.style.opacity = s;
+      /* the resting sign stays while the video shows (the picture under it is hidden then) */
+      const cs = p === 'happy' && this.vidOn ? '1' : s;
+      if (c && c.style.opacity !== cs) c.style.opacity = cs;
     }
   }
 }

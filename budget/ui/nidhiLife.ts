@@ -102,11 +102,11 @@ export class NidhiLife {
   act(a: Action, dx = 0, dy = 0): void {
     if (calm()) return;
     this.wake(9);
-    this.poser.play(a, performance.now());
+    const clip = this.poser.play(a, performance.now());
     switch (a) {
       case 'hop': this.rise.to = 2.6; this.smile = 1.2; this.at(500, () => { this.rise.to = 0; }); this.drop(1); break;
       case 'nod': this.nodE.v = 34; break;
-      case 'wave': this.greet = 2.4; this.smile = 2; this.armR.to = -10; this.tilt.to = 5; this.at(2400, () => { this.armR.to = 0; this.tilt.to = 0; }); break;
+      case 'wave': if (clip) break; this.greet = 2.4; this.smile = 2; this.armR.to = -10; this.tilt.to = 5; this.at(2400, () => { this.armR.to = 0; this.tilt.to = 0; }); break;
       case 'thumbs': this.nodE.v = 30; this.smile = 1.2; this.drop(1); break;
       case 'cheer':
         this.glow.to = 1; this.rise.to = 3; this.smile = 2.2; this.armL.to = -12; this.armR.to = -14; this.drop(5); this.heartUp(); this.at(500, () => this.heartUp());

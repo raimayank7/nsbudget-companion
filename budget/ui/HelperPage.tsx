@@ -45,16 +45,36 @@ export function HelperPage({ view }: { view: Overview }) {
     const fit = (): void => {
       const el = page.current;
       if (!el) return;
-      if (innerWidth < 1180) { el.style.removeProperty('--hp-h'); return; }
-      const bar = document.querySelector<HTMLElement>('.statusbar');
-      const under = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().height : 0;
-      el.style.setProperty('--hp-h', Math.max(440, Math.floor(innerHeight - (el.getBoundingClientRect().top + scrollY) - under - 14)) + 'px');
+      /* phones too (owner 10 Dec 2026: the greeting scrolled away and messages showed under the typing box): the page ends at the
+         top of the bottom menu on a phone, or of the status bar on a computer */
+      const bars = [...document.querySelectorAll<HTMLElement>('.statusbar, nav.bottom')].filter((b) => getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().height > 0);
+      const top = Math.min(innerHeight, ...bars.map((b) => b.getBoundingClientRect().top));
+      const phone = innerWidth < 1180;
+      el.style.setProperty('--hp-h', Math.max(phone ? 300 : 440, Math.floor(top - (el.getBoundingClientRect().top + scrollY) - (phone ? 8 : 14))) + 'px');
     };
     fit();
-    addEventListener('resize', fit);
-    return () => removeEventListener('resize', fit);
-  }, []);
+    const again = (): void => void requestAnimationFrame(fit);
+    /* once more after fonts and the title settle, so the page top is where it stays */
+    const later = window.setTimeout(fit, 400);
+    addEventListener('resize', again);
+    visualViewport?.addEventListener('resize', again);
+    return () => { window.clearTimeout(later); removeEventListener('resize', again); visualViewport?.removeEventListener('resize', again); };
+    /* measured again once the helper is chosen: before that the page is the 'who should help' screen */
+  }, [chosen]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [log.length]);
+  /* the helper talks while a new answer appears (owner 10 Dec 2026: talking clips): about as long as reading it out, 1.2 to 5 seconds */
+  const [talking, setTalking] = useState(false);
+  const seen = useRef(log.length);
+  useEffect(() => {
+    const last = log[log.length - 1];
+    const fresh = log.length > seen.current && last?.who === 'helper';
+    seen.current = log.length;
+    if (!fresh) return;
+    const words = [last.title, last.intro, last.text, ...(last.steps ?? [])].join(' ').length;
+    setTalking(true);
+    const t = window.setTimeout(() => setTalking(false), Math.min(5000, Math.max(1200, words * 45)));
+    return () => window.clearTimeout(t);
+  }, [log]);
   /* the menu closes when tapping elsewhere or pressing Escape */
   useEffect(() => {
     const away = (e: Event): void => { if (menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open = false; };
@@ -103,7 +123,7 @@ export function HelperPage({ view }: { view: Overview }) {
       <div className="helper-cols">
         <div className="helper-main">
           <div className="ward-stage helper-stage" data-place={pl || undefined} style={pl ? { backgroundImage: `url(${placeUrl(pl)})` } : undefined}>
-            <Gullu mood="wave" size={170} lively />
+            <Gullu mood="wave" size={170} lively video talking={talking} />
             <p className="stage-say">{greeting().text}! I am {name}. Ask me anything, or tell me what you spent.</p>
           </div>
           <section className="chat-card" aria-labelledby="h-chat" data-chat>
