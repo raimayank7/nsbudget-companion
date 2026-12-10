@@ -106,6 +106,7 @@ export class Life {
       case 'wave': if (clip) break; this.wave = 2.2; this.armR.to = -18; this.at(2200, () => { this.armR.to = 0; }); break;
       case 'thumbs': this.armR.to = -22; this.jump(0.6); this.at(1400, () => { this.armR.to = 0; }); break;
       case 'cheer':
+        if (clip) break;   /* the cheer clip moves him itself */
         this.armL.to = 22; this.armR.to = -22; this.jump(1.2); this.at(700, () => this.jump(1));
         this.at(1700, () => { this.armL.to = 0; this.armR.to = 0; }); break;
       case 'dance':

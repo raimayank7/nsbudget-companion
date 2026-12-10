@@ -109,6 +109,8 @@ export class NidhiLife {
       case 'wave': if (clip) break; this.greet = 2.4; this.smile = 2; this.armR.to = -10; this.tilt.to = 5; this.at(2400, () => { this.armR.to = 0; this.tilt.to = 0; }); break;
       case 'thumbs': this.nodE.v = 30; this.smile = 1.2; this.drop(1); break;
       case 'cheer':
+        /* the cheer clip moves her itself: only the glow and hearts stay */
+        if (clip) { this.glow.to = 1; this.heartUp(); this.at(500, () => this.heartUp()); this.at(1800, () => { this.glow.to = 0; }); break; }
         this.glow.to = 1; this.rise.to = 3; this.smile = 2.2; this.armL.to = -12; this.armR.to = -14; this.drop(5); this.heartUp(); this.at(500, () => this.heartUp());
         this.at(1800, () => { this.glow.to = 0; this.rise.to = 0; this.armL.to = 0; this.armR.to = 0; }); break;
       case 'jingle': this.drop(3); this.smile = 1.6; this.glow.to = 0.6; this.at(1500, () => { this.glow.to = 0; }); break;

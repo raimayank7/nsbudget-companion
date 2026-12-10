@@ -27,6 +27,9 @@ const ACTS: Record<string, [string, number]> = {
 const ARM_ACTS = new Set(['wave', 'thumbs', 'point', 'peek', 'stretch', 'dance']);
 /* a pose this character has no picture for */
 const ALIAS: Record<string, string> = { thumbs: 'bless', bless: 'thumbs' };
+/* clips that play once from the resting picture and end back at rest (owner 10 Dec 2026: wave, then cheer); every other action
+   clip (talk, think, worry, sleep) loops while its pose shows */
+export const ONCE_CLIPS = new Set(['wave', 'cheer']);
 
 /* the resting picture for a mood (a greeting starts with a wave, then rests happy) */
 export const restPose = (mood: string): string => (mood === 'wave' ? 'happy' : mood);
@@ -92,17 +95,18 @@ export class Poser {
   play(action: string, now: number): boolean {
     const x = ACTS[action];
     if (!x) return false;
-    /* nothing interrupts a wave clip while it plays (another pose started half-way showed both at once) */
-    if (now < this.waveUntil) return true;
-    /* a wave clip (action clips, owner 10 Dec 2026) plays once over the resting picture instead of the wave picture or the arm */
-    if (action === 'wave' && this.cur === 'happy') {
-      const w = this.svg.querySelector<SVGGraphicsElement>('[data-actvideo="wave"]');
+    /* nothing interrupts a once clip while it plays (another pose started half-way showed both at once) */
+    if (now < this.onceUntil) return true;
+    /* a wave or cheer clip (action clips, owner 10 Dec 2026) plays once over the resting picture instead of the picture or the arm */
+    if (ONCE_CLIPS.has(x[0]) && this.cur === 'happy') {
+      const w = this.svg.querySelector<SVGGraphicsElement>(`[data-actvideo="${x[0]}"]`);
       const v = w?.dataset.ok ? w.querySelector('video') : null;
       if (w && v) {
-        const r = (VIDEOS as unknown as Record<string, Vid>)[w.dataset.vkey ?? '']?.acts?.wave;
+        const r = (VIDEOS as unknown as Record<string, Vid>)[w.dataset.vkey ?? '']?.acts?.[x[0]];
         try { v.currentTime = 0; } catch { /* not ready */ }
         void v.play().catch(() => undefined);
-        this.waveUntil = now + (r?.dur ?? 2.2) * 1000;
+        this.onceUntil = now + (r?.dur ?? x[1] / 1000) * 1000;
+        this.onceEl = w;
         return true;
       }
     }
@@ -126,17 +130,22 @@ export class Poser {
     /* the resting video (HelperArt video): shown while the helper rests and is not talking; it has its own blinking */
     const vid = this.svg.querySelector<SVGGraphicsElement>('[data-video]');
     const talkV = this.svg.querySelector<SVGGraphicsElement>('[data-actvideo="talk"]');
-    const waveV = this.svg.querySelector<SVGGraphicsElement>('[data-actvideo="wave"]');
+    const onceV = now < this.onceUntil ? this.onceEl : null;
+    /* a mood other than happy (think, worry, sleep) or a short action pose (worry) shows its own looping clip when it has one */
+    const poseNow = this.pick(want);
+    const moodV = poseNow !== 'happy' && poseNow !== 'talk' && !ONCE_CLIPS.has(poseNow) ? this.svg.querySelector<SVGGraphicsElement>(`[data-actvideo="${poseNow}"]`) : null;
     /* speech opens and closes the mouth many times a second: the video stays away until she has been quiet for a moment */
     if (open > 0.05) this.quietFrom = now + 700;
     const speaking = now < this.quietFrom;
     /* which clip shows: a wave while it plays, the talking loop while she speaks, the resting video when she is quiet */
-    const on = now < this.waveUntil && waveV?.dataset.ok && this.cur === 'happy' ? waveV
+    const on = onceV?.dataset.ok && this.cur === 'happy' ? onceV
       : resting && speaking && talkV?.dataset.ok && !clip ? talkV
-      : resting && !speaking && vid?.dataset.ok && !clip ? vid : null;
+      : resting && !speaking && vid?.dataset.ok && !clip ? vid
+      : moodV?.dataset.ok && this.cur === poseNow ? moodV : null;
     this.vidOn = !!on;
+    this.vidPose = on === moodV && on ? poseNow : 'happy';
     this.talkClip = on === talkV && !!on;
-    for (const el of [vid, talkV, waveV]) if (el) this.fadeVideo(el, el === on, dt);
+    this.svg.querySelectorAll<SVGGraphicsElement>('[data-video],[data-actvideo]').forEach((el) => this.fadeVideo(el, el === on, dt));
     this.moveCoin(on);
     if (layers) {
       this.fade('blink', resting && blink && !clip && !this.vidOn ? 1 : 0, dt, 0.05);
@@ -162,7 +171,9 @@ export class Poser {
      is there at once and the video fades away over it, so the helper never looks see-through */
   private vidOn = false;
   private talkClip = false;
-  private waveUntil = 0;
+  private onceUntil = 0;
+  private onceEl: SVGGraphicsElement | null = null;
+  private vidPose = 'happy';
   private quietFrom = 0;
   private vShown = 0;
   private vs = new Map<Element, number>();
@@ -175,7 +186,7 @@ export class Poser {
     const c = act ? rec?.acts?.[act]?.coin : rec?.coin;
     const v = c ? vid!.querySelector('video') : null;
     if (!c || !v) { if (w.hasAttribute('transform')) w.removeAttribute('transform'); return; }
-    const n = c.xy.length / 2, f = Math.floor(v.currentTime * 15), i = act === 'wave' ? Math.min(f, n - 1) : f % n;
+    const n = c.xy.length / 2, f = Math.floor(v.currentTime * 15), i = act && ONCE_CLIPS.has(act) ? Math.min(f, n - 1) : f % n;
     w.setAttribute('transform', `translate(${c.xy[i * 2]} ${c.xy[i * 2 + 1]}) scale(${c.k}) translate(${-c.at[0]!} ${-c.at[1]!})`);
   }
   private fadeVideo(el: SVGGraphicsElement, show: boolean, dt: number): void {
@@ -187,8 +198,8 @@ export class Poser {
     if (show) this.vShown = v;
     else if (!this.vidOn) this.vShown = 0;
     const s = v > 0.999 ? '1' : v < 0.001 ? '0' : v.toFixed(2); if (el.style.opacity !== s) el.style.opacity = s;
-    /* a talking loop plays only while it shows */
-    if (el.dataset.actvideo === 'talk') { const vv = el.querySelector('video'); if (vv) { if (show && vv.paused) void vv.play().catch(() => undefined); else if (!show && v === 0 && !vv.paused) vv.pause(); } }
+    /* a looping action clip (talk, think, worry, sleep) plays only while it shows */
+    if (el.dataset.actvideo && !ONCE_CLIPS.has(el.dataset.actvideo)) { const vv = el.querySelector('video'); if (vv) { if (show && vv.paused) void vv.play().catch(() => undefined); else if (!show && v === 0 && !vv.paused) vv.pause(); } }
   }
 
   private fadeClip(to: number, dt: number): void {
@@ -216,7 +227,7 @@ export class Poser {
     this.act = ''; this.until = 0;
     this.cur = this.pick(this.base); this.prev = ''; this.mix = 1;
     for (const [p, el] of this.patches) { el.style.opacity = '0'; this.seen.set(p, 0); }
-    this.vidOn = false; this.vShown = 0; this.talkClip = false; this.waveUntil = 0; this.vs.clear();
+    this.vidOn = false; this.vShown = 0; this.talkClip = false; this.onceUntil = 0; this.onceEl = null; this.vidPose = 'happy'; this.vs.clear();
     this.svg.querySelectorAll<SVGGraphicsElement>('[data-video],[data-actvideo]').forEach((v) => { v.style.opacity = '0'; });
     this.show();
   }
@@ -228,7 +239,7 @@ export class Poser {
     const inn = Math.min(1, this.mix * 2), out = Math.min(1, (1 - this.mix) * 2);
     for (const [p, el] of this.imgs) {
       let o = p === this.cur ? inn : p === this.prev ? out : 0;
-      if (p === 'happy' && this.vidOn && this.vShown >= 1) o = 0;
+      if (p === this.vidPose && this.vidOn && this.vShown >= 1) o = 0;
       const s = o > 0.999 ? '1' : o < 0.001 ? '0' : o.toFixed(2);
       if (el.style.opacity !== s) el.style.opacity = s;
       /* the coin's sign goes with its picture */

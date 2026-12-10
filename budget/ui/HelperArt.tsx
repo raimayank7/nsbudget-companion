@@ -12,7 +12,7 @@ import VIDEOS from '../data/videos.json';
 import type { ReactNode } from 'react';
 
 type Arm = [number, number, number, number, number, number];
-import { POSES, artUrl, firstPose, type Who } from './artPose';
+import { ONCE_CLIPS, POSES, artUrl, firstPose, type Who } from './artPose';
 import { OUTFIT_POSES } from '../core/wardrobe';
 import { setOutfit } from './wardrobe';
 
@@ -82,7 +82,7 @@ export function HelperArt({ who, mood, outfit = '', coin, video = false }: { who
       ) : null}
       {vid ? acts.map(([a, r]) => (
         <foreignObject key={'act-' + a} data-actvideo={a} data-vkey={vkey} x={r.box[0]} y={r.box[1]} width={r.box[2]} height={r.box[3]} style={{ opacity: 0 }}>
-          <video src={`./helpers/video/${who}-${name}${a}.webm?v=${r.v ?? ''}`} muted loop={a !== 'wave'} playsInline preload="auto" aria-hidden="true" tabIndex={-1}
+          <video src={`./helpers/video/${who}-${name}${a}.webm?v=${r.v ?? ''}`} muted loop={!ONCE_CLIPS.has(a)} playsInline preload="auto" aria-hidden="true" tabIndex={-1}
             style={{ width: '100%', height: '100%', display: 'block', pointerEvents: 'none' }}
             onLoadedData={(e) => { const f = e.currentTarget.parentElement; if (f) f.dataset.ok = '1'; }}
             onError={(e) => { const f = e.currentTarget.parentElement; if (f) delete f.dataset.ok; }} />
