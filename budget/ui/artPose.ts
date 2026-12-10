@@ -27,9 +27,10 @@ const ACTS: Record<string, [string, number]> = {
 const ARM_ACTS = new Set(['wave', 'thumbs', 'point', 'peek', 'stretch', 'dance']);
 /* a pose this character has no picture for */
 const ALIAS: Record<string, string> = { thumbs: 'bless', bless: 'thumbs' };
-/* clips that play once from the resting picture and end back at rest (owner 10 Dec 2026: wave, then cheer); every other action
-   clip (talk, think, worry, sleep) loops while its pose shows */
-export const ONCE_CLIPS = new Set(['wave', 'cheer']);
+/* clips that play once from the resting picture and end back at rest (owner 10 Dec 2026: wave, then cheer, then the short
+   actions: surprise, proud, thumbs up, yawn, Nidhi's blessing); every other action clip (talk, think, worry, sleep) loops while
+   its pose shows */
+export const ONCE_CLIPS = new Set(['wave', 'cheer', 'surprise', 'proud', 'thumbs', 'yawn', 'bless']);
 
 /* the resting picture for a mood (a greeting starts with a wave, then rests happy) */
 export const restPose = (mood: string): string => (mood === 'wave' ? 'happy' : mood);
@@ -99,10 +100,12 @@ export class Poser {
     if (now < this.onceUntil) return true;
     /* a wave or cheer clip (action clips, owner 10 Dec 2026) plays once over the resting picture instead of the picture or the arm */
     if (ONCE_CLIPS.has(x[0]) && this.cur === 'happy') {
-      const w = this.svg.querySelector<SVGGraphicsElement>(`[data-actvideo="${x[0]}"]`);
+      /* Gullu has no blessing clip and Nidhi no thumbs-up clip: each uses the other (as with the pictures) */
+      const w = this.svg.querySelector<SVGGraphicsElement>(`[data-actvideo="${x[0]}"]`)
+        ?? (ALIAS[x[0]] ? this.svg.querySelector<SVGGraphicsElement>(`[data-actvideo="${ALIAS[x[0]]}"]`) : null);
       const v = w?.dataset.ok ? w.querySelector('video') : null;
       if (w && v) {
-        const r = (VIDEOS as unknown as Record<string, Vid>)[w.dataset.vkey ?? '']?.acts?.[x[0]];
+        const r = (VIDEOS as unknown as Record<string, Vid>)[w.dataset.vkey ?? '']?.acts?.[w.dataset.actvideo ?? x[0]];
         try { v.currentTime = 0; } catch { /* not ready */ }
         void v.play().catch(() => undefined);
         this.onceUntil = now + (r?.dur ?? x[1] / 1000) * 1000;
