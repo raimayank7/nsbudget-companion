@@ -6,6 +6,7 @@
    when the pictures cannot load. */
 
 import VIDEOS from '../data/videos.json';
+import { clipVideo } from './stackPlayer';
 
 export type Who = 'gullu' | 'nidhi';
 /* the resting videos (scripts/make_video.py): place on the 120 frame and, for Gullu, where his coin is in every frame */
@@ -30,6 +31,9 @@ const ALIAS: Record<string, string> = { thumbs: 'bless', bless: 'thumbs' };
 /* clips that play once from the resting picture and end back at rest (owner 10 Dec 2026: wave, then cheer, then the short
    actions: surprise, proud, thumbs up, yawn, Nidhi's blessing); every other action clip (talk, think, worry, sleep) loops while
    its pose shows */
+/* an action clip's file is given only when it is needed or its turn in the queue comes (HelperArt loadClips, owner 10 Dec 2026:
+   smooth on slow mobile connections) */
+export const loadClip = (v: HTMLVideoElement): void => { if (!v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src; };
 export const ONCE_CLIPS = new Set(['wave', 'cheer', 'surprise', 'proud', 'thumbs', 'yawn', 'bless']);
 
 /* the resting picture for a mood (a greeting starts with a wave, then rests happy) */
@@ -103,7 +107,9 @@ export class Poser {
       /* Gullu has no blessing clip and Nidhi no thumbs-up clip: each uses the other (as with the pictures) */
       const w = this.svg.querySelector<SVGGraphicsElement>(`[data-actvideo="${x[0]}"]`)
         ?? (ALIAS[x[0]] ? this.svg.querySelector<SVGGraphicsElement>(`[data-actvideo="${ALIAS[x[0]]}"]`) : null);
-      const v = w?.dataset.ok ? w.querySelector('video') : null;
+      /* not loaded yet (slow line, or the queue has not reached it): start it now for next time; this time the picture plays */
+      if (w && !w.dataset.ok) { const lv = clipVideo(w); if (lv) loadClip(lv); }
+      const v = w?.dataset.ok ? clipVideo(w) : null;
       if (w && v) {
         const r = (VIDEOS as unknown as Record<string, Vid>)[w.dataset.vkey ?? '']?.acts?.[w.dataset.actvideo ?? x[0]];
         try { v.currentTime = 0; } catch { /* not ready */ }
@@ -138,6 +144,8 @@ export class Poser {
     const poseNow = this.pick(want);
     const moodV = poseNow !== 'happy' && poseNow !== 'talk' && !ONCE_CLIPS.has(poseNow) ? this.svg.querySelector<SVGGraphicsElement>(`[data-actvideo="${poseNow}"]`) : null;
     /* speech opens and closes the mouth many times a second: the video stays away until she has been quiet for a moment */
+    /* a clip about to be wanted that has no file yet asks for it (slow line: clips load when first needed) */
+    for (const w of [open > 0.05 ? talkV : null, moodV]) if (w && !w.dataset.ok) { const lv = clipVideo(w); if (lv) loadClip(lv); }
     if (open > 0.05) this.quietFrom = now + 700;
     const speaking = now < this.quietFrom;
     /* which clip shows: a wave while it plays, the talking loop while she speaks, the resting video when she is quiet */
@@ -187,7 +195,7 @@ export class Poser {
     const rec = vid ? (VIDEOS as unknown as Record<string, Vid>)[vid.dataset.video ?? vid.dataset.vkey ?? ''] : undefined;
     const act = vid?.dataset.actvideo;
     const c = act ? rec?.acts?.[act]?.coin : rec?.coin;
-    const v = c ? vid!.querySelector('video') : null;
+    const v = c ? clipVideo(vid) : null;
     if (!c || !v) { if (w.hasAttribute('transform')) w.removeAttribute('transform'); return; }
     const n = c.xy.length / 2, f = Math.floor(v.currentTime * 15), i = act && ONCE_CLIPS.has(act) ? Math.min(f, n - 1) : f % n;
     w.setAttribute('transform', `translate(${c.xy[i * 2]} ${c.xy[i * 2 + 1]}) scale(${c.k}) translate(${-c.at[0]!} ${-c.at[1]!})`);
@@ -202,7 +210,7 @@ export class Poser {
     else if (!this.vidOn) this.vShown = 0;
     const s = v > 0.999 ? '1' : v < 0.001 ? '0' : v.toFixed(2); if (el.style.opacity !== s) el.style.opacity = s;
     /* a looping action clip (talk, think, worry, sleep) plays only while it shows */
-    if (el.dataset.actvideo && !ONCE_CLIPS.has(el.dataset.actvideo)) { const vv = el.querySelector('video'); if (vv) { if (show && vv.paused) void vv.play().catch(() => undefined); else if (!show && v === 0 && !vv.paused) vv.pause(); } }
+    if (el.dataset.actvideo && !ONCE_CLIPS.has(el.dataset.actvideo)) { const vv = clipVideo(el); if (vv) { if (show && vv.paused) void vv.play().catch(() => undefined); else if (!show && v === 0 && !vv.paused) vv.pause(); } }
   }
 
   private fadeClip(to: number, dt: number): void {
