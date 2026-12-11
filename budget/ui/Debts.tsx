@@ -83,10 +83,9 @@ export function DebtPage({ view, id }: { view: Overview; id: string }) {
       {d.dates.length ? <p className="notice news urgent" data-missed={d.dates.length}><span>{count(d.dates.length, 'payment date has', 'payment dates have')} passed and {d.dates.length === 1 ? 'is' : 'are'} not marked.</span> <a href="#/bills">Open bills</a></p> : null}
       <div className="row noprint">
         {lent ? <>
-          {a.type === 'lent' ? <><a className="button main" href={'#/new?what=back&account=' + id}>Money paid back</a><a className="button" href={'#/new?what=lost&account=' + id}>Will not be paid back</a></> : <a className="button main" href={'#/new?account=' + id}>Add entry</a>}
+          {a.type === 'lent' ? <><a className="button main" href={'#/new?what=back&account=' + id}>Money paid back</a><a className="button" href={'#/new?what=lost&account=' + id}>Will not be paid back</a></> : null}
         </> : a.type === 'advance' ? <a className="button main" href={'#/new?what=earned&account=' + id}>I earned some of this</a>
           : <a className="button main" href={'#/bill/new?account=' + id}>Plan repeating payments</a>}
-        <a className="button" href="#/new">New entry</a>
       </div>
 
       <section className="bare" aria-labelledby="t-rows"><h2 id="t-rows">What happened</h2>

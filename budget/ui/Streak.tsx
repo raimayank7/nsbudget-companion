@@ -10,6 +10,7 @@ import { useData } from './kit';
 import { isOpen, nextUp, outfitsFor, placesReady } from '../core/wardrobe';
 import { helper, helperName, onHelper } from './helper';
 import { outfitOf, placeOf, placeUrl, setOutfit, setPlace } from './wardrobe';
+import { PlaceBg } from './PlaceBg';
 import { artUrl } from './artPose';
 import { Gullu } from './Gullu';
 
@@ -26,7 +27,7 @@ function Wardrobe({ best }: { best: number }) {
   const days = (n: number): string => `${n} ${n === 1 ? 'day' : 'days'}`;
   return (
     <section aria-labelledby="st-w" className="wardrobe"><h2 id="st-w">{helperName()}'s wardrobe</h2>
-      <div className="ward-stage" data-place={pl || undefined} style={pl ? { backgroundImage: `url(${placeUrl(pl)})` } : undefined}><Gullu mood="happy" size={200} lively video /></div>
+      <div className="ward-stage" data-place={pl || undefined} style={pl ? { backgroundImage: `url(${placeUrl(pl)})` } : undefined}>{pl ? <PlaceBg id={pl} /> : null}<Gullu mood="happy" size={200} lively video /></div>
       <p className="help" data-next>{nx ? `${nx.left} more ${nx.left === 1 ? 'day' : 'days'} in a row to unlock ${nx.name}. Your best run counts, so a missed day never takes anything away.` : 'You have unlocked everything here. Wonderful!'}</p>
       {outfits.length ? <><h3>Outfits</h3>
         <div className="ward-grid" role="radiogroup" aria-label="Outfit">{[{ id: '', name: 'Everyday', days: 0 }, ...outfits].map((o) => { const open = isOpen(o.days, best); return (

@@ -1,0 +1,23 @@
+[
+ {"id": "what", "kind": "start", "title": "What is NSBudget?", "line": "A free home budget app that stays on your phone", "icon": "Compass", "parts": ["what-is"]},
+ {"id": "how", "kind": "start", "title": "How NSBudget works", "line": "Your phone keeps the budget; backups keep it safe", "icon": "Cog", "parts": ["how-it-works"]},
+ {"id": "g-setup", "kind": "guide", "title": "Set up NSBudget in two minutes", "line": "Install it and start with the usual accounts", "icon": "Download", "parts": ["guide-setup"]},
+ {"id": "g-spend", "kind": "guide", "title": "Add your first spending", "line": "Amount, category, account, Save", "icon": "ListPlus", "parts": ["guide-spend"]},
+ {"id": "g-budget", "kind": "guide", "title": "Set a monthly budget", "line": "A limit for a category, and what is left", "icon": "PiggyBank", "parts": ["guide-budget"]},
+ {"id": "g-import", "kind": "guide", "title": "Import a bank statement", "line": "Excel, CSV or PDF, checked line by line", "icon": "FileSpreadsheet", "parts": ["guide-import"]},
+ {"id": "g-backup", "kind": "guide", "title": "Make a backup, move to a new phone", "line": "Save one file and bring it back", "icon": "ShieldCheck", "parts": ["guide-backup"]},
+ {"id": "g-computer", "kind": "guide", "title": "Use NSBudget on your computer", "line": "Scan a code and type on a big screen", "icon": "Laptop", "parts": ["guide-computer"]},
+ {"id": "start", "kind": "topic", "title": "Get started", "line": "Install NSBudget and choose your setup", "icon": "Download", "parts": ["install"]},
+ {"id": "entries", "kind": "topic", "title": "Add and find entries", "line": "Spending, income, transfers, search, voice and bill photos", "icon": "ListPlus", "parts": ["entries", "search", "voice", "photo", "message", "family"], "shot": "topic-entries"},
+ {"id": "accounts", "kind": "topic", "title": "Accounts and categories", "line": "Banks, cards, cash, payment details and Receive money", "icon": "Wallet", "parts": ["accounts", "pay"], "shot": "topic-accounts"},
+ {"id": "import", "kind": "topic", "title": "Bank statements", "line": "Import a statement or your own sheet", "icon": "FileSpreadsheet", "parts": ["import"], "shot": "import-review"},
+ {"id": "plan", "kind": "topic", "title": "Budgets, bills and goals", "line": "Plan your month, bill reminders, envelopes and the shopping list", "icon": "Target", "parts": ["budgets", "reminders", "shopping"], "shot": "topic-plan"},
+ {"id": "recurring", "kind": "topic", "title": "Recurring entries", "line": "Rent, salary, SIPs, EMIs and interest, added by themselves", "icon": "Repeat", "parts": ["automatic", "recurring-more"], "shot": "topic-recurring"},
+ {"id": "ahead", "kind": "topic", "title": "Look ahead and planning", "line": "Money ahead, trips, savings challenges and tax saving", "icon": "CalendarRange", "parts": ["ahead", "planning", "taxyear"], "shot": "topic-ahead"},
+ {"id": "loans", "kind": "topic", "title": "Loans and lending", "line": "Money you owe and money owed to you", "icon": "HandCoins", "parts": ["loans"], "shot": "topic-loans"},
+ {"id": "reports", "kind": "topic", "title": "Reports and summaries", "line": "Reports, the month summary and your monthly letter", "icon": "BarChart3", "parts": ["reports", "summary", "letter"], "shot": "topic-reports"},
+ {"id": "helper", "kind": "topic", "title": "Gullu and Nidhi", "line": "Your helper, its tab, streak, outfits and places", "icon": "Smile", "parts": ["gullu", "nidhi", "helper-tab", "tell", "gullu-more", "streak", "wardrobe"], "shot": "topic-helper"},
+ {"id": "devices", "kind": "topic", "title": "Computer and family phone", "line": "Use NSBudget on a laptop or on a family member's phone", "icon": "Laptop", "parts": ["computer", "family-phone"], "shot": "computer-phone"},
+ {"id": "safety", "kind": "topic", "title": "Backups and safety", "line": "Backups, a new phone, the PIN and the look", "icon": "ShieldCheck", "parts": ["backup", "look"], "shot": "backup-save"},
+ {"id": "offers", "kind": "topic", "title": "Offers and support", "line": "The offer cards and how to support NSBudget", "icon": "Gift", "parts": ["offers"]}
+]

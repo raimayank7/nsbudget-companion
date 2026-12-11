@@ -19,7 +19,12 @@ export class CannotRead extends PlainError {}
 
 type Item = { str: string; transform: number[]; width: number; height: number };
 
+/* The PDF reader (PDF.js 6) needs a recent browser (about Chrome 122, Firefox 131, Safari 18.4). Older ones get a clear message
+   instead of a broken import (owner 11 Dec 2026: every browser). Excel and CSV statements work everywhere. */
+const pdfReady = (): boolean => typeof (globalThis as Record<string, unknown>).Iterator === 'function' && typeof (AbortSignal as unknown as Record<string, unknown>).any === 'function';
+
 async function pdfRows(file: File, password?: string): Promise<Read> {
+  if (!pdfReady()) throw new CannotRead('This browser is too old to read PDF statements. Download the statement from your bank as Excel or CSV and import that, or update the browser.');
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
   const data = new Uint8Array(await file.arrayBuffer());

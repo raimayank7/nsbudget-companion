@@ -1,5 +1,5 @@
 /* The Look ahead page itself (loaded when opened); the Home card and the shared sums are in Ahead.tsx. */
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, LifeBuoy, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 import { addMonths } from '../core/extras';
 import { readMoney, showDate, showMoney, today } from '../core/money';
@@ -99,7 +99,7 @@ function Emergency({ view }: { view: Overview }) {
   const f = emergencyFund(view.ready, usual.spending);
   return (
     <section aria-labelledby="h-fund" data-fund={f.level}>
-      <div className="head"><h2 id="h-fund"><LifeBuoy size={20} aria-hidden="true" /> Emergency fund</h2></div>
+      <div className="head"><h2 id="h-fund">Emergency fund</h2></div>
       {f.level === 'none' ? <p className="soft">Add a month or two of spending first. Then NSBudget can tell how many months your money would last.</p> : <>
         <p className="fund-big"><strong>{f.months.toLocaleString('en-IN')}</strong> months <span className="soft">of your usual spending</span></p>
         <meter min={0} max={f.aim} low={3} high={f.aim - 0.01} optimum={f.aim} value={Math.min(f.aim, f.months)} aria-label={`${f.months} of ${f.aim} months`} />

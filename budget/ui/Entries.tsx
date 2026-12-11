@@ -268,7 +268,7 @@ export function EntriesPage({ view, account, beside = false, open = '', ask }: {
   const times: [string, string, string][] = [['All dates', '', ''], ['This month', ...periodRange(month)], ['Last month', ...periodRange(last)]];
   return (
     <>
-      <div className="head">{beside ? <h2 className="page-name">{sort ? 'To sort' : 'Entries'}</h2> : <h1 tabIndex={-1}>{sort ? 'To sort' : 'Entries'}</h1>}{beside ? null : <a className="button main" href="#/new">Add entry</a>}</div>
+      <div className="head">{beside ? <h2 className="page-name">{sort ? 'To sort' : 'Entries'}</h2> : <h1 tabIndex={-1}>{sort ? 'To sort' : 'Entries'}</h1>}</div>
       {sort ? <p className="lead">These do not have a reason yet, so they are not counted as income or spending. Open each one and choose what it was for.</p> : <>
         <label className="search"><Search size={20} aria-hidden="true" /><span className="sr">Search entries</span>
           <input type="search" name="search" placeholder={isWide ? 'Search, such as "food last month over 500" (Ctrl+K)' : 'Search, such as "food last month"'} aria-keyshortcuts="Control+K" value={search} onChange={(e) => { setSearch(e.target.value); setAsTyped(false); }} /></label>

@@ -25,7 +25,10 @@ export function setPcMode(on: boolean): void {
   location.reload();
 }
 
-export const onComputer = (): boolean => matchMedia('(pointer: fine)').matches;
+/* a mouse alone is not enough: Firefox on Android says its pointer is fine (seen on the test phone, 11 Dec 2026), so phones and
+   tablets are also told apart by what the browser says it runs on */
+export const onComputer = (): boolean => matchMedia('(pointer: fine)').matches && !/Android|iPhone|iPad|iPod/.test(navigator.userAgent)
+  && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 
 export function CompanionFrame() {
   const url = pcUrl();

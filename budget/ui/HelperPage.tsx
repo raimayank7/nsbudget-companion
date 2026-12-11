@@ -3,6 +3,7 @@
    wardrobe and helper settings. Answers come from the same helper as the corner bubble on Home (Buddy.tsx). */
 import { ArrowDownLeft, ArrowUpRight, CalendarClock, ChartPie, CircleDollarSign, ChevronRight, EllipsisVertical, HandCoins, Mic, PiggyBank, Send, Settings2, Shirt, Trash2, UserRound, Wallet, X } from 'lucide-react';
 import { placeOf, placeUrl } from './wardrobe';
+import { PlaceBg } from './PlaceBg';
 import { HelperFace } from './HelperFace';
 import { missing, run, type Act } from './helperact';
 import { isMoney } from './entry';
@@ -123,6 +124,7 @@ export function HelperPage({ view }: { view: Overview }) {
       <div className="helper-cols">
         <div className="helper-main">
           <div className="ward-stage helper-stage" data-place={pl || undefined} style={pl ? { backgroundImage: `url(${placeUrl(pl)})` } : undefined}>
+            {pl ? <PlaceBg id={pl} /> : null}
             <Gullu mood="wave" size={170} lively video talking={talking} />
             <p className="stage-say">{greeting().text}! I am {name}. Ask me anything, or tell me what you spent.</p>
           </div>

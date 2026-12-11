@@ -7,7 +7,8 @@ export default defineConfig({
   base: './',
   plugins: [react(), offline('.', 'nsbudget-companion')],
   build: {
-    target: 'es2022',
+    /* older browsers too (11 Dec 2026), like NSBudget */
+    target: ['chrome90', 'firefox90', 'safari14', 'edge90'],
     assetsDir: 'assets',
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },

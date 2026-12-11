@@ -3,6 +3,7 @@
    NSBudget lives in /app/, so its pages are one folder up. The Companion keeps its own copies next to it. */
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { HelpCentre, shotUrl, splitParts, type Part } from './HelpCentre';
 
 export const LEGAL: Record<string, string> = { help: 'Help', 'whats-new': "What's new", 'keyboard-shortcuts': 'Keyboard shortcuts', 'privacy-policy': 'Privacy policy', 'terms-of-use': 'Terms of use', disclaimer: 'Disclaimer', licences: 'Open-source licences' };
 const base = (): string => (location.pathname.includes('/app/') ? '../' : './');
@@ -17,7 +18,7 @@ export function LegalLinks({ show }: { show?: (id: string) => void }) {
   );
 }
 
-type Got = { html: string } | { text: string } | { failed: true };
+type Got = { html: string } | { text: string } | { parts: Part[] } | { failed: true };
 
 export function LegalPage({ id, back }: { id: string; back?: () => void }) {
   const [got, setGot] = useState<Got | null>(null);
@@ -44,7 +45,14 @@ export function LegalPage({ id, back }: { id: string; back?: () => void }) {
           a.setAttribute('rel', 'noreferrer');
         }
       }
-      for (const s of main.querySelectorAll('script, style, img')) s.remove();
+      for (const s of main.querySelectorAll('script, style')) s.remove();
+      /* pictures: only Help's own screenshots stay, loaded from this app (NSBudget: ../app/help-shots/, the Companion: its own copy) */
+      for (const im of main.querySelectorAll('img')) {
+        const name = /\/app\/help-shots\/([a-z0-9-]+\.webp)$/.exec(im.getAttribute('src') ?? '')?.[1];
+        if (name) im.setAttribute('src', shotUrl(name)); else im.remove();
+      }
+      /* Help is shown as a help centre: topics first, one topic at a time (11 Dec 2026) */
+      if (id === 'help') { main.querySelector('nav.toc')?.remove(); main.querySelector('.lead')?.remove(); main.querySelector('.date')?.remove(); return setGot({ parts: splitParts(main) }); }
       setGot({ html: main.innerHTML });
     }).catch(() => on && setGot({ failed: true }));
     return () => {
@@ -58,6 +66,13 @@ export function LegalPage({ id, back }: { id: string; back?: () => void }) {
     const el = part ? document.getElementById(part) : null;
     if (el) { el.scrollIntoView({ block: 'start' }); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); }
   }, [got]);
+  const onLink = back ? (e: React.MouseEvent) => {
+    const a = (e.target as HTMLElement).closest('a');
+    const slug = a?.getAttribute('href')?.match(/^#\/legal\/([a-z-]+)$/)?.[1];
+    if (!slug) return;
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent('nsb-legal', { detail: slug }));
+  } : undefined;
   const name = LEGAL[id] ?? 'Page not found';
   return (
     <div className="legal-page">
@@ -67,13 +82,8 @@ export function LegalPage({ id, back }: { id: string; back?: () => void }) {
         : !got ? <p className="soft">Opening…</p>
         : 'failed' in got ? <p>This page could not be opened. It needs the internet the first time. Check your connection and try again.</p>
         : 'text' in got ? <pre className="licences">{got.text}</pre>
-        : <div className="legal-text" onClick={back ? (e) => {
-          const a = (e.target as HTMLElement).closest('a');
-          const slug = a?.getAttribute('href')?.match(/^#\/legal\/([a-z-]+)$/)?.[1];
-          if (!slug) return;
-          e.preventDefault();
-          window.dispatchEvent(new CustomEvent('nsb-legal', { detail: slug }));
-        } : undefined} dangerouslySetInnerHTML={{ __html: got.html }} />}
+        : 'parts' in got ? <HelpCentre parts={got.parts} inPlace={!!back} onLink={onLink} />
+        : <div className="legal-text" onClick={onLink} dangerouslySetInnerHTML={{ __html: got.html }} />}
       <LegalLinks show={back ? (x) => window.dispatchEvent(new CustomEvent('nsb-legal', { detail: x })) : undefined} />
     </div>
   );

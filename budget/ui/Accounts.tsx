@@ -93,7 +93,7 @@ export function AccountPage({ view, id }: { view: Overview; id: string }) {
         {a.apart ? <p className="soft" data-apart>This account is not counted in what you own, owe or have ready to spend.</p> : null}
         {a.note ? <p>{a.note}</p> : null}
       </section>
-      {isCategory ? null : <p className="row"><a className="button main" href={'#/new?account=' + id}>Add entry</a>{hasThread(a) ? <a className="button" href={'#/debt/' + id}>Open debt thread</a> : null}</p>}
+      {!isCategory && hasThread(a) ? <p className="row"><a className="button" href={'#/debt/' + id}>Open debt thread</a></p> : null}
       {PAY_TYPES.includes(a.type) ? <PayCard view={view} account={a} /> : null}
       {a.type === 'expense' || a.type === 'income' ? <CategoryTrend key={id} id={id} name={a.name} currency={currency} income={a.type === 'income'} /> : null}
       {a.type === 'investment' ? <Holdings view={view} account={a} /> : null}

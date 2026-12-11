@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { offlineState, onOffline, useUpdate } from '../../shared/offline';
 import { today } from '../core/money';
 import { overview, type Overview } from '../core/read';
+import { isMoney } from './entry';
 import { Logo } from '../Logo';
 import { AccountForm, AccountPage, AccountsPage } from './Accounts';
 import { BillForm, BillsPage } from './Bills';
@@ -180,6 +181,10 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   const view = useData(() => overview(), []);
   setCoinCurrency(view?.settings.currency);   /* Gullu's coin shows the budget's currency */
   const offline = useSyncExternalStore(onOffline, offlineState);
+  /* On an account or debt page the + and New entry buttons start the entry in that account
+     (owner 11 Dec 2026: the page's own Add entry button only repeated the + button). */
+  const shownAccount = (route.page === 'account' && route.more !== 'edit') || route.page === 'debt' ? view?.byId.get(route.id) : undefined;
+  const newHref = shownAccount && isMoney(shownAccount) ? '#/new?account=' + route.id : '#/new';
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const lastKind = useRef<string>('');
@@ -315,7 +320,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
       }}>Skip to content</a>
       <header className="side">
         <a className="brand" href="#/"><Logo height={43} /><small>{view.settings.name}</small></a>
-        <a className="button main add" href="#/new" aria-keyshortcuts="Alt+N" onClick={(e) => {
+        <a className="button main add" href={newHref} aria-keyshortcuts="Alt+N" onClick={(e) => {
           /* One form replaces another, so Cancel goes back to the page before both. */
           if (route.page !== 'new') return;
           e.preventDefault();
@@ -333,7 +338,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
       <StatusBar />
       <nav aria-label="Main menu" className="bottom" style={{ gridTemplateColumns: `repeat(${NAV.length + tab.length}, 1fr)` }}>
         {[...NAV.slice(0, 4), ...tab, ...NAV.slice(4)].map(link(true))}
-        <a className="plus" href="#/new"><Plus size={28} aria-hidden="true" /><span className="sr">New entry</span></a>
+        <a className="plus" href={newHref}><Plus size={28} aria-hidden="true" /><span className="sr">New entry</span></a>
       </nav>
     </div>
   );

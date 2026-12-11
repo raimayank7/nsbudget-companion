@@ -1,6 +1,54 @@
 [
 {
 "page": "help",
+"id": "what-is",
+"title": "What is NSBudget?",
+"text": "NSBudget is a free money app for your home budget. You write down what you spend and earn, and NSBudget shows where your money goes, how much is left to spend this month, and what is coming up.\n• Everything in one place: cash, bank accounts, cards, savings, loans and money you lent.\n• Plans that help: monthly budgets, bills with reminders, savings goals and a look at the money ahead.\n• A friendly helper: Gullu or Nidhi gives tips, answers questions and can add an entry when you say \"200 on tea, cash\".\n• Private: no account, no sign-in, no ads in your budget. Your budget stays on your phone.\nNSBudget is free for everyone and works on Android phones, iPhones and computers."
+},
+{
+"page": "help",
+"id": "how-it-works",
+"title": "How NSBudget works",
+"text": "• It lives on your phone. You install it from the website once. After that it opens like any app and works without the internet. Your entries are saved only on this device; nothing is sent to us.\n• You add entries. Each spending, income or transfer goes into an account (such as Cash or HDFC Bank) and a category (such as Groceries). You can type them, say them, read them from a bill photo or bank message, or import a whole bank statement.\n• NSBudget does the sums. Balances, budgets, bills, reports and \"safe to spend today\" are worked out on your phone from your entries.\n• You keep a backup. Because the budget is only on your phone, save a backup file now and then. With it you can move to a new phone or bring your budget back.\n• A computer can help. NSBudget Companion shows your phone's budget on a laptop over your Wi-Fi, so you can type on a big screen. The budget still stays on the phone."
+},
+{
+"page": "help",
+"id": "guide-setup",
+"title": "Guide: set up NSBudget in two minutes",
+"text": "• Open budget.niveshsahayak.in in Chrome, Edge or Brave on Android or a computer, or in Safari on an iPhone, and install it. On an iPhone tap Share, then Add to Home Screen.\n• Open NSBudget from its icon on your home screen. Tap Start now to begin with the usual accounts (Cash, Bank account) and categories (Groceries, Rent and more). You can change them any time.\n• Home opens. Add your bank accounts in Accounts, with the money in them today, and you are ready."
+},
+{
+"page": "help",
+"id": "guide-spend",
+"title": "Guide: add your first spending",
+"text": "• Tap the round + button at the bottom (on a computer, New entry).\n• Spending is already chosen. Type the amount, tap a category such as Groceries, and add a short note if you like.\n• Check Paid from (the account the money left) and tap Save. Save and new saves it and opens a fresh one.\n• Your entry is now in Entries, newest first. Tap it to change it or delete it."
+},
+{
+"page": "help",
+"id": "guide-budget",
+"title": "Guide: set a monthly budget",
+"text": "• Open Budgets (in More on a phone) and tap Add budget.\n• Choose the category, such as Eating out, type how much you want to spend in a month, and tap Save.\n• Budgets shows what is spent and what is left, with a bar that fills as you spend. NSBudget warns you before you go over."
+},
+{
+"page": "help",
+"id": "guide-import",
+"title": "Guide: import a bank statement",
+"text": "• Download your statement from your bank's website or app, as Excel, CSV or PDF.\n• In NSBudget open More › Import entries, choose A bank statement, pick the account it belongs to, and choose the file.\n• Check the lines. NSBudget suggests a category for each one; change any you like. Lines it is not sure about go to To sort later. Tap Add to add them all; Undo takes them all out again.\nThe file is read on your phone. It is not uploaded anywhere."
+},
+{
+"page": "help",
+"id": "guide-backup",
+"title": "Guide: make a backup and move to a new phone",
+"text": "• Open Backup (in More) and tap Save a backup. A file ending in .nsbudget is saved in your Downloads.\n• Keep that file safe, for example by sending it to yourself on Google Drive or WhatsApp. Add a password in Password for backups if you want it locked.\n• On the new phone, install NSBudget, choose Restore a backup (or open Backup › Bring back a backup), choose the file and tap Open and check."
+},
+{
+"page": "help",
+"id": "guide-computer",
+"title": "Guide: use NSBudget on your computer",
+"text": "• On the computer, open pc.niveshsahayak.in. It shows a QR code and six digits.\n• On your phone, open More › Companion and tap Scan the computer's code, or type the six digits. Both must be on the same Wi-Fi.\n• Check that the codes on both screens match, and you are connected. The computer now shows your budget, and what you type there is saved on your phone."
+},
+{
+"page": "help",
 "id": "install",
 "title": "Install NSBudget",
 "text": "• Open budget.niveshsahayak.in in Chrome on Android or a computer, or in Safari on an iPhone.\n• Choose Install NSBudget, free, then follow the steps on the screen. On an iPhone, tap Share, then Add to Home Screen.\n• Open NSBudget from its icon. Choose Start now for the usual accounts and categories, or Choose my own setup.\nYour budget is saved on this device. After installing, NSBudget works without the internet."

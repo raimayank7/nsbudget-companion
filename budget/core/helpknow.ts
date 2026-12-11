@@ -63,6 +63,9 @@ export function findPart(q: string): { part: Part; score: number } | null {
       if (x.title.has(w)) s += 4 * weight(w);
       else if (x.body.includes(w)) s += weight(w);
     }
+    /* the step-by-step guides (11 Dec 2026) repeat everyday words such as "add" and "month" in their titles, so they count a
+       little less: a guide wins only when it fits clearly better than the part of Help on the same subject */
+    if (x.p.id.startsWith('guide-')) s *= 0.8;
     if (!best || s > best.score) best = { part: x.p, score: s };
   }
   return best && best.score >= 2.2 ? best : null;

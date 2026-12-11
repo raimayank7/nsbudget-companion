@@ -1,5 +1,7 @@
 /* This must be first. Everything after it then uses the database in memory. */
 import './memory';
+/* small stand-ins for newer functions on older browsers (11 Dec 2026: every browser people use) */
+import '../budget/polyfills';
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../budget/ui/app.css';
@@ -16,11 +18,32 @@ noFiles();
 /* Bill and payment photos are read on this computer, like on the phone; only the entry is sent to the phone. */
 hooks.ocr = async () => (await import('../budget/import/ocr')).ocr;
 
+/* Browsers without Web Locks (Firefox before 96, Safari before 15.4): a note in this browser's storage says which window has the
+   Companion, renewed every 2 s; a note older than 6 s is from a closed window. Like NSBudget's own check (src/lock.ts). */
+function noteWindow(mine: () => void, other: () => void): () => void {
+  const KEY = 'nsbudget-companion-window', id = Math.random().toString(36).slice(2);
+  const read = (): { id: string; at: number } | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { return null; } };
+  const write = (): void => { try { localStorage.setItem(KEY, JSON.stringify({ id, at: Date.now() })); } catch { /* no storage: allowed */ } };
+  const n = read();
+  if (n && n.id !== id && Date.now() - n.at < 6000) { other(); return () => undefined; }
+  write();
+  let timer = 0;
+  const check = window.setTimeout(() => {
+    const now = read();
+    if (now && now.id !== id) { other(); return; }
+    mine();
+    timer = window.setInterval(() => { const x = read(); if (x && x.id !== id && Date.now() - x.at < 6000) { window.clearInterval(timer); other(); } else write(); }, 2000);
+  }, 300);
+  const leave = (): void => { if (read()?.id === id) { try { localStorage.removeItem(KEY); } catch { /* */ } } };
+  window.addEventListener('pagehide', leave);
+  return () => { window.clearTimeout(check); window.clearInterval(timer); window.removeEventListener('pagehide', leave); leave(); };
+}
+
 /* Two Companion windows could replace each other's waiting changes, so only one can be used at a time. */
 function OneWindow({ children }: { children: ReactNode }) {
   const [state, setState] = useState<'wait' | 'mine' | 'other'>('wait');
   useEffect(() => {
-    if (!navigator.locks) return setState('other');
+    if (!navigator.locks) return noteWindow(() => setState('mine'), () => setState('other'));
     let free: () => void = () => undefined;
     navigator.locks.request('nsbudget-companion-window', { ifAvailable: true }, (lock) => {
       setState(lock ? 'mine' : 'other');

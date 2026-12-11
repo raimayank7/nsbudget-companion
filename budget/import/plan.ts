@@ -121,7 +121,7 @@ export function plan(lines: Line[], c: Context): Plan[] {
       else if (dir === 'out' && /\b(credit\s*card|card\s*payment|cc\s*payment|cred\s*club|billdesk.*card)\b/.test(w) && cards.length === 1) pick(cards[0]!.id);
       else if (dir === 'in' && (found.purpose === 'salary' || /\bsalary\b|\bsal\b/.test(w))) pick(category(c.accounts, 'income', ['salary']));
       else if (dir === 'in' && /\b(int(erest)?\.?\s*(credit|paid|pd|cr)|credit\s*interest|savings?\s*interest|fd\s*interest)\b/.test(w)) pick(category(c.accounts, 'income', ['interest']));
-      else if (dir === 'out' && /\b(sms\s*(chg|charge)s?|chrg|chgs?|annual\s*maint|debit\s*card\s*(fee|annual)|min(imum)?\s*bal|cheque\s*book|chq\s*book|penal|annual\s*fee)\b|(?<!re)charges?\b/.test(w)) pick(category(c.accounts, 'expense', ['bank charges', 'bank fees', 'fees and charges', 'charges']));
+      else if (dir === 'out' && /\b(sms\s*(chg|charge)s?|chrg|chgs?|annual\s*maint|debit\s*card\s*(fee|annual)|min(imum)?\s*bal|cheque\s*book|chq\s*book|penal|annual\s*fee)\b|(?:^|[^e]|(?:^|[^r])e)charges?\b/.test(w)) pick(category(c.accounts, 'expense', ['bank charges', 'bank fees', 'fees and charges', 'charges']));
     }
     if (!other && brand && dir === 'out' && COMPANY[brand.name]) {
       const id = category(c.accounts, 'expense', COMPANY[brand.name]!);
