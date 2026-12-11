@@ -168,3 +168,47 @@ export function openRoom(room: string, offer: string, on: RoomEvents): { close()
   ws.addEventListener('close', (e) => finish(() => on.end(e.reason === 'busy' ? 'busy' : shown && e.code === 1000 ? 'expired' : shown ? 'gone' : 'offline')));
   return { close: () => finish(() => undefined) };
 }
+
+/* ---- Coming back after the phone's screen was off (owner 11 Dec 2026) ----
+   A phone page stops when its screen turns off, and the connection is lost. For a while afterwards the computer leaves a note at
+   the helper with its newest one-scan code, locked with the secret the two devices share. The note's room changes every
+   BACK_SLOT_MS, so it cannot be followed over time. When the phone wakes, it works out the same room, picks up the note and connects
+   exactly as if it had scanned that code. */
+export const BACK_SLOT_MS = 90_000;
+export const backSlot = (at = Date.now()): number => Math.floor(at / BACK_SLOT_MS);
+
+export async function backKeys(secret: CryptoKey, pairId: string, slot: number): Promise<PairKeys> {
+  const about = ['nsbudget come back v1', pairId, String(slot)].join(':');
+  const seed = new Uint8Array(await crypto.subtle.sign('HMAC', secret, utf8(about)));
+  return pairKeys(seed, about);
+}
+
+/* The note holds the computer's one-scan code (a trusted code). */
+export async function openBackBox(keys: PairKeys, box: string): Promise<string> {
+  let text: string;
+  try {
+    const all = fromB64Url(box);
+    text = fromUtf8(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12), additionalData: ABOUT }, keys.box, all.slice(12)));
+  } catch {
+    throw new BadCode('The note was changed or damaged.');
+  }
+  if (decodeCode(text).kind !== 'trusted') throw new BadCode('The note was changed or damaged.');
+  return text;
+}
+
+export async function fetchBack(room: string): Promise<string> {
+  const r = await ask('/back', { room });
+  if (typeof r.box !== 'string') throw new HelperError('bad');
+  return r.box;
+}
+
+/* The computer keeps the note while this connection is open (at most two minutes). */
+export function leaveBack(room: string, box: string): { close(): void } {
+  let over = false;
+  const ws = new WebSocket(`wss://${HELPER}/open`);
+  ws.addEventListener('open', () => { if (!over) ws.send(JSON.stringify({ room, back: box })); });
+  const close = (): void => { if (over) return; over = true; try { ws.close(); } catch { /* not open yet */ } };
+  ws.addEventListener('close', () => { over = true; });
+  ws.addEventListener('error', () => { over = true; });
+  return { close };
+}

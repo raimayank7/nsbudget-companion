@@ -3,8 +3,8 @@
    with a lot of expression in her face:
    - always: she floats a little on the lotus, sways, her head tilts, her hair follows a moment later, her jhumkas swing,
      the lotus in her hand nods, the sparkles in her eyes twinkle, she blinks, and the golden glow breathes;
-   - now and then while awake: a coin drops from her blessing hand into the kalash, she winks, smiles wide, or a small heart floats up;
-   - a tap: a big smile, a nod and a little heart;
+   - now and then while awake: a coin drops from her blessing hand into the kalash, she winks or smiles wide;
+   - a tap: a big smile and a nod (no heart: owner 11 Dec 2026, a heart on being touched looks wrong);
    - actions asked from outside (the same names Buddy uses for Gullu, with her own meaning):
      hop = a small rise, a smile and a coin; wave = her blessing hand greets you; cheer = a shower of coins, a bright glow and hearts;
      worry = her head tilts and her hand comes near her cheek; thumbs = a nod, a smile and a coin; point = she turns and points;
@@ -92,8 +92,8 @@ export class NidhiLife {
 
   setTalking(on: boolean): void { this.talking = on; if (on) this.wake(10); }
 
-  /* tapped: a big smile, a nod and a little heart */
-  tapped(): void { if (calm()) return; this.wake(8); this.smile = 1.4; this.nodE.v = 32; this.heartUp(); }
+  /* tapped: a big smile and a nod. No heart (owner 11 Dec 2026: it looked as if she loves being touched) */
+  tapped(): void { if (calm()) return; this.wake(8); this.smile = 1.4; this.nodE.v = 32; }
 
   private at(ms: number, f: () => void): void { this.timers.push(window.setTimeout(f, ms)); }
   private drop(n = 1): void { this.queue = Math.min(6, this.queue + n); }
@@ -145,10 +145,10 @@ export class NidhiLife {
     /* now and then a gentle moment of life: the head moves a little, the eyes look round, a soft smile */
     if ((m === 'happy' || m === 'wave') && Math.random() < 0.35 && this.poser.alive(performance.now())) return;
     const r = Math.random();
-    /* her own small things: a wink, a wide smile, a heart, a nod, a look around, a greeting, a little sway */
+    /* her own small things: a wink, a wide smile, a coin for the kalash, a nod, a look around, a greeting, a little sway */
     if (r < 0.18) this.wink = 0.38;
     else if (r < 0.34) this.smile = 1.6;
-    else if (r < 0.46 && this.o.lively) this.heartUp();
+    else if (r < 0.46 && this.o.lively) this.drop(1);
     else if (r < 0.62) this.act('nod');
     else if (r < 0.76) this.act('walk');
     else if (r < 0.88 && this.o.lively) this.act('wave');

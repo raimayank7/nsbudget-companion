@@ -36,8 +36,11 @@ function Connecting({ s }: { s: State }) {
     <Other />
   </>;
   if (c.at === 'one') return <>
-    <h2>Scan this with {c.name}</h2>
-    <p>On your phone, open NSBudget, then More and Companion. Scan this code. You do not need to scan anything here.</p>
+    {c.back ? <><h2>Waiting for {c.name} to come back</h2>
+      <p role="status">The phone stopped answering, usually because its screen turned off. Open NSBudget on it: it reconnects by itself within a few seconds. Your waiting changes stay here.</p>
+      <p className="soft">If it does not, scan this code with it:</p></>
+    : <><h2>Scan this with {c.name}</h2>
+      <p>On your phone, open NSBudget, then More and Companion. Scan this code. You do not need to scan anything here.</p></>}
     <QrCode text={c.code} label="Code to scan with NSBudget" />
     <CopyText text={c.code} label="Or copy this code to your phone" />
     <p className="soft">The code changes about every 45 seconds. If it does not work, connect as a new device.</p>

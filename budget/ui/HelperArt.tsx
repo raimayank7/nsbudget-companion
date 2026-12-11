@@ -34,7 +34,7 @@ export const slowNet = (): boolean => {
   return !!c && (/(^|-)2g|3g/.test(c.effectiveType ?? '') || (typeof c.downlink === 'number' && c.downlink > 0 && c.downlink < 1.5));
 };
 /* the order people meet the clips in: talking and waving first, the rest after */
-const CLIP_ORDER = ['talk', 'wave', 'cheer', 'surprise', 'proud', 'thumbs', 'bless', 'think', 'worry', 'sleep'];
+const CLIP_ORDER = ['talk', 'wave', 'cheer', 'surprise', 'proud', 'thumbs', 'bless', 'yawn', 'think', 'worry', 'sleep'];
 /* give the action clips their files one at a time (each after the one before has loaded), unless the line is slow */
 const loadClips = (g: Element): void => {
   if (slowNet()) return;

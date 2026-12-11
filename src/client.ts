@@ -2,7 +2,7 @@
 import { onSave, setGuard, type Changed, type ItemKind, type Save } from '../budget/core/db';
 import { BadCode, decodeCode, encodeCode } from '../shared/code';
 import { addPhoneAddresses, createOffer, createTrustedOffer, finishOffer, newCertificate, type Link } from '../shared/link';
-import { encodeScan, newSeed, openBox, openRoom, pairKeys, readAnswer, trustedKeys, type HelperWhy } from '../shared/pairing';
+import { BACK_SLOT_MS, backKeys, backSlot, closeBox, encodeScan, leaveBack, newSeed, openBox, openRoom, pairKeys, readAnswer, trustedKeys, type HelperWhy } from '../shared/pairing';
 import { MAX_CHANGES, MAX_SAVE, TABLES, type ChangedItem, type Message, type TableName } from '../shared/protocol';
 import { Session, type Trust } from '../shared/session';
 import { BadCopy, checked, Copy, emptyBase, type Base } from './copy';
@@ -14,6 +14,8 @@ const YEAR = 365 * 864e5;
 const PC_NAME = 'My computer';
 /* A new one-scan code is made this often while the phone has not scanned it. */
 const NEW_CODE_MS = 45_000;
+/* After a trusted phone is lost (its screen went off), how long this computer keeps waiting for it to come back by itself. */
+const BACK_FOR_MS = 30 * 60_000;
 /* A new-computer code lasts two minutes. After this many, the person asks for another, so an open page does not keep using the helper. */
 const MOST_CODES = 5;
 const HELPER_TEXT: Record<HelperWhy, string> = {
@@ -29,7 +31,7 @@ export type Connect =
   | { at: 'working' }
   | { at: 'pair'; scan: string; digits: string; joined: boolean }
   | { at: 'two'; code: string; sent: boolean }
-  | { at: 'one'; code: string; name: string }
+  | { at: 'one'; code: string; name: string; back: boolean }
   /* With six digits, the person confirms only on the phone. */
   | { at: 'check'; code: string; confirmed: boolean; phoneOnly: boolean };
 
@@ -62,6 +64,9 @@ class Client {
   private pairTrust: Trust | null = null;
   private attempt = 0;
   private renew: ReturnType<typeof setTimeout> | undefined;
+  /* the come-back note at the helper, and until when to keep leaving one */
+  private note: { close(): void } | null = null;
+  private backUntil = 0;
   private inFlight: string | null = null;
   private sending = false;
   private load: { base: Base; table: number; touched: Map<string, ChangedItem>; req: number; from: number; count: number } | null = null;
@@ -135,6 +140,8 @@ class Client {
     this.link = null;
     this.room?.close();
     this.room = null;
+    this.note?.close();
+    this.note = null;
     s?.end('closed');
     if (!s) l?.close();
     return this.attempt;
@@ -223,7 +230,15 @@ class Client {
     }
   }
 
-  async oneScan(row: TrustRow, made = 1): Promise<void> {
+  /* The phone's page stopped (its screen turned off, owner 11 Dec 2026): keep a one-scan code ready and leave a locked note at the
+     helper, so NSBudget on the phone reconnects by itself as soon as it is open again. The code can also be scanned as usual. */
+  comeBack(row: TrustRow): void {
+    this.backUntil = Date.now() + BACK_FOR_MS;
+    void this.oneScan(row, 1, true);
+  }
+
+  async oneScan(row: TrustRow, made = 1, back = false): Promise<void> {
+    if (!back) this.backUntil = 0;
     const n = this.endAttempt();
     this.set({ connect: { at: 'working' }, problem: '', link: 'off', fresh: false });
     try {
@@ -245,14 +260,25 @@ class Client {
         })().catch(() => undefined),
       });
       /* the room is opened before the code is shown, so a quick scan finds it */
-      this.set({ connect: { at: 'one', code: text, name: row.name } });
+      this.set({ connect: { at: 'one', code: text, name: row.name, back } });
       this.run(link, row);
+      if (back) {
+        /* one note for each time slot, holding this newest code; the old note goes once the new one is there */
+        const keys2 = await backKeys(row.secret, row.pairId, backSlot());
+        const box = await closeBox(keys2, text);
+        if (n !== this.attempt) return;
+        const old = this.note;
+        this.note = leaveBack(keys2.room, box);
+        setTimeout(() => old?.close(), 3000);
+      }
       this.renew = setTimeout(() => {
         if (this.link !== link || this.state.connect.at !== 'one' || link.pc.connectionState === 'connected') return;
-        /* a new code every 45 seconds for about 7 minutes, so an open page does not keep using the helper */
-        if (made < MOST_CODES * 2) void this.oneScan(row, made + 1);
-        else { this.cancel(); this.set({ problem: 'The code has expired. Choose Connect with one scan for a new one.' }); }
-      }, NEW_CODE_MS);
+        /* a new code every 45 seconds for about 7 minutes, so an open page does not keep using the helper; while waiting for a lost
+           phone, a new one at each time slot for 30 minutes */
+        if (back && Date.now() < this.backUntil) void this.oneScan(row, made + 1, true);
+        else if (!back && made < MOST_CODES * 2) void this.oneScan(row, made + 1);
+        else { this.cancel(); this.set({ problem: back ? 'Your phone did not come back. Open NSBudget on it, or choose Connect with one scan.' : 'The code has expired. Choose Connect with one scan for a new one.' }); }
+      }, back ? BACK_SLOT_MS - (Date.now() % BACK_SLOT_MS) + 1000 : NEW_CODE_MS);
     } catch {
       if (n === this.attempt) this.set({ connect: { at: 'none' }, problem: 'This browser does not allow one scan. Connect as a new device.' });
     }
@@ -280,6 +306,9 @@ class Client {
       ready: () => {
         if (this.session !== s) return;
         clearTimeout(this.renew);
+        this.note?.close();
+        this.note = null;
+        this.backUntil = 0;
         this.inFlight = null;
         this.load = null;
         this.opened = false;
@@ -307,6 +336,9 @@ class Client {
         this.opened = false;
         this.set({ link: 'off', connect: { at: 'none' }, loading: null, trust: 'no', fresh: false, problem: ['lost', 'closed', 'user'].includes(e.why) ? '' : e.text });
         if (e.why === 'removed' && this.pairTrust) void this.removeTrust(this.pairTrust.pairId);
+        /* lost = the phone stopped answering, usually because its screen turned off: wait for it to come back by itself */
+        const row = e.why === 'lost' && trust ? this.state.trusts.find((t) => t.pairId === trust.pairId) : undefined;
+        if (row) this.comeBack(row);
       },
     }, once);
     this.session = s;
