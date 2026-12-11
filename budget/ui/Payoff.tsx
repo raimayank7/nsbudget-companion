@@ -1,6 +1,7 @@
 /* The debt payoff planner (work list B4) on Loans and lending: rates and minimum payments of the loans and cards, one amount a month
    for all of them, and when each is cleared with "smallest first" or "highest interest first". Rates and minimums start from a
    saved EMI and are kept on this device only. Nothing is added to the budget. */
+import { TrendingDown } from 'lucide-react';
 import { useState } from 'react';
 import type { ExtraOf } from '../core/extras';
 import { addMonths } from '../core/extras';
@@ -41,7 +42,7 @@ export function PayoffPlanner({ view, owed }: { view: Overview; owed: { a: Accou
   const name = (id: string): string => view.byId.get(id)?.name ?? '';
   return (
     <section aria-labelledby="po-h" className="payoff" data-payoff>
-      <h2 id="po-h">Plan to clear your debts</h2>
+      <h2 id="po-h"><TrendingDown className="hi" aria-hidden="true" />Plan to clear your debts</h2>
       <p className="help">Type each one's interest rate and the least you pay every month, then how much you can pay in all each month. NSBudget works out which to clear first and when you are free of debt. Kept on this device only; nothing is added to your budget.</p>
       <ul className="auto-list">{owed.map(({ a, left }) => {
         const r = rowOf(a);

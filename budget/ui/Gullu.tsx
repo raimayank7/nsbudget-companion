@@ -85,7 +85,7 @@ export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = 
   const brows = mood === 'worry' ? <g stroke={ink} strokeWidth="2.6" strokeLinecap="round"><path d="M42 52l9-4" /><path d="M78 52l-9-4" /></g>
     : mood === 'think' ? <path d="M66 49q6-3 11 0" stroke={ink} strokeWidth="2.6" strokeLinecap="round" fill="none" /> : null;
   return (
-    <svg ref={ref} onPointerDown={tap} data-who="gullu" style={look ? ({ '--lx': `${(look.x * 3).toFixed(2)}px`, '--ly': `${(look.y * 2).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'gullu g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg ref={ref} onPointerDown={tap} data-who="gullu" style={look ? ({ '--lx': `${(look.x * 3).toFixed(2)}px`, '--ly': `${(look.y * 2).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'helper gullu g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <ellipse cx="60" cy="113" rx="32" ry="4.5" fill="#000" opacity=".12" className="g-shadow" data-p="shadow" />
       <g className="g-hop" data-p="hop"><g className="g-body" data-p="body">
         <g className="drawn">

@@ -326,6 +326,20 @@ export function Money({ label, help, currency, set, pad = 0, ...rest }: InputPro
 
 export const When = ({ label = 'Date', ...rest }: Omit<InputProps, 'label'> & { label?: string }) => <Text label={label} type="date" min="1900-01-01" max="2199-12-31" required {...rest} />;
 
+/* Less-used fields behind one tap (owner 11 Dec 2026: forms felt complicated). It opens by itself when something inside is
+   filled, and remembers on this device whether the person keeps it open, so someone who always needs it sees it open. */
+const moreKey = (name: string): string => 'nsbudget-more-' + name;
+export function More({ name, label = 'More options', open, children, data }: { name: string; label?: string; open?: boolean; children: ReactNode; data?: string }) {
+  const kept = typeof localStorage !== 'undefined' && localStorage.getItem(moreKey(name)) === '1';
+  return (
+    <details className="more" data-more={name} {...(data ? { [data]: '' } : {})} open={open || kept || undefined}>
+      {/* only the person's own tap is remembered, not an opening because something inside was filled */}
+      <summary onClick={(e) => { const was = (e.currentTarget.parentElement as HTMLDetailsElement).open; try { localStorage.setItem(moreKey(name), was ? '0' : '1'); } catch { /* private mode */ } }}>{label}</summary>
+      {children}
+    </details>
+  );
+}
+
 export function Tick({ label, help, on, set, name }: { label: ReactNode; help?: string; on: boolean; set: (v: boolean) => void; name?: string }) {
   const id = useId();
   return (

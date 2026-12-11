@@ -50,7 +50,7 @@ export function PriceWatch({ view }: { view: Overview }) {
   const hide = (k: string): void => { const next = [...gone, k].slice(-50); setPref('price-seen', JSON.stringify(next)); setGone(next); };
   return (
     <section aria-labelledby="h-price" className="price-watch" data-price-watch>
-      <div className="head"><h2 id="h-price">Prices that went up</h2><a href="#/recurring">See all repeat charges</a></div>
+      <div className="head"><h2 id="h-price"><TrendingUp className="hi" aria-hidden="true" />Prices that went up</h2><a href="#/recurring">See all repeat charges</a></div>
       <ul className="plain">{show.map((s) => {
         const name = s.name || view.byId.get(s.category)?.name || 'A repeat charge';
         const k = s.key + ':' + s.amount;

@@ -45,7 +45,7 @@ export function AheadCard({ view }: { view: Overview }) {
   const short = a.firstShort;
   return (
     <section aria-labelledby="h-ahead" className={'ahead-card' + (short ? ' short' : '')} data-ahead-card>
-      <div className="head"><h2 id="h-ahead">Next 60 days</h2><a href="#/ahead">Look ahead</a></div>
+      <div className="head"><h2 id="h-ahead"><CalendarRange className="hi" aria-hidden="true" />Next 60 days</h2><a href="#/ahead">Look ahead</a></div>
       {a.totalIn || a.totalOut ? (
         <p className="ahead-line">{short
           ? <><AlertTriangle size={18} aria-hidden="true" /> <span>Money ready may go below zero on <strong>{showDate(short)}</strong>. Lowest: <strong>{showMoney(a.lowest.balance, currency)}</strong> on {showDate(a.lowest.date)}.</span></>

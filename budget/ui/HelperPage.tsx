@@ -1,7 +1,7 @@
 /* The helper's own page (owner 9 Dec 2026: "a proper space for the helper, beside keeping it on Home"): Gullu or Nidhi big,
    a chat of what they said and what you asked, a box to type or say an entry or a question, questions to tap, and the
    wardrobe and helper settings. Answers come from the same helper as the corner bubble on Home (Buddy.tsx). */
-import { ArrowDownLeft, ArrowUpRight, CalendarClock, ChartPie, CircleDollarSign, ChevronRight, EllipsisVertical, HandCoins, Mic, PiggyBank, Send, Settings2, Shirt, Trash2, UserRound, Wallet, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, CalendarDays, ChartPie, ChevronRight, CircleDollarSign, CircleHelp, EllipsisVertical, HandCoins, MessageCircle, Mic, PiggyBank, Send, Settings2, Shirt, Sparkles, Trash2, UserRound, Wallet, X } from 'lucide-react';
 import { placeOf, placeUrl } from './wardrobe';
 import { PlaceBg } from './PlaceBg';
 import { HelperFace } from './HelperFace';
@@ -129,7 +129,7 @@ export function HelperPage({ view }: { view: Overview }) {
             <p className="stage-say">{greeting().text}! I am {name}. Ask me anything, or tell me what you spent.</p>
           </div>
           <section className="chat-card" aria-labelledby="h-chat" data-chat>
-            <h2 id="h-chat">Chat</h2>
+            <h2 id="h-chat"><MessageCircle className="hi" aria-hidden="true" />Chat</h2>
             <div className="chat">
               {!log.length ? <p className="soft chat-empty">Nothing here yet. Try "200 on tea, cash", "add HDFC bank account with 20000", "rename Cash to Cash in hand" or "How do I make a backup?". I always ask before I change anything.</p> : null}
               <ol className="plain chat-list">{log.map((l, i) => (
@@ -160,19 +160,19 @@ export function HelperPage({ view }: { view: Overview }) {
           </section>
         </div>
         <div className="helper-side">
-          <section className="todo" aria-labelledby="h-ask"><h2 id="h-ask">Ask {name}</h2>
+          <section className="todo" aria-labelledby="h-ask"><h2 id="h-ask"><CircleHelp className="hi" aria-hidden="true" />Ask {name}</h2>
             <ul className="plain quick-asks">{QUICK.map(([q, Icon]) => (
               <li key={q}><button type="button" className="item" onClick={() => send(q)}><span className="badge c1"><Icon size={20} aria-hidden="true" /></span><span className="text"><strong>{q}</strong></span><ChevronRight size={18} aria-hidden="true" /></button></li>))}</ul>
           </section>
           {/* what the helper knows about this month, at a glance, with the month summary one tap away */}
-          <section className="todo helper-month" aria-labelledby="h-month"><h2 id="h-month">This month</h2>
+          <section className="todo helper-month" aria-labelledby="h-month"><h2 id="h-month"><CalendarDays className="hi" aria-hidden="true" />This month</h2>
             <ul className="plain">
               <li><a className="item" href="#/summary"><span className="badge c5"><ArrowDownLeft size={20} aria-hidden="true" /></span><span className="text"><strong>Money in</strong></span><span className="amount"><Amount n={view.income} currency={view.settings.currency} /></span></a></li>
               <li><a className="item" href="#/summary"><span className="badge c7"><ArrowUpRight size={20} aria-hidden="true" /></span><span className="text"><strong>Money out</strong></span><span className="amount"><Amount n={view.spending} currency={view.settings.currency} /></span></a></li>
               <li><a className="item" href="#/"><span className="badge c1"><CircleDollarSign size={20} aria-hidden="true" /></span><span className="text"><strong>Ready to spend</strong></span><span className="amount"><Amount n={view.ready} currency={view.settings.currency} /></span></a></li>
             </ul>
           </section>
-          <section className="todo helper-more" aria-labelledby="h-more"><h2 id="h-more">{name}'s corner</h2>
+          <section className="todo helper-more" aria-labelledby="h-more"><h2 id="h-more"><Sparkles className="hi" aria-hidden="true" />{name}'s corner</h2>
             <ul className="plain">
               <li><a className="item" href="#/streak"><span className="badge c2"><Shirt size={20} aria-hidden="true" /></span><span className="text"><strong>Wardrobe and streak</strong><small>Outfits and places you have earned</small></span><ChevronRight size={18} aria-hidden="true" /></a></li>
               <li><button type="button" className="item" onClick={settings}><span className="badge c3"><Settings2 size={20} aria-hidden="true" /></span><span className="text"><strong>Helper settings</strong><small>Voice, sounds, festival looks, or another helper</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>

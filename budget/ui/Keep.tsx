@@ -1,5 +1,6 @@
 /* Planning, part 2 (owner 6 Dec 2026): documents and renewals with a photo, gold by weight, and spending rules (with a Home card).
    Nothing here adds entries. Documents and rules are automatic items (how doc / limit); gold is a holding with its karat. */
+import { Coins, FileText, Scale } from 'lucide-react';
 import { PlainError } from '../core/model';
 import { useState } from 'react';
 import { expiryOf, rulesOf, type Auto } from '../core/auto';
@@ -126,7 +127,7 @@ export function KeepParts({ view }: { view: Overview }) {
   const docs = items(view, 'doc').sort((a, b) => (expiryOf(a.data, now) < expiryOf(b.data, now) ? -1 : 1));
   return (
     <>
-      <section aria-labelledby="kp-d"><h2 id="kp-d">Documents and renewals</h2>
+      <section aria-labelledby="kp-d"><h2 id="kp-d"><FileText className="hi" aria-hidden="true" />Documents and renewals</h2>
         <p className="help">Insurance, vehicle PUC, passport, driving licence, warranties: Home reminds you before the date. Keep a photo of each.</p>
         <ul className="auto-list">{docs.map((x) => { const end = expiryOf(x.data, now); return (
           <li key={x.id} data-doc={x.data.name}><span><strong>{x.data.name}</strong><small>{end < now ? 'Expired ' : 'Due '}{showDate(end)}{x.data.months ? ` · renews every ${x.data.months === 12 ? 'year' : x.data.months + ' months'}` : ''}{x.data.amount ? ` · ${showMoney(x.data.amount, currency)}` : ''}</small></span>
@@ -140,7 +141,7 @@ export function KeepParts({ view }: { view: Overview }) {
           : <button type="button" data-add-doc onClick={() => setDoc({ id: newId(), rev: '', name: '', end: '', months: '12', before: '30', amount: '', files: noPending() })}>Add a document or renewal</button>}
       </section>
 
-      <section aria-labelledby="kp-r"><h2 id="kp-r">Spending rules</h2>
+      <section aria-labelledby="kp-r"><h2 id="kp-r"><Scale className="hi" aria-hidden="true" />Spending rules</h2>
         <p className="help">For example "Swiggy, at most ₹3,000 a month". Home warns you at 80% and when it is over. Choose a category, a shop name, or both.</p>
         <ul className="auto-list">{items(view, 'limit').map((x) => { const s = states?.find((r) => r.auto.id === x.id); return (
           <li key={x.id} data-rule-row={x.data.name}><span><strong>{x.data.name}</strong><small>{[x.data.other ? view.byId.get(x.data.other)?.name : '', x.data.match ? `"${x.data.match}"` : ''].filter(Boolean).join(' · ')} · this month {showMoney(s?.spent ?? 0, currency)} of {showMoney(x.data.amount ?? 0, currency)}{s?.over ? ' · over' : ''}</small></span>
@@ -152,7 +153,7 @@ export function KeepParts({ view }: { view: Overview }) {
           : <button type="button" data-add-rule onClick={() => setRule({ id: newId(), rev: '', name: '', other: '', match: '', amount: '' })}>Add a spending rule</button>}
       </section>
 
-      <section aria-labelledby="kp-g"><h2 id="kp-g">Gold by weight</h2>
+      <section aria-labelledby="kp-g"><h2 id="kp-g"><Coins className="hi" aria-hidden="true" />Gold by weight</h2>
         <p className="help">Keep jewellery and coins by weight and purity. Type today's rate for 1 gram of 24 carat gold and NSBudget values them all (22K is 22/24 of it). Making charges are not counted.</p>
         <ul className="auto-list">{golds.map((x) => (
           <li key={x.id} data-gold={x.data.name}><span><strong>{x.data.name}</strong><small>{x.data.units} g · {x.data.karat}K · {view.byId.get(x.data.account)?.name} · worth {showMoney(x.data.value, currency)} ({showDate(x.data.date)})</small></span>

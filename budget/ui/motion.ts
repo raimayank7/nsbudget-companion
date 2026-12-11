@@ -117,10 +117,17 @@ const finish = (): void => {
 };
 
 /* The old screen stays until the new one has its data, so nothing flashes. Browsers without this feature change at once. */
+/* WebKit's Windows build (Playwright's WebKit on Windows, used by our tests; no real user runs it) closes the page while moving
+   to Reports, Look ahead, Month summary, Tax year and Streak (found 11 Dec 2026). Real Safari on a Mac with the iOS 18 and 27
+   engines (WebKit 18.5 and 27.2, GitHub Actions run 48722331193) opened every screen with the movement, so only WebKit on
+   Windows changes screens at once; iPhone, iPad and Mac keep the movement. Its user agent claims a Mac, so navigator.platform
+   ('Win32' there, 'MacIntel' / 'iPhone' / 'iPad' on Apple devices) tells them apart. */
+const webkit = typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.userAgent) && /^Win/.test(navigator.platform) && !/(Chrome|Chromium|Edg|OPR|SamsungBrowser)\//.test(navigator.userAgent);
+
 export function change(move: Move, update: () => void): void {
   const mine = ++turn;
   after = null;
-  if (typeof document.startViewTransition !== 'function' || document.hidden) {
+  if (webkit || typeof document.startViewTransition !== 'function' || document.hidden) {
     update();
     void settled().then(() => mine === turn && finish());
     return;

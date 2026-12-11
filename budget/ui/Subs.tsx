@@ -1,5 +1,6 @@
 /* Repeat charges found in past spending (work list B3), shown on Recurring entries. Track it fills the recurring form from the
    last charge; "Not a subscription" hides one on this device. Nothing is added or changed until the person saves. */
+import { Repeat } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ExtraOf } from '../core/extras';
 import { addMonths } from '../core/extras';
@@ -46,7 +47,7 @@ export function SubsFound({ view, onTrack }: { view: Overview; onTrack: (entryId
   const total = shown.reduce((n, s) => n + s.perYear, 0);
   return (
     <section aria-labelledby="subs-h" className="subs" data-subs>
-      <h2 id="subs-h">Found in your spending</h2>
+      <h2 id="subs-h"><Repeat className="hi" aria-hidden="true" />Found in your spending</h2>
       <p className="help">Charges that came back at a steady gap in the last 13 months, such as streaming, a gym or a recharge. Together about <strong>{showMoney(total, currency)} a year</strong>. Track one to have NSBudget add it on its date, or cancel what you no longer use.</p>
       <ul className="auto-list">{shown.map((s) => {
         const name = s.name || view.byId.get(s.category)?.name || 'A repeat charge';

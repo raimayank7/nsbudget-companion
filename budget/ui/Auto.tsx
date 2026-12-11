@@ -1,5 +1,6 @@
 /* Automatic: things NSBudget works out and adds by itself (owner 6 Dec 2026). The page lists them and sets them up; the runner adds what
    is due each time NSBudget opens or comes back, as one change with Undo; Home shows the reminders. */
+import { Bell, BellRing, Repeat } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { amountOn, nextOf, reachDate, toAdd, remindersOf, type Auto, type AutoHow } from '../core/auto';
 import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db';
@@ -66,7 +67,7 @@ export function AutoReminders({ view }: { view: Overview }) {
   const d = useData(async () => (autos.length ? remindersOf(autos, await entriesFor(autos)) : []), [view.extras]);
   if (!d?.length) return null;
   return (
-    <section aria-labelledby="h-auto"><div className="head"><h2 id="h-auto">Reminders</h2><a href="#/recurring">Recurring entries</a></div>
+    <section aria-labelledby="h-auto"><div className="head"><h2 id="h-auto"><Bell className="hi" aria-hidden="true" />Reminders</h2><a href="#/recurring">Recurring entries</a></div>
       <ul className="plain due-list">{d.map((r) => <li key={r.id + r.date} className="between" data-reminder><a href={r.href}><span className="text">{r.text}<small>{showDate(r.date)}</small></span>{r.amount ? <strong>{showMoney(r.amount, view.settings.currency)}</strong> : null}</a></li>)}</ul>
     </section>
   );
@@ -302,7 +303,7 @@ export function AutoPage({ view }: { view: Overview }) {
       <p className="lead">Entries that repeat, added by NSBudget on their dates: rent, salary, SIPs (with top-up), EMIs, interest. Every entry it adds is tagged <em>auto</em>, added once only, and can be changed or deleted like any other.</p>
       {tds?.length ? <p className="notice" data-tds>Interest this year passes ₹50,000 on {tds.map(([id]) => view.byId.get(id)?.name).join(', ')}. Banks usually cut 10% TDS on it (the limit is ₹1,00,000 for senior citizens), unless you gave them Form 121 (it replaced Forms 15G and 15H from April 2026). Savings account interest is not counted here: banks do not usually cut TDS on it. Add the TDS the bank cut as spending, or tell your tax filer.</p> : null}
       {!f ? <p><button type="button" className="main" data-auto-add onClick={() => { setDel(null); setF(blank()); }}>Add a recurring entry</button></p> : (
-        <section aria-labelledby="au-h" className="auto-form"><h2 id="au-h">{f.id ? `Change ${f.name || 'recurring entry'}` : 'Add a recurring entry'}</h2>
+        <section aria-labelledby="au-h" className="auto-form"><h2 id="au-h"><Repeat className="hi" aria-hidden="true" />{f.id ? `Change ${f.name || 'recurring entry'}` : 'Add a recurring entry'}</h2>
           {f.id ? <p className="help">Entries already added stay as they are. The changes count from the next date.</p> : null}
           <div className="field"><label htmlFor="au-pick">What is it?</label><select id="au-pick" name="aupick" value={f.pick} disabled={!!f.id} onChange={(e) => setF({ ...blank(), pick: Number(e.target.value) })}>{KINDS.map((x, i) => <option key={i} value={i}>{x.name}</option>)}</select></div>
           <p className="help">{k.help}</p>
@@ -349,9 +350,9 @@ export function AutoPage({ view }: { view: Overview }) {
         </section>
       )}
       <SubsFound view={view} onTrack={(id) => { setDel(null); fromEntry(id); }} />
-      <section aria-labelledby="au-l1"><h2 id="au-l1">Added by themselves</h2>
+      <section aria-labelledby="au-l1"><h2 id="au-l1"><Repeat className="hi" aria-hidden="true" />Added by themselves</h2>
         {adds.length ? <ul className="auto-list">{adds.map(row)}</ul> : <EmptyPicture name="jar" title="Nothing yet."><p className="soft">Add rent, salary, a SIP or an EMI, and NSBudget adds them on their dates.</p></EmptyPicture>}</section>
-      {reminds.length ? <section aria-labelledby="au-l2"><h2 id="au-l2">Reminders only</h2><p className="help">These add no entries; they remind you on Home.</p><ul className="auto-list">{reminds.map(row)}</ul></section> : null}
+      {reminds.length ? <section aria-labelledby="au-l2"><h2 id="au-l2"><BellRing className="hi" aria-hidden="true" />Reminders only</h2><p className="help">These add no entries; they remind you on Home.</p><ul className="auto-list">{reminds.map(row)}</ul></section> : null}
       <p className="help">Bills you mark or add yourself each time (nothing added by itself) are in <a href="#/bills">Bills</a>{bills.length ? ` (${bills.length})` : ''}.</p>
       <Busy text={job.busy} /><Problem text={job.problem} />
     </>

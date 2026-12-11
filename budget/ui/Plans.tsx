@@ -1,5 +1,5 @@
 /* Budgets and goals. */
-import { ChevronLeft, ChevronRight, Lock, Pencil, Target, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, History, Lock, Mail, Pencil, Target, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { apply, newId, type Command } from '../core/db';
 import { addMonths, carried, goalStates, planFor, planGroup, plannedMoves, type Carry, type ExtraOf, type Goal, type GoalState, type Plan, type PlanGroup } from '../core/extras';
@@ -10,7 +10,7 @@ import { entriesBetween, monthTotals, type Overview } from '../core/read';
 import { choices, typeName } from './entry';
 import { Mark } from './icons';
 import { GoalPot } from './Gullu';
-import { Amount, Ask, back, Busy, Choose, Field, Info, Loading, Money, Problem, saved, say, swap, Text, useData, useDraft, useJob, When } from './kit';
+import { Amount, Ask, back, Busy, Choose, Field, Info, Loading, Money, More, Problem, saved, say, swap, Text, useData, useDraft, useJob, When } from './kit';
 import { getPref, setPref, steer, useSwipe } from './motion';
 
 /* Calendar months always use their own name. */
@@ -196,6 +196,8 @@ export function BudgetForm({ view, id, month }: { view: Overview; id: string; mo
           </select>)}
         </Field> : null}
         <div className="big-money"><Money label="Amount for each month" name="amount" currency={currency} value={d.amount} set={(amount) => draft.set({ amount })} /></div>
+        <p className="help" data-budget-plain>{`From ${new Date(d.from + '-15T12:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`}{g === 'spend' ? `, ${d.carry === 'no' ? 'starting fresh each month' : 'carrying over what is left'}${/^\d{1,3}$/.test(d.warn.trim()) && Number(d.warn) > 0 ? `, with a warning at ${Number(d.warn)}%` : ''}` : ''}. Change these under More options.</p>
+        <More name="budget" open={!isNew}>
         <Field label="Starts in" help="It is used from this month until you change it. Earlier months keep their old budget.">{(x, h) => (
           <div className="grid" aria-describedby={h}>
             <select id={x} name="fromMonth" value={d.from.slice(5)} onChange={(e) => draft.set({ from: d.from.slice(0, 5) + e.target.value })}>{Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((m) => <option key={m} value={m}>{new Date(`2026-${m}-15T12:00:00`).toLocaleDateString('en-IN', { month: 'long' })}</option>)}</select>
@@ -210,6 +212,7 @@ export function BudgetForm({ view, id, month }: { view: Overview; id: string; mo
           </Field>
           <Text label="Show a warning when this percentage is used" name="warn" inputMode="numeric" maxLength={3} value={d.warn} set={(warn) => draft.set({ warn })} help="Type 0 for no early warning." />
         </> : null}
+        </More>
         <Busy text={job.busy} /><Problem text={job.problem} />
         <div className="row save"><button className="main" disabled={!!job.busy}>Save</button>
           <button type="button" disabled={!!job.busy} onClick={() => {
@@ -219,7 +222,7 @@ export function BudgetForm({ view, id, month }: { view: Overview; id: string; mo
       </form>
       {!isNew && mine.length ? (
         <div className="after">
-          <h2>Changes to this budget</h2>
+          <h2><History className="hi" aria-hidden="true" />Changes to this budget</h2>
           <ul className="plain">{mine.map((x) => <li key={x.id}>From {monthName(x.data.from)}: <strong>{x.data.amount ? showMoney(x.data.amount, currency) : 'stopped'}</strong></li>)}</ul>
           <div className="row">
             <Ask button={`Stop from ${monthName(start)}`} question="Stop this budget from this month? Earlier months will not change." yes="Stop it" disabled={!!job.busy} act={() => void job.run('', () => write(0, 'The budget was stopped.'))} />
@@ -395,7 +398,7 @@ function TheGoal({ view, item }: { view: Overview; item: ExtraOf<'goal'> | null 
 function Envelopes({ rows, currency, month }: { rows: BudgetRow[]; currency: string; month: string }) {
   return (
     <section aria-label="Spending envelopes" data-envelopes>
-      <h2>Spending envelopes</h2>
+      <h2><Mail className="hi" aria-hidden="true" />Spending envelopes</h2>
       <ul className="plain envelopes">{rows.map((r) => {
         const part = r.total > 0 ? Math.max(0, Math.min(1, r.left / r.total)) : 0;
         const tone = r.left < 0 ? 'over' : r.warn ? 'near' : 'ok';

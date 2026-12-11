@@ -1,5 +1,5 @@
 /* Loans, cards, and money lent or borrowed, with a debt thread for each one. */
-import { ChevronRight, Download, Printer, Trash2 } from 'lucide-react';
+import { ChevronRight, Download, Handshake, History, Printer, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { apply, db, newId } from '../core/db';
 import { threadOf, type ExtraOf, type Thread } from '../core/extras';
@@ -36,7 +36,7 @@ export function DebtsPage({ view }: { view: Overview }) {
       {list('What is owed to you', ['lent', 'waiting'])}
       <SettleUp view={view} />
       <PayoffPlanner view={view} owed={view.accounts.filter((a) => a.state === 'live' && ['loan', 'card', 'borrowed'].includes(a.type)).map((a) => ({ a, left: left(a) })).filter((x) => x.left > 0)} />
-      <section aria-labelledby="d-add"><h2 id="d-add">Add a loan or person</h2>
+      <section aria-labelledby="d-add"><h2 id="d-add"><UserPlus className="hi" aria-hidden="true" />Add a loan or person</h2>
         <p>Use one account for each loan and person. Keep money lent and borrowed in separate accounts, even for the same person.</p>
         <div className="row"><a className="button main" href="#/lists?list=D">Choose from the list</a><a className="button" href="#/add-account?type=loan">Add a loan</a><a className="button" href="#/add-account?type=lent">Add someone I lent to</a><a className="button" href="#/add-account?type=borrowed">Add someone I borrowed from</a></div>
       </section>
@@ -88,7 +88,7 @@ export function DebtPage({ view, id }: { view: Overview; id: string }) {
           : <a className="button main" href={'#/bill/new?account=' + id}>Plan repeating payments</a>}
       </div>
 
-      <section className="bare" aria-labelledby="t-rows"><h2 id="t-rows">What happened</h2>
+      <section className="bare" aria-labelledby="t-rows"><h2 id="t-rows"><History className="hi" aria-hidden="true" />What happened</h2>
         {rows.length ? (
           <table className="cards"><thead><tr>{heads.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>{rows.slice(0, 300).map((r) => (
@@ -178,7 +178,7 @@ function SettleUp({ view }: { view: Overview }) {
   const money = (n: number): string => showMoney(n, currency);
   return (
     <section aria-labelledby="d-settle" data-settle>
-      <h2 id="d-settle">Settle up with friends</h2>
+      <h2 id="d-settle"><Handshake className="hi" aria-hidden="true" />Settle up with friends</h2>
       <p className="soft">Shares of split bills and money borrowed, added up for each person.{me ? '' : ' Add your UPI ID to a bank account to put a payment link in the message.'}</p>
       <ul className="plain settle-list">{people.map((p) => {
         const text = askText(p, me, money);

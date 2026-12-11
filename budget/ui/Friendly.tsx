@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Gullu } from './Gullu';
 import { placeOf, placeUrl } from './wardrobe';
+import { helper } from './helper';
 import { feel } from './motion';
 export { greeting } from '../core/talk';
 
@@ -34,9 +35,9 @@ export function cheer(key: string): void {
   if (!x) return c.remove();
   const colours = ['#0b5f56', '#c9952c', '#57c2a8', '#e8b94a', '#d9643a'];
   const bits = Array.from({ length: 90 }, () => ({ x: w / 2, y: h * 0.35, vx: (Math.random() - 0.5) * 12, vy: -Math.random() * 11 - 3, r: Math.random() * Math.PI, s: 5 + Math.random() * 5, c: colours[Math.floor(Math.random() * colours.length)]! }));
-  /* Gullu jumps up for a moment */
+  /* the chosen helper appears for a moment: Gullu pops up with a bounce, Nidhi rises gently (each in their own way) */
   const pop = document.createElement('div');
-  pop.className = 'cheer-gullu';
+  pop.className = 'cheer-helper for-' + helper();
   /* the place chosen in the wardrobe behind the helper (9 Dec 2026) */
   const place = placeOf();
   if (place) { pop.classList.add('with-place'); pop.style.backgroundImage = `url(${placeUrl(place)})`; }

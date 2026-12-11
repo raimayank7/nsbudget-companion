@@ -1,15 +1,17 @@
 /* The menu and all the screens used by NSBudget and the Companion. */
 import { FromUs, SponsorCard } from './Offers';
+import { noteOpen } from './opens';
 import { hooks } from '../core/hooks';
 import { VERSION } from '../version';
 import { LegalPage, LEGAL } from './Legal';
 import { MENU_KEYS, startKeyTips } from './keytips';
-import { CalendarDays, ChartNoAxesColumn, ChartPie, ChevronRight, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
+import { X, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChartNoAxesColumn, ChartPie, ChevronRight, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { offlineState, onOffline, useUpdate } from '../../shared/offline';
 import { today } from '../core/money';
 import { overview, type Overview } from '../core/read';
 import { isMoney } from './entry';
+import { startRows } from './rows';
 import { Logo } from '../Logo';
 import { AccountForm, AccountPage, AccountsPage } from './Accounts';
 import { BillForm, BillsPage } from './Bills';
@@ -62,7 +64,7 @@ export type Site = {
 type Item = [string, string, LucideIcon];
 const TOOLS: [string, string, LucideIcon, string][] = [
   ['/budgets', 'Budgets', ChartPie, 'c4'], ['/bills', 'Bills', Repeat, 'c7'], ['/goals', 'Goals', Target, 'c5'],
-  ['/calendar', 'Calendar', CalendarDays, 'c1'], ['/debts', 'Loans and lending', HandCoins, 'c3'], ['/names', 'Shops and people', Contact, 'c2'],
+  ['/calendar', 'Calendar', CalendarDays, 'c1'], ['/debts', 'Loans and lending', HandCoins, 'c3'],
 ];
 
 function MorePage({ items, offers }: { items: Item[]; offers?: boolean }) {
@@ -173,6 +175,8 @@ function openStart(): void {
   if (to && START_PAGES.some(([p]) => p === to) && ['', '#', '#/'].includes(location.hash)) go(to);
 }
 
+const PLUS: [string, string, LucideIcon][] = [['spend', 'Spending', ArrowUpRight], ['income', 'Income', ArrowDownLeft], ['move', 'Transfer', ArrowLeftRight]];
+
 export default function Shell({ hide, site }: { hide: (on: boolean) => void; site: Site }) {
   const tabName = useSyncExternalStore(site.tab?.watch ?? noWatch, site.tab?.name ?? noName);
   const route = useRoute();
@@ -180,11 +184,21 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   const kind = beside(route, isWide);
   const view = useData(() => overview(), []);
   setCoinCurrency(view?.settings.currency);   /* Gullu's coin shows the budget's currency */
+  /* opening NSBudget counts for the streak (owner 11 Dec 2026); the date only, kept on this device */
+  const hasBudget = !!view?.settings;
+  useEffect(() => {
+    if (!hasBudget) return;
+    noteOpen();
+    const back = (): void => { if (document.visibilityState === 'visible') noteOpen(); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [hasBudget]);
   const offline = useSyncExternalStore(onOffline, offlineState);
   /* On an account or debt page the + and New entry buttons start the entry in that account
      (owner 11 Dec 2026: the page's own Add entry button only repeated the + button). */
   const shownAccount = (route.page === 'account' && route.more !== 'edit') || route.page === 'debt' ? view?.byId.get(route.id) : undefined;
   const newHref = shownAccount && isMoney(shownAccount) ? '#/new?account=' + route.id : '#/new';
+  const [asking, setAsking] = useState(false);
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const lastKind = useRef<string>('');
@@ -223,6 +237,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   const onPhone = here === '/categories' ? '/accounts' : NAV.some(([to]) => to === here) || site.tab?.to === here ? here : '/more';
 
   useEffect(openStart, []);
+  useEffect(startRows, []);
   useEffect(() => {
     const t = setTimeout(loadLater, 1500);
     return () => clearTimeout(t);
@@ -338,8 +353,17 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
       <StatusBar />
       <nav aria-label="Main menu" className="bottom" style={{ gridTemplateColumns: `repeat(${NAV.length + tab.length}, 1fr)` }}>
         {[...NAV.slice(0, 4), ...tab, ...NAV.slice(4)].map(link(true))}
-        <a className="plus" href={newHref}><Plus size={28} aria-hidden="true" /><span className="sr">New entry</span></a>
+        <a className="plus" href={newHref} aria-haspopup="dialog" onClick={(e) => {
+          /* Owner 11 Dec 2026: + first asks what kind of entry, then opens that form. */
+          e.preventDefault();
+          setAsking(true);
+        }}><Plus size={28} aria-hidden="true" /><span className="sr">New entry</span></a>
       </nav>
+      {asking ? <dialog ref={(d) => { if (d && !d.open) d.showModal(); }} className="plus-menu" aria-label="New entry" onClose={() => setAsking(false)} onClick={(e) => { if (e.target === e.currentTarget) setAsking(false); }}>
+        {/* Three separate round buttons in a line straight above the + (owner 11 Dec 2026: no box around them). */}
+        <div className="pm-list">{PLUS.map(([tab, name, Icon], i) => <a key={tab} className={'pm-' + tab} style={{ '--i': PLUS.length - 1 - i } as React.CSSProperties} href={newHref + (newHref.includes('?') ? '&' : '?') + 'tab=' + tab} onClick={() => setAsking(false)}><span className="pm-name">{name}</span><span className="pm-ic"><Icon size={24} aria-hidden="true" /></span></a>)}</div>
+        <button type="button" className="pm-close main" onClick={() => setAsking(false)}><X size={28} aria-hidden="true" /><span className="sr">Close</span></button>
+      </dialog> : null}
     </div>
   );
 }

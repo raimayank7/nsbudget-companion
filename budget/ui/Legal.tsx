@@ -1,7 +1,7 @@
 /* The privacy policy, terms of use, disclaimer and open-source licences, shown inside the app instead of a browser tab.
    They are the same files as the website pages (scripts/make_legal.py), so there is only one text to keep true.
    NSBudget lives in /app/, so its pages are one folder up. The Companion keeps its own copies next to it. */
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HelpCentre, shotUrl, splitParts, type Part } from './HelpCentre';
 
@@ -11,10 +11,10 @@ const base = (): string => (location.pathname.includes('/app/') ? '../' : './');
 /* Links that open the pages inside the app. Inside the app's own screens they change the address. Elsewhere, pass show. */
 export function LegalLinks({ show }: { show?: (id: string) => void }) {
   return (
-    <p className="legal">{Object.entries(LEGAL).map(([id, name], i) => <span key={id}>{i ? ' · ' : ''}<a href={'#/legal/' + id} onClick={show ? (e) => {
+    <ul className="rows menu legal">{Object.entries(LEGAL).map(([id, name]) => <li key={id}><a className="item" href={'#/legal/' + id} onClick={show ? (e) => {
       e.preventDefault();
       show(id);
-    } : undefined}>{name}</a></span>)}</p>
+    } : undefined}><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>)}</ul>
   );
 }
 

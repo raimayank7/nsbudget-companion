@@ -393,7 +393,7 @@ main.gate{max-width:860px}.gate>h1{font-size:clamp(1.8rem,5vw,2.4rem)}
 .gate-steps{display:grid;gap:18px;align-items:start;margin:18px 0}.gate-steps section{margin:0}
 .gate-shot{display:none;width:100%;max-width:230px;height:auto;justify-self:center;border-radius:24px;border:6px solid #021c19;box-shadow:0 12px 30px #05302b40}
 @media(min-width:700px){.gate-steps{grid-template-columns:1fr 230px}.gate-shot{display:block}}
-p.legal{line-height:2.4}
+ul.legal{margin:10px 0}
 /* Buttons with depth: a soft raised card for normal buttons, a polished gold bar for the main action. */
 button,.button{border-radius:12px;border-color:var(--thin);font-weight:650;letter-spacing:.005em;box-shadow:inset 0 1px 0 #ffffffb3,0 1px 2px #3a2c0a14;transition:background-color .15s,border-color .15s,box-shadow .15s,transform .15s var(--ease),filter .15s}
 button:hover:not(:disabled),.button:hover{border-color:color-mix(in srgb,var(--ac) 55%,var(--thin));box-shadow:inset 0 1px 0 #ffffffb3,0 3px 10px #05302b1f}
@@ -602,7 +602,9 @@ main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:
 .gold-rate{align-items:flex-end;gap:10px;margin:8px 0}.gold-rate .field{flex:1 1 220px;margin:0}
 /* Gullu, NSBudget's character (made more natural 6 Dec 2026): breathing, uneven blinks, glances, squash-and-stretch hops,
    a wave that eases out and a coin that wobbles after a hop. Gullu.tsx starts the actions; each plays once; still when movement is off */
-.gullu{flex:none;overflow:visible;-webkit-tap-highlight-color:transparent}
+/* Both helpers share only their place on the page (.helper). Gullu, the clay pot, hops, squashes and bounces his coin (.gullu);
+   Nidhi moves calmly, as nidhiLife.ts does: she floats and sways, never hops (.nidhi). */
+.helper{flex:none;overflow:visible;-webkit-tap-highlight-color:transparent}
 .gullu .g-hop,.gullu .g-body,.gullu .g-shadow{transform-box:view-box;transform-origin:60px 112px}
 @keyframes g-breathe{0%,100%{transform:none}45%{transform:translateY(-1.6px) scale(1.012,1.022)}}
 .gullu .g-eyes{transform-box:view-box;transform-origin:60px 59px}
@@ -632,9 +634,13 @@ main.lock.pinpad form .keypad .key-ok{font-size:1rem;font-weight:700;background:
 .g-sleep .g-z path{animation:g-z 2.8s cubic-bezier(.45,0,.55,1) 3}.g-sleep .g-z path+path{animation-delay:1.4s}@keyframes g-z{0%{opacity:0;transform:translateY(4px)}40%{opacity:1}100%{opacity:0;transform:translate(3px,-10px)}}
 .g-think .g-dots circle{transform-box:fill-box;transform-origin:center;animation:g-dot .5s cubic-bezier(.3,1.5,.5,1) backwards}.g-think .g-dots circle:nth-child(2){animation-delay:.35s}.g-think .g-dots circle:nth-child(3){animation-delay:.7s}@keyframes g-dot{from{opacity:0;transform:scale(.3)}}
 .g-worry .g-drop{animation:g-drop 1.8s cubic-bezier(.5,0,.75,0) 2}@keyframes g-drop{0%{opacity:0}20%{opacity:1}100%{transform:translateY(10px);opacity:0}}
-.cheer-gullu{position:fixed;left:50%;bottom:90px;z-index:51;pointer-events:none;transform:translateX(-50%);animation:g-pop 1.9s cubic-bezier(.3,1.3,.5,1) both}@keyframes g-pop{0%{opacity:0;transform:translate(-50%,40px) scale(.6)}15%,80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,20px) scale(.9)}}
-#h-rules .gullu{vertical-align:middle;margin:-8px 4px -8px 0}
-html[data-still] .gullu *{animation:none!important}@media (prefers-reduced-motion:reduce){.gullu *{animation:none!important}}
+.cheer-helper{position:fixed;left:50%;bottom:90px;z-index:51;pointer-events:none;transform:translateX(-50%)}
+.cheer-helper.for-gullu{animation:g-pop 1.9s cubic-bezier(.3,1.3,.5,1) both}
+/* Nidhi's celebration: she rises softly into view and fades away, no bounce or squash */
+.cheer-helper.for-nidhi{animation:n-rise 2.2s cubic-bezier(.4,0,.2,1) both}@keyframes n-rise{0%{opacity:0;transform:translate(-50%,24px)}22%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
+html[data-still] .cheer-helper{animation:none}@media (prefers-reduced-motion:reduce){.cheer-helper{animation:none}}@keyframes g-pop{0%{opacity:0;transform:translate(-50%,40px) scale(.6)}15%,80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,20px) scale(.9)}}
+#h-rules .helper{vertical-align:middle;margin:-8px 4px -8px 0}
+html[data-still] .helper *{animation:none!important}@media (prefers-reduced-motion:reduce){.helper *{animation:none!important}}
 
 /* Gullu as a floating companion (6 Dec 2026): bottom left above the tab bar on phones (the + button is on the right), bottom right on computers */
 .buddy{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));bottom:calc(var(--bar) + 14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
@@ -691,8 +697,10 @@ html[data-still] .bubble{animation:none}@media (prefers-reduced-motion:reduce){.
 /* a passing remark is not shown half see-through while Gullu ducks (too faint to read: contrast 3.6) */
 .buddy.ducked .quip{visibility:hidden}
 .gullu .g-look{transition:transform .35s cubic-bezier(.3,.7,.4,1)}.gullu.g-looking:not([data-look]) .g-look{transform:translate(var(--lx),var(--ly))}
+/* Nidhi turns towards a tap slowly and only a little (Nidhi.tsx sets a smaller --lx/--ly) */
+.nidhi .g-look{transition:transform .7s cubic-bezier(.4,0,.2,1)}.nidhi.n-looking .g-look{transform:translate(var(--lx),var(--ly))}
 .buddy-button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.quip{animation:none}.buddy,.gullu .g-look{transition:none}}
+html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.quip{animation:none}.buddy,.helper .g-look{transition:none}}
 /* Phone walk-through fixes (6 Dec 2026) */
 .sum-table th small{display:block;color:var(--soft);font-size:.8rem}
 .legal-text .toc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}.legal-text .toc a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--thin);border-radius:999px;background:var(--card);text-decoration:none;font-size:.9rem}
@@ -813,18 +821,20 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .ow-heart { width: 48px; height: 48px; flex: none; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, #e5484d 18%, var(--card)); color: #e5484d; }
 .ow-support .ow-row p { margin: 0 0 6px; }
 /* the helpers' pictures (9 Dec 2026): shown once the first picture has loaded; the drawn figure is the stand-in until then */
-.gullu:not([data-art]) .helper-art{display:none}
-.gullu[data-art] .drawn,.gullu[data-art] [data-n="restCoins"],.gullu[data-art] [data-n^="coin"]{display:none}
+.helper:not([data-art]) .helper-art{display:none}
+.helper[data-art] .drawn{display:none}
+/* Nidhi's own drawn coins (falling from her palm) stay off once her picture is shown */
+.nidhi[data-art] [data-n="restCoins"],.nidhi[data-art] [data-n^="coin"]{display:none}
 .gullu[data-art] .on-lid{transform:translate(0,13px)}
 /* outfits (9 Dec 2026): party and festival hats stay off when the outfit has its own; the coin sign stays off under headwear */
 .gullu[data-art] .helper-art[data-outfit] ~ .on-lid{display:none}
 /* the helper's wardrobe on the Streak page (9 Dec 2026) */
 .ward-stage{display:flex;align-items:flex-end;justify-content:center;height:270px;margin:8px 0 6px;border-radius:var(--r);overflow:hidden;background:linear-gradient(180deg,var(--band),var(--card)) center/cover;border:1px solid var(--thin)}
-.ward-stage .gullu{margin-bottom:-6px}
+.ward-stage .helper{margin-bottom:-6px}
 .ward-stage{position:relative}
 .ward-stage>.place-clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s;pointer-events:none;z-index:0}
 .ward-stage>.place-clip.on{opacity:1}
-.ward-stage>.gullu{position:relative;z-index:1}
+.ward-stage>.helper{position:relative;z-index:1}
 .ward-stage>.stage-say{z-index:2}
 .ward-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:6px 0 14px}
 .ward-item{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;padding:10px 8px;border-radius:var(--r);background:var(--card);border:1px solid var(--thin);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
@@ -834,7 +844,7 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .ward-item[aria-checked="true"]{border:2px solid var(--gold);padding:9px 7px}
 .ward-item[aria-disabled="true"]{cursor:default}
 .ward-item[aria-disabled="true"] img{filter:grayscale(1);opacity:.45}
-.cheer-gullu.with-place{display:flex;align-items:flex-end;justify-content:center;width:260px;height:190px;border-radius:22px;background:center/cover;box-shadow:0 10px 30px rgb(0 0 0/.25);overflow:hidden}
+.cheer-helper.with-place{display:flex;align-items:flex-end;justify-content:center;width:260px;height:190px;border-radius:22px;background:center/cover;box-shadow:0 10px 30px rgb(0 0 0/.25);overflow:hidden}
 
 /* Receive money tidied (owner screenshot 9 Dec 2026): one frame round the QR, buttons in even columns */
 .qr-card{padding:14px 14px 12px;box-shadow:0 6px 18px #0002}
@@ -974,7 +984,7 @@ dialog.helper-settings{padding:16px 18px 22px;overflow-y:auto}.helper-settings h
 .helper-cols{display:flex;flex-direction:column;gap:12px}
 .helper-main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .helper-stage{position:relative;height:190px;margin:0;justify-content:flex-start;padding-left:4%}
-.helper-stage .gullu{margin-bottom:-6px}
+.helper-stage .helper{margin-bottom:-6px}
 .stage-say{position:absolute;left:calc(4% + 180px);top:22px;right:16px;max-width:420px;margin:0;padding:10px 14px;border-radius:16px 16px 16px 4px;background:var(--card);border:1px solid var(--thin);box-shadow:var(--shadow);font-weight:600}
 .chat-card{margin:0;display:flex;flex-direction:column;gap:8px}.chat-card h2{margin:0}
 .chat-card .chat{border:0;background:none;padding:0;border-radius:0;max-height:none;overflow:visible}
@@ -985,7 +995,7 @@ dialog.helper-settings{padding:16px 18px 22px;overflow-y:auto}.helper-settings h
 .helper-side .item .text strong{font-weight:600}
 .helper-side .item>svg:last-child{color:var(--soft);flex:none}
 .quick-asks{display:block;overflow:visible;padding:0;margin:0}
-@media(max-width:959px){.helper-more{display:none}.helper-stage{height:150px}.helper-stage .gullu{width:130px}.stage-say{left:150px;top:14px;font-size:.92rem}}
+@media(max-width:959px){.helper-more{display:none}.helper-stage{height:150px}.helper-stage .helper{width:130px}.stage-say{left:150px;top:14px;font-size:.92rem}}
 @media(min-width:1180px){
   .helper-cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,400px);gap:16px;align-items:start}
   /* the right column is as tall as the chat (owner: "in the right there is still space"): the cards share the height, the
@@ -1072,14 +1082,18 @@ dialog.helper-settings{padding:16px 18px 22px;overflow-y:auto}.helper-settings h
 /* short phone screens: a smaller greeting picture and intro, so the chat keeps room (the page no longer scrolls) */
 @media(max-width:1179px) and (max-height:720px){
   .helper-page .helper-hero p{font-size:.86rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .helper-stage{height:118px}.helper-stage .gullu{width:100px;height:100px}.stage-say{left:112px;top:8px;font-size:.84rem;padding:8px 10px}
+  .helper-stage{height:118px}.helper-stage .helper{width:100px;height:100px}.stage-say{left:112px;top:8px;font-size:.84rem;padding:8px 10px}
 }
-/* Entries filters on phones: each row of chips fills the width in equal parts, so the two rows line up (owner 11 Dec 2026: looked uneven). */
+/* Choice buttons on phones (Entries filters, Reports "Show by", periods...): rows.ts gives each group --cols, so the
+   buttons sit in equal columns, the last row's buttons share the width and both edges line up (owner 11 Dec 2026). */
 @media (max-width:760px){
+  [data-rows],.chips:has(> label > input[type=radio]),.seg{display:flex;flex-wrap:wrap;gap:6px;width:100%;box-sizing:border-box}
+  [data-rows]>:not(legend){flex:1 1 calc((100% - (var(--cols, 1) - 1) * 6px) / var(--cols, 1) - .5px);min-width:0}
+  [data-rows]>label{display:flex}
+  .chips[data-rows]>label>span{padding-inline:6px;flex:1;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap}
+  .seg[data-rows]>button{justify-content:center;text-align:center;white-space:nowrap;padding-inline:6px}
+  [data-rows][data-measure]>:not(legend){flex:0 0 auto;width:max-content}
   .filter-row{display:grid;gap:8px}
-  .filter-row .chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;width:100%}
-  .filter-row .chips label{display:flex;min-width:0}
-  .filter-row .chips span{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 4px;white-space:nowrap}
 }
 /* Help as a help centre: search and topic cards, then one topic at a time (11 Dec 2026) */
 .help-home .lead{margin:0 0 14px;color:var(--soft)}
@@ -1115,3 +1129,117 @@ figure.shot img{display:block;width:100%;height:auto;border-radius:22px;border:6
 .help-body.with-shot{display:flex;flex-direction:column;gap:6px}
 figure.shot.help-hero{max-width:200px;margin:8px auto 6px}
 @media(min-width:900px){.help-body.with-shot{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:22px;align-items:start}figure.shot.help-hero{position:sticky;top:12px;max-width:none;margin:0}}
+/* What the + button asks first: Spending, Income or Transfer as a speed dial (owner 11 Dec 2026).
+   Each choice is its own round button, centred on the same line as the +, its name in a pill to the left. */
+dialog.plus-menu{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:transparent;color:inherit;display:none;overflow:hidden}
+dialog.plus-menu[open]{display:block}
+dialog.plus-menu::backdrop{background:#08111aa6;transition:opacity .18s}
+@starting-style{dialog.plus-menu[open]::backdrop{opacity:0}}
+.plus-menu .pm-list{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(var(--bar) + 16px + 58px + 18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.plus-menu .pm-list a{display:flex;align-items:center;justify-content:flex-end;gap:12px;color:inherit;text-decoration:none;opacity:1;translate:0 0;transition:opacity .18s calc(var(--i) * 40ms),translate .22s var(--ease) calc(var(--i) * 40ms)}
+@starting-style{.plus-menu .pm-list a{opacity:0;translate:0 14px}}
+.plus-menu .pm-name{padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--thin);font-weight:600;font-size:.98rem;box-shadow:0 3px 10px #0003;white-space:nowrap}
+.plus-menu .pm-ic{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;flex:none;color:#fff;box-shadow:0 4px 14px #0005}
+.plus-menu .pm-spend .pm-ic{background:#c4581f}
+.plus-menu .pm-income .pm-ic{background:#0d8a76}
+.plus-menu .pm-move .pm-ic{background:#3d68c4}
+.plus-menu a:focus-visible .pm-ic,.plus-menu a:hover .pm-ic{outline:3px solid var(--gold-hi);outline-offset:2px}
+dialog.plus-menu button.pm-close{position:absolute;padding:0;min-height:0;right:calc(18px + env(safe-area-inset-right));bottom:calc(var(--bar) + 16px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;display:grid;place-items:center;background:linear-gradient(var(--gold-hi),var(--gold));color:var(--deep);box-shadow:0 4px 14px #0005;cursor:pointer;rotate:0deg;transition:rotate .22s var(--ease)}
+@starting-style{.plus-menu .pm-close{rotate:-90deg}}
+@media (prefers-reduced-motion:reduce){.plus-menu .pm-list a,.plus-menu .pm-close{transition:none}}
+[data-theme=dark] dialog.plus-menu::backdrop{background:#000000c7}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) dialog.plus-menu::backdrop{background:#000000c7}}
+/* ===== Feels like an installed app, not a website (owner 11 Dec 2026: "it's an actual App") ===== */
+/* Long-pressing a button, tab or menu item does not select its words or open the browser's link menu. */
+button,.button,nav,summary,label,.chips,.tabs,.tile,.bottom,.side,.titlebar,.plus-menu,.badge,.head>h1,.head>h2{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,svg{-webkit-user-drag:none;-webkit-touch-callout:none}
+/* Typing still works everywhere (iPhones block typing when a parent cannot be selected). */
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
+/* iPhones zoom the whole screen into a box whose text is under 16 px; apps never jump like that. Android keeps its size. */
+@supports (-webkit-touch-callout:none){@media (pointer:coarse){input:not([type=radio]):not([type=checkbox]),select,textarea{font-size:max(16px,1em)}}}
+/* Links inside the app look like app actions, not underlined web links. Help and legal reading keeps its underlines. */
+.shell main a:not(.button),.shell main button.link{text-decoration:none}
+.shell main .legal-text a:not(.toc a){text-decoration:underline;text-underline-offset:3px}
+/* A link inside a sentence keeps a thin underline, so it can be told from the words around it (also for weak eyesight). */
+.shell main :is(p,small,dd,figcaption,.help,.soft) a:not(.button){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+/* No text below 12 px on phones and tablets (Android's smallest everyday size): menu labels, category tiles, Home
+   shortcuts, chart and calendar labels, streak days, partner-tip words (11 Dec 2026). The small paise after amounts stay. */
+@media (max-width:959px){
+  .bottom a,button.tile,.actions a,.streak-week,.offer-label,.offer-small,.calendar abbr,.date-tile i{font-size:max(12px,.86rem)}
+  .labels span{font-size:max(11.5px,.82rem)}
+}
+/* Every tap shows it was felt (phones have no hover): text links fade a little, tabs and the + menu choices press in. */
+.shell main a:not(.button):not(.item):not(.tile):active{opacity:.6}
+.tabs a:active,.tabs label:active span{background:var(--ac-soft)}
+.plus-menu a:active .pm-ic{transform:scale(.9);transition:transform .08s}
+.plus-menu a:active .pm-name{background:var(--band)}
+/* The round + only where new entries are made from (Home, lists, accounts, plans), never over setting-up screens,
+   where it covered boxes (11 Dec 2026). */
+body:has(.page:is(.on-settings,.on-backup,.on-legal,.on-history,.on-trash,.on-import,.on-offers,.on-report-problem,.on-companion)) .bottom .plus{display:none}
+/* Settings as groups (11 Dec 2026). Phone: the list, then one group per screen. Wide computer: list on the left, group beside it. */
+.set-list .item small{display:block;color:var(--soft);font-weight:400}
+.set-list .item[aria-current=page]{background:var(--ac-soft)}
+.shell main .settings>.crumb a{text-decoration:none;font-weight:600}
+.settings:not(.set-two):is([data-show=everyday],[data-show=look],[data-show=helper],[data-show=movement],[data-show=lock],[data-show=reminders],[data-show=keys],[data-show=about]) .set-body section>h2:first-child{display:none}
+.set-two{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:24px;align-items:start}
+.set-two .set-side{position:sticky;top:12px}
+.set-two .set-body>:first-child,.set-two .set-body section:first-of-type{margin-top:0}
+/* Settings groups: each group shows only its own sections (same lists as PARTS in Settings.tsx). */
+.settings[data-show=budget] section[aria-labelledby]:not([aria-labelledby="s1"],[aria-labelledby="s10"],[aria-labelledby="s8"]){display:none}
+.settings[data-show=everyday] section[aria-labelledby]:not([aria-labelledby="s9"]){display:none}
+.settings[data-show=look] section[aria-labelledby]:not([aria-labelledby="s6"]){display:none}
+.settings[data-show=helper] section[aria-labelledby]:not([aria-labelledby="helper-h"]){display:none}
+.settings[data-show=movement] section[aria-labelledby]:not([aria-labelledby="s7"]){display:none}
+.settings[data-show=lock] section[aria-labelledby]:not([aria-labelledby="s2"]){display:none}
+.settings[data-show=reminders] section[aria-labelledby]:not([aria-labelledby="s12"]){display:none}
+.settings[data-show=data] section[aria-labelledby]:not([aria-labelledby="s3"],[aria-labelledby="s4"],[aria-labelledby="s11"]){display:none}
+.settings[data-show=keys] section[aria-labelledby]:not([aria-labelledby="keys"]){display:none}
+.settings[data-show=about] section[aria-labelledby]:not([aria-labelledby="s5"]){display:none}
+/* Card headings with an icon (11 Dec 2026): one size, colour and line for every card, in every look and both themes */
+h2:has(>.hi){display:flex;align-items:center;gap:.45em}
+h2>.hi{flex:none;width:1.15em;height:1.15em;color:var(--ac);stroke-width:2.1}
+@media print{h2>.hi{color:inherit}}
+/* Helper question on Home (11 Dec 2026): one full-screen page, once per NSBudget ID; and More › Recommend NSBudget */
+dialog.ask-full{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--bg);color:var(--ink);overflow:auto}
+dialog.ask-full::backdrop{background:var(--bg)}
+.ask-full .ask-x{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;width:44px;height:44px}
+.ask-in{box-sizing:border-box;min-height:100%;max-width:460px;margin:0 auto;padding:56px 20px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.ask-in h2{font-size:1.4rem;margin:4px 0 0;justify-content:center}.ask-in p{margin:0;color:var(--soft)}.ask-in .small{font-size:.85rem}
+.ask-moods{display:grid;gap:10px;width:100%;margin-top:8px}
+.ask-moods button,.ask-in button.main{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;font-size:1.02rem}
+.ask-moods svg{width:24px;height:24px;color:var(--ac)}
+.ask-field{display:flex;flex-direction:column;gap:6px;width:100%;text-align:start;font-weight:600}
+.ask-field textarea,.ask-field input{width:100%;box-sizing:border-box;font:inherit;font-weight:400}
+.ask-in .plain-button{min-height:44px}
+.rec-hero{display:flex;gap:16px;align-items:center}.rec-hero h2{margin-top:0}
+@media (max-width:520px){.rec-hero{flex-direction:column;text-align:center}.rec-hero h2{justify-content:center}}
+.rec-video{display:block;width:100%;max-width:300px;aspect-ratio:9/16;margin:12px auto;border-radius:16px;background:#000}
+.recommend .main{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:340px;margin:0 auto;min-height:48px}
+.rec-text{padding:10px 12px;border-radius:10px;background:var(--band);font-size:.95rem}
+.recommend .row{display:flex;gap:10px;flex-wrap:wrap}.recommend .row button{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+/* Spending, income and transfers each look different (owner 11 Dec 2026): colour, a sign before the amount, the title's badge.
+   Same colours as the + menu; the darker shade keeps text readable on the light page, the lighter one on the dark page. */
+:root{--k-spend:#b04e1c;--k-income:#0a7766;--k-move:#2f5cb1}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--k-spend:#f39461;--k-income:#45cfb4;--k-move:#8fb0f5}}
+:root[data-theme=dark]{--k-spend:#f39461;--k-income:#45cfb4;--k-move:#8fb0f5}
+main:has([name=tab][value=spend]:checked){--kind:var(--k-spend);--kind-sign:"−"}
+main:has([name=tab][value=income]:checked){--kind:var(--k-income);--kind-sign:"+"}
+main:has([name=tab][value=move]:checked){--kind:var(--k-move);--kind-sign:"⇄"}
+main:has([name=tab]:checked) .tabs.kinds input:checked+span{color:var(--kind);box-shadow:inset 0 -3px var(--kind)}
+main:has([name=tab]:checked) .field:has(>.money [name=amount]){border-color:var(--kind);background:color-mix(in srgb,var(--kind) 9%,var(--card));box-shadow:inset 0 -4px var(--kind)}
+main:has([name=tab]:checked) .field:has(>.money [name=amount]) .money>span:first-child{color:var(--kind)}
+main:has([name=tab]:checked) .field:has(>.money [name=amount]) .money>span:first-child::before{content:var(--kind-sign,"");margin-right:4px;font-weight:800}
+main:has([name=tab]:checked) [name=amount]{color:var(--kind)}
+.kind-badge{display:inline-grid;place-items:center;width:34px;height:34px;margin-right:10px;border-radius:50%;background:var(--kind,var(--ac));color:#fff;vertical-align:middle;flex:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .kind-badge{color:#111}}:root[data-theme=dark] .kind-badge{color:#111}
+.form-head h1:has(.kind-badge){display:flex;align-items:center;color:var(--kind,inherit)}
+.plus-menu .pm-spend .pm-ic{background:var(--k-spend)}.plus-menu .pm-income .pm-ic{background:var(--k-income)}.plus-menu .pm-move .pm-ic{background:var(--k-move)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .plus-menu .pm-ic{color:#111}}:root[data-theme=dark] .plus-menu .pm-ic{color:#111}
+/* the quick ways to fill an entry: one small row with icons, not three big buttons */
+.paste-msg:not(.open)>.row{display:flex;flex-wrap:wrap;gap:8px}
+.paste-msg:not(.open)>.row>:is(button,.button){display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;font-size:.92rem}
+/* the account chooser (step 1 of Add account) */
+.add-chooser .list-head{margin:18px 0 6px;font-size:1rem}
+.add-chooser .item small{display:block;color:var(--soft);font-weight:400}
+.add-chooser .item .go{margin-left:auto;color:var(--soft)}
+

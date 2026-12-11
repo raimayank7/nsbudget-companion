@@ -1,6 +1,6 @@
 /* Year-end tax page (work list B6, 9 Dec 2026): one financial year from the budget, ready to show the person who files the
    return, with the old-regime deductions chosen in Planning and a place to compare with Form 16. Information only, not advice. */
-import { Printer } from 'lucide-react';
+import { ArrowDownLeft, FileCheck, PiggyBank, Printer, Receipt } from 'lucide-react';
 import { useState } from 'react';
 import type { ExtraOf } from '../core/extras';
 import { readMoney, showDate, showMoney, today } from '../core/money';
@@ -35,23 +35,23 @@ export function TaxYearPage({ view }: { view: Overview }) {
       <div className="field noprint"><label htmlFor="ty-fy">Financial year</label><select id="ty-fy" name="tyfy" value={pick} onChange={(e) => setPick(e.target.value)}>{years.map((y) => <option key={y.name} value={y.name}>{y.name} ({showDate(y.from)} to {showDate(y.to)})</option>)}</select></div>
       <p className="soft">From your NSBudget entries between {showDate(fy.from)} and {showDate(fy.to)}{fy.name === now.name ? ', up to today' : ''}. Information to share with whoever files your return; it is not tax advice and does not work out your tax.</p>
       {!s || !ded ? <Loading /> : <>
-        <section aria-labelledby="ty-in"><h2 id="ty-in">Income</h2>
+        <section aria-labelledby="ty-in"><h2 id="ty-in"><ArrowDownLeft className="hi" aria-hidden="true" />Income</h2>
           {s.income.length ? <table className="numbers ty-table"><tbody>{s.income.map((x) => <tr key={x.id}><th scope="row">{x.name}<small>{KIND[x.kind]}</small></th><td><Amount n={x.n} currency={currency} /></td></tr>)}</tbody>
             <tfoot><tr><th scope="row">Total income</th><td><Amount n={s.totalIncome} currency={currency} /></td></tr></tfoot></table> : <p className="soft">No income entries in this year.</p>}
           {s.benefits ? <p className="help">Your employer also paid {showMoney(s.benefits, currency)} (such as their PF share). It is not take-home pay.</p> : null}
         </section>
-        <section aria-labelledby="ty-tax"><h2 id="ty-tax">Tax already paid</h2>
+        <section aria-labelledby="ty-tax"><h2 id="ty-tax"><Receipt className="hi" aria-hidden="true" />Tax already paid</h2>
           {s.taxPaid.length ? <table className="numbers ty-table"><tbody>{s.taxPaid.map((x) => <tr key={x.id}><th scope="row">{x.name}</th><td><Amount n={x.n} currency={currency} /></td></tr>)}</tbody>
             <tfoot><tr><th scope="row">Total</th><td><Amount n={s.totalTax} currency={currency} /></td></tr></tfoot></table> : <p className="soft">No entries in categories such as Income tax, Advance tax or TDS.</p>}
           {s.refunds ? <p>Tax refunds received: <strong>{showMoney(s.refunds, currency)}</strong></p> : null}
         </section>
-        <section aria-labelledby="ty-ded"><h2 id="ty-ded">Deductions (old tax regime)</h2>
+        <section aria-labelledby="ty-ded"><h2 id="ty-ded"><PiggyBank className="hi" aria-hidden="true" />Deductions (old tax regime)</h2>
           {items.length ? <table className="numbers ty-table"><tbody>
             <tr><th scope="row">Section 123, earlier 80C<small>Limit ₹1,50,000</small></th><td><Amount n={ded.c80} currency={currency} /></td></tr>
             <tr><th scope="row">Section 126, earlier 80D<small>Health insurance</small></th><td><Amount n={ded.d80} currency={currency} /></td></tr></tbody></table>
             : <p className="soft">Choose which savings and categories count in <a href="#/planning">Planning › Tax saving</a>. The new tax regime does not allow these deductions.</p>}
         </section>
-        <section aria-labelledby="ty-16" className="noprint-empty"><h2 id="ty-16">Compare with Form 16</h2>
+        <section aria-labelledby="ty-16" className="noprint-empty"><h2 id="ty-16"><FileCheck className="hi" aria-hidden="true" />Compare with Form 16</h2>
           <p className="soft">Type two figures from the Form 16 your employer gave you, to check them against your entries. Kept on this device.</p>
           <div className="two-fields"><Money label="Gross salary in Form 16" name="tygross" currency={currency} value={f16.gross} set={(gross) => set16({ gross })} />
             <Money label="Tax deducted (TDS) in Form 16" name="tytds" currency={currency} value={f16.tds} set={(t) => set16({ tds: t })} /></div>

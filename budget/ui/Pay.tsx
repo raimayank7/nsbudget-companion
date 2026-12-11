@@ -8,7 +8,7 @@ type Encode = typeof import('qr').default;
 let encodeQR: Encode | null = null;
 const loadQR = async (): Promise<Encode> => (encodeQR ??= (await import('qr')).default);
 import { PlainError } from '../core/model';
-import { Check, Copy, Eye, EyeOff, Pencil, QrCode as QrIcon, Share2 } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Landmark, Pencil, QrCode as QrIcon, Share2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { apply, newId } from '../core/db';
 import { isIfsc, isUpi, type ExtraOf, type PayInfo } from '../core/extras';
@@ -40,7 +40,7 @@ export function PayCard({ view, account }: { view: Overview; account: Account })
   const [qr, setQr] = useState(false);
   if (edit || !p) {
     return edit ? <PayForm account={account} item={p} done={() => setEdit(false)} /> : (
-      <section className="pay-card empty" aria-labelledby="pay-h"><h2 id="pay-h">Payment details</h2>
+      <section className="pay-card empty" aria-labelledby="pay-h"><h2 id="pay-h"><Landmark className="hi" aria-hidden="true" />Payment details</h2>
         <p className="help">Keep the account number, IFSC and UPI ID here to share them with one tap, and to show a QR when someone pays you.</p>
         <button type="button" data-pay-add onClick={() => setEdit(true)}>Add payment details</button></section>
     );
@@ -52,7 +52,7 @@ export function PayCard({ view, account }: { view: Overview; account: Account })
   ) : null;
   return (
     <section className="pay-card" aria-labelledby="pay-h" data-pay-card>
-      <div className="head"><h2 id="pay-h">Payment details</h2><button type="button" className="plain-button" onClick={() => setEdit(true)}><Pencil size={16} aria-hidden="true" /> Edit</button></div>
+      <div className="head"><h2 id="pay-h"><Landmark className="hi" aria-hidden="true" />Payment details</h2><button type="button" className="plain-button" onClick={() => setEdit(true)}><Pencil size={16} aria-hidden="true" /> Edit</button></div>
       <dl>
         {row('Name', d.holder)}{row('Bank', d.bank)}
         {d.number ? <div className="pay-row"><dt>Account number</dt><dd><span data-pay="Account number">{show ? d.number : masked(d.number)}</span>
@@ -115,7 +115,7 @@ function PayForm({ account, item, done }: { account: Account; item?: ExtraOf<'pa
     done();
   });
   return (
-    <section className="pay-card auto-form" aria-labelledby="pay-h" data-pay-form><h2 id="pay-h">Payment details</h2>
+    <section className="pay-card auto-form" aria-labelledby="pay-h" data-pay-form><h2 id="pay-h"><Landmark className="hi" aria-hidden="true" />Payment details</h2>
       {field('holder', 'Name on the account')}{field('bank', 'Bank')}{field('number', 'Account number', undefined, 'numeric')}
       {field('ifsc', 'IFSC', 'On your cheque book or passbook, such as SBIN0001234. The bank and branch are filled in from it.')}{branchLine}{field('branch', 'Branch (optional)')}
       {field('upi', 'UPI ID', 'In your UPI app, under your profile, such as asha.rai@oksbi.', 'email')}

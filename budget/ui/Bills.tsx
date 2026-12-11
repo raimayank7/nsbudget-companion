@@ -1,7 +1,7 @@
 /* Bills, repeating income, and saved entries. Nothing is ever added by itself. */
 import { EmptyPicture } from './Friendly';
 import { PartnerTip } from './Offers';
-import { CalendarDays, ChevronDown, Download, Pencil, Trash2 } from 'lucide-react';
+import { CalendarClock, CalendarDays, CalendarPlus, ChevronDown, CircleAlert, Download, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { apply, newId } from '../core/db';
 import { addDays, datesOf, sizeOf, type BillDate, type ExtraOf, type Repeat } from '../core/extras';
@@ -102,7 +102,7 @@ export function BillsPage({ view }: { view: Overview }) {
       {!dates ? <Loading /> : null}
       {dates && !all.length ? <EmptyPicture name="calendar" title="No bills yet."><p className="empty">Add rent, a monthly investment, a loan payment or your salary.</p></EmptyPicture> : null}
       {late.length ? (
-        <section className="bare" aria-labelledby="l1"><h2 id="l1">Date has passed ({late.length.toLocaleString('en-IN')})</h2>
+        <section className="bare" aria-labelledby="l1"><h2 id="l1"><CircleAlert className="hi" aria-hidden="true" />Date has passed ({late.length.toLocaleString('en-IN')})</h2>
           <ul className="bills" data-late={late.length}>{late.slice(0, limit).map((b, i) => <BillRow key={b.repeat.id + b.date} b={b} view={view} open={i === 0} />)}</ul>
           <div className="row">{late.length > limit ? <button type="button" onClick={() => setLimit(limit + 10)}>Show more</button> : null}
             {late.length > 3 ? <span className="edits"><Ask button="Mark all of these as already added" question={`Mark ${count(late.length, 'date')} as already added? No entries will be made.`} yes="Mark all" disabled={!!job.busy} act={() => void job.run('Saving…', async () => {
@@ -113,7 +113,7 @@ export function BillsPage({ view }: { view: Overview }) {
         </section>
       ) : null}
       {bills.length ? (
-        <section className="bare" aria-labelledby="l2"><h2 id="l2">Next {AHEAD} days</h2>
+        <section className="bare" aria-labelledby="l2"><h2 id="l2"><CalendarClock className="hi" aria-hidden="true" />Next {AHEAD} days</h2>
           {next.length ? <ul className="bills" data-next={next.length}>{next.slice(0, 40).map((b, i) => <BillRow key={b.repeat.id + b.date} b={b} view={view} open={!late.length && i === 0} />)}</ul> : <p className="empty">Nothing due.</p>}
         </section>
       ) : null}
@@ -137,7 +137,7 @@ export function BillsPage({ view }: { view: Overview }) {
         <details className="more"><summary>Marked dates ({done.length.toLocaleString('en-IN')})</summary><ul className="bills">{done.slice(0, 40).map((b) => <BillRow key={b.repeat.id + b.date} b={b} view={view} />)}</ul></details>
       ) : null}
       {bills.length ? (
-        <section aria-labelledby="l4"><h2 id="l4">Add dates to your phone's calendar</h2>
+        <section aria-labelledby="l4"><h2 id="l4"><CalendarPlus className="hi" aria-hidden="true" />Add dates to your phone's calendar</h2>
           <p>This file has the dates for the next 12 months. Open it in your calendar app, which can remind you. It has bill names, but no amounts. If a bill changes, make a new file and update the dates in your calendar.</p>
           <button type="button" onClick={() => void giveFile(`NSBudget-bills-${now}.ics`, calendarFile(bills.map((b) => ({ id: b.id, name: b.data.name, dates: datesOf(b.data, now, addDays(now, 365)) }))), 'text/calendar').then((r) => say(r.text))}>
             <Download size={18} aria-hidden="true" /> Save calendar file</button>
@@ -212,7 +212,7 @@ function TheForm({ view, item, to }: { view: Overview; item: ExtraOf<'repeat'> |
             help={item && d.start !== item.data.start ? 'Earlier dates will no longer be shown. Your entries will not change.' : Number(d.start.slice(8)) > 28 && d.every === 'month' ? 'Shorter months use their last day.' : undefined} />}
           {d.every === 'none' ? null : <When label="Last date (optional)" name="end" required={false} value={d.end} set={(end) => draft.set({ end })} />}
         </div>
-        {d.any ? <CommonFields view={view} value={d.any} set={(any) => draft.set({ any })} noDate /> : null}
+        {d.any ? <CommonFields view={view} value={d.any} set={(any) => draft.set({ any })} noDate more="bill" /> : null}
         <Busy text={job.busy} /><Problem text={job.problem} />
         <div className="row save"><button className="main" disabled={!!job.busy || old}>Save</button>
           <button type="button" disabled={!!job.busy} onClick={() => {

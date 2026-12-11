@@ -1,5 +1,5 @@
 /* The list of items in an investment account. */
-import { Trash2 } from 'lucide-react';
+import { ChartPie, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { apply, newId } from '../core/db';
 import type { ExtraOf } from '../core/extras';
@@ -24,7 +24,7 @@ export function Holdings({ view, account }: { view: Overview; account: Account }
     setF(blank());
   };
   return (
-    <section aria-labelledby="a-items"><h2 id="a-items">Investments in this account</h2>
+    <section aria-labelledby="a-items"><h2 id="a-items"><ChartPie className="hi" aria-hidden="true" />Investments in this account</h2>
       <p>You can list each fund, share or other investment. When you do, <strong>the total of this list is the account's value</strong>. Any total value you typed for the account is not used, so nothing is counted twice. Money added or taken out after the newest date here is included. NSBudget does not get prices.</p>
       {all.length ? <ul className="rows simple">{all.map((x) => (
         <li key={x.id} data-holding={x.data.name}><Mark name={x.data.name} from={x.data.from || account.from} type="investment" /><span className="text"><strong>{x.data.name}</strong><small>{x.data.units ? `${x.data.units} units · ` : ''}{x.data.cost ? `Cost ${showMoney(x.data.cost, currency)} · ` : ''}Value from {showDate(x.data.date)}</small></span>

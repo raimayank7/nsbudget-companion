@@ -1,6 +1,6 @@
 /* Month summary (owner 6 Dec 2026): one page for a month, made to print or save as a PDF on one A4 sheet, or to share as text on
    WhatsApp. Income, spending, what was saved, the main categories, the budgets and the biggest spends. */
-import { ChevronLeft, ChevronRight, Printer, Share2 } from 'lucide-react';
+import { ArrowUpRight, ChartColumn, ChartPie, ChevronLeft, ChevronRight, Gauge, GraduationCap, Mail, Printer, Share2 } from 'lucide-react';
 import { addMonths } from '../core/extras';
 import { showDate, showMoney, today } from '../core/money';
 import { periodOf, periodRange } from '../core/period';
@@ -80,7 +80,7 @@ export function SummaryPage({ view }: { view: Overview }) {
       </div>
       {month < periodOf(today()) || ask.get('letter') ? (
         <section className="letter" aria-labelledby="letter-h" data-letter>
-          <h2 id="letter-h">A letter from {helperName()}</h2>
+          <h2 id="letter-h"><Mail className="hi" aria-hidden="true" />A letter from {helperName()}</h2>
           <p>{letter.hello}</p>
           {letter.lines.map((l, i) => <p key={i}>{l}</p>)}
           <p className="letter-bye">{letter.bye.split(String.fromCharCode(10)).map((l, i) => <span key={i}>{l}<br /></span>)}</p>
@@ -97,7 +97,7 @@ export function SummaryPage({ view }: { view: Overview }) {
       <ReportCardBox card={card} name={name} />
 
       {top.length ? (
-        <section aria-labelledby="sum-cat"><h2 id="sum-cat">Where the money went</h2>
+        <section aria-labelledby="sum-cat"><h2 id="sum-cat"><ChartPie className="hi" aria-hidden="true" />Where the money went</h2>
           <table className="sum-table"><thead><tr><th scope="col">Category</th><th scope="col" className="n">Amount</th><th scope="col" className="n">Share</th></tr></thead>
             <tbody>{top.map((x) => <tr key={x.key}><th scope="row">{x.name}<span className="sum-bar" style={{ width: (x.n / (top[0]!.n || 1)) * 100 + '%' }} aria-hidden="true" /></th><td className="n">{m(x.n)}</td><td className="n">{pct(x.n, spending)}</td></tr>)}
               {rest ? <tr><th scope="row">Other</th><td className="n">{m(rest)}</td><td className="n">{pct(rest, spending)}</td></tr> : null}</tbody></table>
@@ -105,14 +105,14 @@ export function SummaryPage({ view }: { view: Overview }) {
       ) : <p className="soft">No spending in {name}.</p>}
 
       {budgets.length ? (
-        <section aria-labelledby="sum-bud"><h2 id="sum-bud">Budgets</h2>
+        <section aria-labelledby="sum-bud"><h2 id="sum-bud"><Gauge className="hi" aria-hidden="true" />Budgets</h2>
           <table className="sum-table"><thead><tr><th scope="col">Budget</th><th scope="col" className="n">Spent</th><th scope="col" className="n">Budget</th><th scope="col" className="n">Left</th></tr></thead>
             <tbody>{budgets.map((r, i) => <tr key={i} className={r.left < 0 ? 'over' : ''}><th scope="row">{r.account?.name ?? 'All spending'}</th><td className="n">{m(r.used)}</td><td className="n">{m(r.total)}</td><td className="n">{r.left < 0 ? `${m(-r.left)} over` : m(r.left)}</td></tr>)}</tbody></table>
         </section>
       ) : null}
 
       {big.length ? (
-        <section aria-labelledby="sum-big"><h2 id="sum-big">Biggest spends</h2>
+        <section aria-labelledby="sum-big"><h2 id="sum-big"><ArrowUpRight className="hi" aria-hidden="true" />Biggest spends</h2>
           <table className="sum-table"><tbody>{big.map(({ e, n }) => <tr key={e.id}><th scope="row">{e.payee || e.lines.map((l) => byId.get(l.account)).find((a) => a?.type === 'expense')?.name || e.note || 'Entry'}<small>{showDate(e.date)}</small></th><td className="n">{m(n)}</td></tr>)}</tbody></table>
         </section>
       ) : null}
@@ -157,12 +157,12 @@ function YearSummary({ view, year }: { view: Overview; year: string }) {
         <p><small>Spending</small><strong>{m(spending)}</strong>{used.length ? <small>{m(Math.round(spending / used.length))} a month on average</small> : null}</p>
         <p><small>{saved >= 0 ? 'Saved' : 'Spent more than earned'}</small><strong className={saved >= 0 ? 'in' : 'bad'}>{m(Math.abs(saved))}</strong>{income && saved > 0 ? <small>{pct(saved, income)} of income</small> : null}</p>
       </div>
-      <section aria-labelledby="yr-m"><h2 id="yr-m">Each month</h2>
+      <section aria-labelledby="yr-m"><h2 id="yr-m"><ChartColumn className="hi" aria-hidden="true" />Each month</h2>
         <table className="sum-table"><thead><tr><th scope="col">Month</th><th scope="col" className="n">Income</th><th scope="col" className="n">Spending</th></tr></thead>
           <tbody>{months.map((x) => <tr key={x.k} className={x === most ? 'most' : ''}><th scope="row">{monthName(x.k).slice(0, 3)}{x.out > 0 ? <span className="sum-bar" style={{ width: (x.out / high) * 100 + '%' }} aria-hidden="true" /> : null}</th><td className="n">{m(x.inc)}</td><td className="n">{m(x.out)}</td></tr>)}</tbody></table>
         {most && least && most !== least ? <p className="help">Biggest month: <strong>{monthName(most.k)}</strong> ({m(most.out)}). Smallest: {monthName(least.k)} ({m(least.out)}).</p> : null}
       </section>
-      {top.length ? <section aria-labelledby="yr-c"><h2 id="yr-c">Where the money went</h2>
+      {top.length ? <section aria-labelledby="yr-c"><h2 id="yr-c"><ChartPie className="hi" aria-hidden="true" />Where the money went</h2>
         <table className="sum-table"><tbody>{top.map((x) => <tr key={x.key}><th scope="row">{x.name}<span className="sum-bar" style={{ width: (x.n / (top[0]!.n || 1)) * 100 + '%' }} aria-hidden="true" /></th><td className="n">{m(x.n)}</td><td className="n">{pct(x.n, spending)}</td></tr>)}</tbody></table></section> : null}
     </div>
   );
@@ -171,7 +171,7 @@ function YearSummary({ view, year }: { view: Overview; year: string }) {
 /* Gullu's report card for the month (7 Dec 2026), and the same card as a picture to share */
 function ReportCardBox({ card, name }: { card: Card; name: string }) {
   const sharePicture = async (): Promise<void> => {
-    const svg = document.querySelector<SVGSVGElement>('.report-card .gullu');
+    const svg = document.querySelector<SVGSVGElement>('.report-card .helper');
     const c = document.createElement('canvas');
     c.width = 1080; c.height = 1080;
     const g = c.getContext('2d')!;
@@ -206,7 +206,7 @@ function ReportCardBox({ card, name }: { card: Card; name: string }) {
   return (
     <section className="report-card" aria-labelledby="rc-h" data-grade={card.grade}>
       <Gullu mood={card.mood} size={116} />
-      <div><h2 id="rc-h">{helperName()}'s report card</h2>
+      <div><h2 id="rc-h"><GraduationCap className="hi" aria-hidden="true" />{helperName()}'s report card</h2>
         <p className="rc-grade" aria-label={'Grade ' + card.grade}>{card.grade}</p>
         <p><strong>What went well:</strong> {card.well}</p>
         <p><strong>{helperName()}'s tip:</strong> {card.tip}</p>

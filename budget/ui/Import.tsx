@@ -150,7 +150,7 @@ function StatementImport({ view, pick }: { view: Overview; pick: ReactNode }) {
         <p className="lead">Add many entries at once. Files are read on this device only. Nothing is uploaded.</p>
         {pick}
         <section aria-labelledby="imp-1">
-          <h2 id="imp-1">1. Choose the account and the file</h2>
+          <h2 id="imp-1"><FileUp className="hi" aria-hidden="true" />1. Choose the account and the file</h2>
           <div className="field"><label htmlFor="imp-acct">Statement of</label>
             <select id="imp-acct" name="account" value={account} onChange={(e) => setAccount(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
           <div className="field"><label htmlFor="imp-file">Statement file</label>

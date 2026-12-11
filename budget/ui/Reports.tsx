@@ -1,5 +1,5 @@
 /* Reports and charts. Every chart works with touch, a mouse or a keyboard, and its numbers can be shown as a table. */
-import { ArrowRight, ChevronLeft, ChevronRight, Printer, Store } from 'lucide-react';
+import { ArrowRight, ChartColumn, ChartPie, ChevronLeft, ChevronRight, Grid3x3, Printer, Scale, Store } from 'lucide-react';
 import { useState } from 'react';
 import { addDays } from '../core/extras';
 import { hidden, showDate, showMoney, today } from '../core/money';
@@ -64,7 +64,7 @@ export function CategoryTrend({ id, currency, income, name }: { id: string; curr
   const months = useData(async () => monthsOf(await monthTotals(), id, now, isWide ? 12 : 6), [id, now, isWide]);
   if (!months) return null;
   return (
-    <section aria-labelledby="trend"><h2 id="trend">Each month</h2>
+    <section aria-labelledby="trend"><h2 id="trend"><ChartColumn className="hi" aria-hidden="true" />Each month</h2>
       <Bars title={`${name}, each month`} names={[income ? 'Income' : 'Spending']} currency={currency} items={months.map((x) => ({ key: x.month, label: shortMonth(x.month), full: monthName(x.month), n: [income ? 0 - x.n : x.n] }))} /></section>
   );
 }
@@ -95,7 +95,7 @@ export function SpendingNow({ view }: { view: Overview }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6));
   return (
     <section className="spent" aria-labelledby="h-spent">
-      <div className="head"><h2 id="h-spent">Spending</h2><a href="#/reports">Reports <ArrowRight size={17} aria-hidden="true" /></a></div>
+      <div className="head"><h2 id="h-spent"><ChartPie className="hi" aria-hidden="true" />Spending</h2><a href="#/reports">Reports <ArrowRight size={17} aria-hidden="true" /></a></div>
       <fieldset className="tabs three-tabs"><legend className="sr">Time</legend>{TIMES.map(([id, text]) => <label key={id}><input type="radio" name="spent" checked={by === id} onChange={() => setBy(id)} /><span>{text}</span></label>)}</fieldset>
       <p className="big" data-spent={n}><Amount n={n} currency={currency} /></p>
       <p className="soft">{changeText(n, before, currency, than) || (n ? `Nothing was spent ${by === 'day' ? than : 'in this part of ' + `last ${by}`}` : 'Nothing spent yet')}</p>
@@ -181,9 +181,9 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
             {rows.length > 60 ? <p className="help">The largest 60 of {rows.length} are shown. The total includes all of them.</p> : null}
           </section>
           <div>
-            <section aria-labelledby="r-months"><h2 id="r-months">Income and spending each month</h2>
+            <section aria-labelledby="r-months"><h2 id="r-months"><ChartColumn className="hi" aria-hidden="true" />Income and spending each month</h2>
               <Bars title="Income and spending each month" names={['Income', 'Spending']} currency={currency} items={months.map((m) => ({ key: m.month, label: shortMonth(m.month), full: monthName(m.month), n: [m.income, m.spending] }))} /></section>
-            <section aria-labelledby="r-net"><h2 id="r-net">What you own minus what you owe</h2>
+            <section aria-labelledby="r-net"><h2 id="r-net"><Scale className="hi" aria-hidden="true" />What you own minus what you owe</h2>
               <div className="seg net-span" role="group" aria-label="How far back">{[[6, '6 months'], [12, '1 year'], [24, '2 years'], [60, '5 years']].map(([n, l]) => (
                 <button key={n} type="button" aria-pressed={span === n} onClick={() => { setSpan(n as number); try { localStorage.setItem('nsbudget-net-span', String(n)); } catch { /* fine */ } }}>{l}</button>))}</div>
               {nets.length > 1 ? <p className="help" data-net-change={netChange}>{netChange >= 0 ? 'Up' : 'Down'} <Amount n={Math.abs(netChange)} currency={currency} /> from {monthName(nets[0]!.month)} to {monthName(nets.at(-1)!.month)}.</p> : null}
@@ -225,7 +225,7 @@ export function YearHeat({ view }: { view: Overview }) {
   const shown = pick || busiest[0]![0];
   return (
     <section aria-labelledby="r-heat" data-heat>
-      <h2 id="r-heat">Spending each day, last 12 months</h2>
+      <h2 id="r-heat"><Grid3x3 className="hi" aria-hidden="true" />Spending each day, last 12 months</h2>
       <p role="status" className="heat-read"><strong>{showDate(shown)}</strong> <Amount n={data.get(shown) ?? 0} currency={currency} /></p>
       <div className="heat-scroll scroll-x" ref={(el) => { if (el && !el.dataset.end) { el.dataset.end = '1'; el.scrollLeft = el.scrollWidth; } }}>
         {/* one control for the whole year (squares are too small to be buttons of their own): tap or point at a square, or use the

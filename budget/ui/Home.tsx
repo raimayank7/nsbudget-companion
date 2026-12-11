@@ -7,7 +7,7 @@ import { LetterCard, PriceWatch } from './Letter';
 import { AutoReminders } from './Auto';
 import { AheadCard } from './Ahead';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarClock, ChevronRight, CircleHelp, Plus, Receipt, Eye, EyeOff, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, ChevronRight, CircleHelp, Eye, EyeOff, Gauge, List, Plus, ShieldCheck, Target, TriangleAlert, Wallet } from 'lucide-react';
 import { addDays, type ExtraOf } from '../core/extras';
 import { hidden, showDate, showMoney, today } from '../core/money';
 import { periodOf } from '../core/period';
@@ -22,9 +22,8 @@ import { festivalOn } from '../core/festival';
 import { barText, loadBudgets, loadGoals, MonthBar, useMonthStep } from './Plans';
 import { SpendingNow } from './Reports';
 
-const ACTIONS: [string, string, LucideIcon, string][] = [
-  ['#/new?tab=spend', 'Spend', ArrowUpRight, 'c3'], ['#/new?tab=income', 'Income', ArrowDownLeft, 'c5'], ['#/new?tab=move', 'Transfer', ArrowLeftRight, 'c1'], ['#/bills', 'Bills', Receipt, 'c7'],
-];
+/* Spend, Income and Transfer were tiles here; the + menu does the same, so they went (owner 11 Dec 2026: no buttons twice).
+   Bills is in More and in the computer's menu, and late bills show under Needs your attention. */
 
 /* to is the page it opens. */
 export type News = { text: string; urgent: boolean; help?: string; to: string };
@@ -57,18 +56,18 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
   const parts: Record<HomePart, ReactNode> = {
     spent: latest?.entries.length ? <SpendingNow view={view} /> : null,
     soon: <><AheadCard view={view} /><LetterCard view={view} /><PriceWatch view={view} /><AutoReminders view={view} /><RuleCards view={view} /><PlanCards view={view} />{soon.length ? (
-              <section aria-labelledby="h-soon"><div className="head"><h2 id="h-soon">Coming up</h2><a href="#/bills">See all</a></div>
+              <section aria-labelledby="h-soon"><div className="head"><h2 id="h-soon"><CalendarClock className="hi" aria-hidden="true" />Coming up</h2><a href="#/bills">See all</a></div>
                 <ul className="plain due-list">{soon.map((b) => <li key={b.repeat.id + b.date} className="between" data-soon={b.date}><DateTile date={b.date} /><span className="text">{b.repeat.data.name}<small>{whenText(b.date, day)}</small></span><Amount n={Math.max(0, b.amount - b.paid)} currency={currency} /></li>)}</ul>
               </section>
             ) : null}</>,
     near: near.length ? (
-              <section aria-labelledby="h-near"><div className="head"><h2 id="h-near">Watch these budgets</h2><a href="#/budgets">See all</a></div>
+              <section aria-labelledby="h-near"><div className="head"><h2 id="h-near"><Gauge className="hi" aria-hidden="true" />Watch these budgets</h2><a href="#/budgets">See all</a></div>
                 <ul className="bars">{near.map((r) => <li key={r.plan.account} data-near={r.account?.name ?? 'All spending'}><a href="#/budgets"><span>{r.account?.name ?? 'All spending'}</span><span className={r.left < 0 ? 'over' : 'near'}>{barText(r, 'spend', currency)}</span></a>
                   <progress className={r.left < 0 ? 'bad' : 'warn'} max={1} value={r.total > 0 ? Math.max(0, Math.min(1, r.used / r.total)) : 1} aria-hidden="true" /></li>)}</ul>
               </section>
             ) : null,
     goals: goals.length ? (
-              <section aria-labelledby="h-goals"><div className="head"><h2 id="h-goals">Goals</h2><a href="#/goals">See all</a></div>
+              <section aria-labelledby="h-goals"><div className="head"><h2 id="h-goals"><Target className="hi" aria-hidden="true" />Goals</h2><a href="#/goals">See all</a></div>
                 <Cheers keys={goals.filter((g) => g.saved >= g.goal.data.target).map((g) => 'goal:' + g.goal.id)} />
                 <ul className="bars">{goals.map((g) => <li key={g.goal.id}><a href={'#/goal/' + g.goal.id}><span>{g.goal.data.name}</span><span>{Math.floor((g.saved / g.goal.data.target) * 100)}%</span></a><progress max={1} value={g.saved / g.goal.data.target} aria-hidden="true" /></li>)}</ul>
               </section>
@@ -94,7 +93,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
     ),
     latest: (
           <section className="bare" aria-labelledby="h-last">
-            <div className="head"><h2 id="h-last">Latest entries</h2>{latest?.entries.length ? <a href="#/entries">See all</a> : null}</div>
+            <div className="head"><h2 id="h-last"><List className="hi" aria-hidden="true" />Latest entries</h2>{latest?.entries.length ? <a href="#/entries">See all</a> : null}</div>
             {latest && !latest.entries.length ? <div className="empty"><p>Your accounts are ready. Add something you spent or received. You can also type how much is in your accounts now.</p><div className="row"><a className="button main" href="#/new"><Plus size={18} aria-hidden="true" /> Add your first entry</a>{firstMoney ? <a className="button" href={`#/account/${firstMoney.id}/edit`}>Add my balance</a> : null}</div></div> : null}
             {latest ? <Rows entries={latest.entries} view={view} /> : null}
           </section>
@@ -109,7 +108,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
       <div className="home-head"><h1 tabIndex={-1}>{view.settings.name}</h1><p>{showDate(day)}</p>
         <button type="button" className="plain-button hide-button" data-hide aria-pressed={hidden()} onClick={() => hide(!hidden())}>{hidden() ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}<span>Hide amounts</span></button></div>
       <section className="hero" aria-labelledby="h-ready" data-fest={feel('festive') ? festivalOn(day)?.look : undefined}>
-        <h2 id="h-ready">Ready to spend</h2>
+        <h2 id="h-ready"><Wallet className="hi" aria-hidden="true" />Ready to spend</h2>
         <p className="huge" data-ready={view.ready}><RollUp n={view.ready} currency={currency} /></p>
         <SafeLine view={view} />
         {limit ? (
@@ -123,14 +122,10 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
         </dl>
       </section>
 
-      <nav className="actions" aria-label="Quick actions">
-        {ACTIONS.map(([to, text, Icon, colour]) => <a key={to} href={to}><span className={'badge ' + colour}><Icon size={23} aria-hidden="true" /></span><span>{text}</span></a>)}
-      </nav>
-
       <FirstSteps view={view} />
 
       {owes ? (
-        <section className="todo" aria-labelledby="h-todo"><h2 id="h-todo">Needs your attention</h2>
+        <section className="todo" aria-labelledby="h-todo"><h2 id="h-todo"><TriangleAlert className="hi" aria-hidden="true" />Needs your attention</h2>
           <ul className="plain">
             {late ? <li><a className="item" href="#/bills" data-late={late}><span className="badge warn"><CalendarClock size={20} aria-hidden="true" /></span><span className="text"><strong>{count(late, 'bill date has', 'bill dates have')} passed</strong><small>Mark {late === 1 ? 'it' : 'them'} as paid, already added or skipped</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li> : null}
             {view.toSort ? <li><a className="item" href="#/entries?account=sys-sort" data-sort={view.toSort}><span className="badge sort"><CircleHelp size={20} aria-hidden="true" /></span><span className="text"><strong>{count(view.toSort, 'entry needs', 'entries need')} a reason</strong><small>Choose what the money was for</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li> : null}

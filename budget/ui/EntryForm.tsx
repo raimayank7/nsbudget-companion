@@ -1,5 +1,8 @@
 /* One form for every kind of entry. Bills and saved entries use the same parts. */
-import { Copy, Repeat2, SplitSquareHorizontal, Trash2, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Camera, Copy, MessageSquareText, Mic, Repeat2, SplitSquareHorizontal, Trash2, X, type LucideIcon } from 'lucide-react';
+
+/* Spending, income and transfers each have their own colour, sign and title (owner 11 Dec 2026), the same as on the + menu */
+const KINDS: Partial<Record<Tab, [string, LucideIcon]>> = { spend: ['New spending', ArrowUpRight], income: ['New income', ArrowDownLeft], move: ['New transfer', ArrowLeftRight] };
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db';
 import { addDays, sizeOf, type ExtraOf } from '../core/extras';
@@ -14,7 +17,7 @@ import {
 } from './entry';
 import { AttachPart, noPending, type Pending } from './Attach';
 import { FileError, saveFiles } from '../core/files';
-import { Amount, back, Busy, Choose, Field, Info, Loading, markNew, Money, Problem, refresh, saved, say, swap, Text, Tick, useData, useDraft, useJob, When } from './kit';
+import { Amount, back, Busy, Choose, Field, Info, Loading, markNew, Money, More, Problem, refresh, saved, say, swap, Text, Tick, useData, useDraft, useJob, When } from './kit';
 import { feel, getPref, helperName, isTouch, persona } from './motion';
 import { loadBudgets, type BudgetRow } from './Plans';
 import { nameKey, readMessage } from '../core/sms';
@@ -248,7 +251,7 @@ const readTagList = (t: string): string[] => t.split(',').map((x) => x.trim()).f
 
 /* ---- Date, name, tags and who paid ---- */
 
-export function CommonFields({ view, value, set, noDate, children }: { view: Overview; value: Any; set: (a: Any) => void; noDate?: boolean; children?: ReactNode }) {
+export function CommonFields({ view, value, set, noDate, children, more = 'entry', opened = false }: { view: Overview; value: Any; set: (a: Any) => void; noDate?: boolean; children?: ReactNode; more?: string; opened?: boolean }) {
   const id = useId();
   const f = value.f;
   const refund = value.is === 'form' && value.f.tab === 'spend';
@@ -267,13 +270,15 @@ export function CommonFields({ view, value, set, noDate, children }: { view: Ove
   const list = (name: string, items: string[]) => <datalist id={id + name}>{items.slice(0, 300).map((x) => <option key={x} value={x} />)}</datalist>;
   return (
     <>
-      <div className="grid pair">
-        {noDate ? null : <When name="date" value={f.date} set={(date) => change({ date })} />}
-        <Text label="Shop or person" placeholder="Optional" name="payee" list={id + 'p'} value={f.payee} set={payee} />
-      </div>
+      {noDate ? null : <When name="date" value={f.date} set={(date) => change({ date })} />}
       {!noDate && f.date === today() ? <button type="button" className="link yesterday" onClick={() => change({ date: addDays(today(), -1) })}>Change date to yesterday</button> : null}
-      <Text label="Note" placeholder="Optional" name="note" maxLength={500} value={f.note} set={(note) => change({ note })} />
-      <details className="more" data-details open={!!(f.tags || f.who || (value.is === 'form' && value.f.refund)) || undefined}><summary>More details</summary>
+      {/* owner 11 Dec 2026: the first screen asks only the amount, what for, which account and the date; the rest is one tap away
+          (and stays open for people who always use it) */}
+      <More name={more} data="data-details" label="More details: shop, note, tags, photo" open={opened || !!(f.payee || f.note || f.tags || f.who || (value.is === 'form' && value.f.refund))}>
+        <div className="grid pair">
+          <Text label="Shop or person" placeholder="Optional" name="payee" list={id + 'p'} value={f.payee} set={payee} />
+          <Text label="Note" placeholder="Optional" name="note" maxLength={500} value={f.note} set={(note) => change({ note })} />
+        </div>
         {refund ? <Tick label="This is a refund" help="It reduces spending, so it is not counted as income." name="refund" on={value.f.refund} set={(on) => change({ refund: on })} /> : null}
         <div className="grid">
           <Text label="Tags (optional)" name="tags" maxLength={340} help="Put commas between tags, such as: Diwali, Trip" list={id + 't'} value={f.tags} set={(tags) => change({ tags })} />
@@ -286,7 +291,7 @@ export function CommonFields({ view, value, set, noDate, children }: { view: Ove
         })}</div>
         {(used?.who ?? []).length ? <div className="chips who-chips" role="group" aria-label="Family members">{(used?.who ?? []).slice(0, 8).map((x) => <button type="button" key={x} aria-pressed={f.who === x} onClick={() => change({ who: f.who === x ? '' : x })}>{x}</button>)}</div> : null}
         {children}
-      </details>
+      </More>
       {list('p', names)}{list('t', used?.tags ?? [])}{list('w', used?.who ?? [])}
     </>
   );
@@ -501,7 +506,12 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
   const left = bill ? bill.amount - bill.paid : 0;
   return (
     <>
-      <div className="form-head"><h1 tabIndex={-1}>{title}</h1>
+      <div className="form-head"><h1 tabIndex={-1}>{(() => {
+        const k = any.is === 'form' ? KINDS[any.f.tab] : undefined;
+        if (!k) return title;
+        const Icon = k[1];
+        return <><span className="kind-badge" aria-hidden="true"><Icon size={20} /></span>{title === 'New entry' ? k[0] : title}</>;
+      })()}</h1>
         <button type="button" className="plain-button" disabled={!!job.busy} onClick={() => {
           draft.clear();
           back(bill ? '/bills' : '/entries');
@@ -517,17 +527,17 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
       }}>
         <EntryDay value={any.f.date}><AnyFields view={view} value={any} set={set} tabs={tabs} first={first} links={links} pad={pad} /></EntryDay>
 
-        {any.is === 'form' && any.f.tab === 'spend' ? <TripTicks view={view} tags={any.f.tags} set={(tags) => set(withPart(any, { tags }))} date={any.f.date} /> : null}
-        {!entry && !bill && any.is === 'form' && any.f.tab === 'spend' && any.f.parts.length === 1 ? <SplitFriends view={view} total={readMoney(any.f.amount, currency) ?? 0} value={draft.value.friends ?? noFriends} set={(p) => draft.set({ friends: { ...(draft.value.friends ?? noFriends), ...p } })} /> : null}
         {any.is === 'pay' && !entry ? <EmployerPart view={view} value={employer} set={(p) => draft.set({ employer: { ...employer, ...p } })} /> : null}
-        <CommonFields view={view} value={any} set={set}>
+        <CommonFields view={view} value={any} set={set} opened={!!draft.value.friends?.on || !!draft.value.keep || (draft.value.files?.add.length ?? 0) > 0}>
+          {any.is === 'form' && any.f.tab === 'spend' ? <TripTicks view={view} tags={any.f.tags} set={(tags) => set(withPart(any, { tags }))} date={any.f.date} /> : null}
+          {!entry && !bill && any.is === 'form' && any.f.tab === 'spend' && any.f.parts.length === 1 ? <SplitFriends view={view} total={readMoney(any.f.amount, currency) ?? 0} value={draft.value.friends ?? noFriends} set={(p) => draft.set({ friends: { ...(draft.value.friends ?? noFriends), ...p } })} /> : null}
+          <AttachPart entry={entry?.id ?? ''} value={draft.value.files ?? noPending()} set={(files) => draft.set({ files })} />
           {!entry && !bill && !(any.is === 'form' && any.f.tab === 'unsure') ? <>
             <Tick name="keep" label="Save this for next time too" help="It will be under Bills and saved entries. It is never added by itself." on={draft.value.keep} set={(keep) => draft.set({ keep })} />
             {draft.value.keep ? <Text label="Name for the saved entry (optional)" name="keepName" value={draft.value.keepName} set={(keepName) => draft.set({ keepName })} /> : null}
           </> : null}
         </CommonFields>
 
-        <AttachPart entry={entry?.id ?? ''} value={draft.value.files ?? noPending()} set={(files) => draft.set({ files })} />
 
         {!bill && linked ? <p className="notice">Linked to the bill "{linked.data.name}" for {showDate(any.f.due.split(':')[1]!)}. <button type="button" className="link" onClick={() => set(withPart(any, { due: '' }))}>Remove the link</button></p> : null}
         {bill ? <Tick name="whole" label={`This completes the bill for ${showDate(bill.date)}`} on={draft.value.whole} set={(whole) => draft.set({ whole })}
@@ -679,9 +689,9 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
     return (
       <div className="paste-msg">
         <div className="row">
-          {SR ? <button type="button" className="plain-button" data-voice onClick={listen}>Say it</button> : null}
-          <button type="button" className="plain-button" data-paste-open onClick={() => setOpen(true)}>Fill from a bank message</button>
-          {hooks.ocr ? <label className="button plain-button" data-bill-photo>Read a bill or payment photo<input type="file" accept="image/*" className="sr" name="billphoto" disabled={!!reading} onChange={(e) => { const fl = e.target.files?.[0]; e.target.value = ''; if (fl) photo(fl); }} /></label> : null}
+          {SR ? <button type="button" className="plain-button" data-voice onClick={listen}><Mic size={18} aria-hidden="true" />Say it</button> : null}
+          <button type="button" className="plain-button" data-paste-open onClick={() => setOpen(true)}><MessageSquareText size={18} aria-hidden="true" />Bank message</button>
+          {hooks.ocr ? <label className="button plain-button" data-bill-photo><Camera size={18} aria-hidden="true" />Bill photo<input type="file" accept="image/*" className="sr" name="billphoto" disabled={!!reading} onChange={(e) => { const fl = e.target.files?.[0]; e.target.value = ''; if (fl) photo(fl); }} /></label> : null}
         </div>
         {reading ? <p className="soft" role="status" data-reading>{reading}</p> : null}
         {note ? <p className="help" data-paste-note>{note}</p> : null}

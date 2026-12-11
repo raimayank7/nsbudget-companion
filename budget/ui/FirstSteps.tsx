@@ -1,7 +1,7 @@
 /* First steps (6 Dec 2026): a short checklist on Home for a new budget. Each step ticks itself when it is done, Gullu cheers
    when all are done, and then the card goes away. "Hide this" hides it for good on this device. NSBudget only: it needs to
    know about backups, which the Companion does not keep. */
-import { Check, X } from 'lucide-react';
+import { Check, Footprints, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { db } from '../core/db';
 import { hooks } from '../core/hooks';
@@ -34,7 +34,7 @@ export function FirstSteps({ view }: { view: Overview }) {
   if (hidden || !steps || all) return null;
   return (
     <section className="first-steps" aria-labelledby="h-first" data-first-steps={done}>
-      <div className="head"><h2 id="h-first">First steps</h2><span className="soft">{done} of {steps.length} done</span>
+      <div className="head"><h2 id="h-first"><Footprints className="hi" aria-hidden="true" />First steps</h2><span className="soft">{done} of {steps.length} done</span>
         <button type="button" className="icon plain-button" onClick={() => { setPref('first-steps', 'hidden'); setHidden(true); }}><X size={18} aria-hidden="true" /><span className="sr">Hide first steps</span></button></div>
       <progress max={steps.length} value={done} aria-hidden="true" />
       <ol className="plain">{steps.map((s) => (

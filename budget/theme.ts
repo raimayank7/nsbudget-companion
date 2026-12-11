@@ -69,4 +69,18 @@ export function startLook(): void {
     if (v === FIRST[what]) delete document.documentElement.dataset[what];
     else document.documentElement.dataset[what] = v;
   }
+  syncBar();
 }
+
+/* The phone's status bar and the installed window's title bar take the app's own background colour, so they follow
+   NSBudget's Light or Dark choice and its colour theme, not only the phone's setting (11 Dec 2026). */
+function syncBar(): void {
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (!bg) return;
+  const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]')];
+  const one = metas[0] ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color' }));
+  for (const m of metas.slice(1)) m.remove();
+  one.removeAttribute('media');
+  one.content = bg;
+}
+if (typeof matchMedia === 'function') matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => syncBar());

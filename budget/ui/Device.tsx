@@ -1,7 +1,7 @@
 /* Choices kept only on this device. */
 import { MENU_KEYS } from './keytips';
 import { offersHere } from './Offers';
-import { ChevronDown, ChevronUp, LayoutList } from 'lucide-react';
+import { ChevronDown, ChevronUp, Hand, Keyboard, LayoutList, Palette, Smartphone, Smile } from 'lucide-react';
 import { useState } from 'react';
 import type { Overview } from '../core/read';
 import { FONTS, getLook, getTheme, PALETTES, setLook, setTheme, SIZES, type Look, type Theme } from '../theme';
@@ -79,7 +79,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
   const money = choices(view.accounts, isMoney, '');
   return (
     <>
-      <section aria-labelledby="s9"><h2 id="s9">Everyday use</h2>
+      <section aria-labelledby="s9"><h2 id="s9"><Smartphone className="hi" aria-hidden="true" />Everyday use</h2>
         <div className="grid">
           <Field label="Open the app on">{(id) => <select id={id} name="startpage" value={page} onChange={(e) => {
             setPref('start', e.target.value);
@@ -94,7 +94,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
         <p className="help">These choices, and the ones under Look and Movement and touch, are kept only on this device.</p>
       </section>
 
-      <section aria-labelledby="s6"><h2 id="s6">Look</h2>
+      <section aria-labelledby="s6"><h2 id="s6"><Palette className="hi" aria-hidden="true" />Look</h2>
         <fieldset><legend>Colour theme</legend><div className="look-pick">{PALETTES.map(([id, name, c]) => <label key={id}><input type="radio" name="palette" value={id} checked={look.palette === id} onChange={() => pickLook('palette', id)} />
           <span><span className="pal" aria-hidden="true">{c.map((x) => <i key={x} style={{ background: x }} />)}</span>{name}</span></label>)}</div></fieldset>
         <fieldset><legend>Font style</legend><div className="look-pick">{FONTS.map(([id, name, family]) => <label key={id}><input type="radio" name="font" value={id} checked={look.font === id} onChange={() => pickLook('font', id)} />
@@ -110,12 +110,16 @@ export function DeviceChoices({ view }: { view: Overview }) {
         }} />
       </section>
 
-      <section aria-labelledby="helper-h"><h2 id="helper-h">Your helper</h2>
+      <section aria-labelledby="helper-h"><h2 id="helper-h"><Smile className="hi" aria-hidden="true" />Your helper</h2>
         <HelperPick />
         <GulluName />
+        {FEELS.filter(([id]) => HELPER_FEELS.includes(id)).map(([id, text, help]) => <Tick key={id} name={'feel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
+          setFeel(id, yes);
+          setFeels({ ...feels, [id]: yes });
+        }} />)}
       </section>
-      <section aria-labelledby="s7"><h2 id="s7">Movement and touch</h2>
-        {FEELS.filter(([id]) => id !== 'zeros' && (id !== 'offers' || offersHere())).map(([id, text, help]) => <Tick key={id} name={'feel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
+      <section aria-labelledby="s7"><h2 id="s7"><Hand className="hi" aria-hidden="true" />Movement and touch</h2>
+        {FEELS.filter(([id]) => id !== 'zeros' && !HELPER_FEELS.includes(id) && (id !== 'offers' || offersHere())).map(([id, text, help]) => <Tick key={id} name={'feel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
           setFeel(id, yes);
           setFeels({ ...feels, [id]: yes });
           if (id === 'vibration') buzz(12);
@@ -134,7 +138,7 @@ const NAMES: Record<string, string> = { '#/': 'Home', '#/entries': 'Entries', '#
 function Shortcuts() {
   const here = (h: string): boolean => h === '#/new' || h === '#/' || !!document.querySelector(`a[href="${h}"]`);
   return (
-    <section aria-labelledby="keys"><h2 id="keys">Keyboard shortcuts</h2>
+    <section aria-labelledby="keys"><h2 id="keys"><Keyboard className="hi" aria-hidden="true" />Keyboard shortcuts</h2>
       <p>Press and let go of <kbd>Alt</kbd> to show a letter on every button and menu item. Type the letter to use it, or press <kbd>Esc</kbd> to hide them.</p>
       <table className="keys-table"><tbody>
         <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>S</kbd></th><td>Save what is open</td></tr>
@@ -148,6 +152,7 @@ function Shortcuts() {
 }
 
 /* The helper's own choices, also shown from the helper tab's menu (owner 9 Dec 2026: "setting related to the helper can move there") */
+/* also listed under Settings › Your helper (11 Dec 2026); the rest stay under Movement and touch */
 const HELPER_FEELS: Feel[] = ['gullu', 'gvoice', 'hindi', 'gsound', 'festive', 'streak'];
 export function HelperSettings() {
   const [feels, setFeels] = useState(() => Object.fromEntries(HELPER_FEELS.map((id) => [id, feel(id)])) as Record<Feel, boolean>);

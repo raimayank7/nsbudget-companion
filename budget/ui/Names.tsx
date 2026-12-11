@@ -1,6 +1,6 @@
 /* Shops, companies, employers and people, with an icon and usual category. */
 import { brandOf } from '../data/brands';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, UserPen } from 'lucide-react';
 import { useState } from 'react';
 import { apply, newId } from '../core/db';
 import type { ExtraOf, Payee } from '../core/extras';
@@ -30,7 +30,7 @@ export function NamesPage({ view }: { view: Overview }) {
     <>
       <h1 tabIndex={-1}>Shops and people</h1>
       <p className="lead">Save the names of shops, companies, employers and people. NSBudget will suggest them in new entries, show an icon, and fill in the usual category.</p>
-      <section aria-labelledby="n-form"><h2 id="n-form">{edit ? 'Change name' : 'Add name'}</h2>
+      <section aria-labelledby="n-form"><h2 id="n-form"><UserPen className="hi" aria-hidden="true" />{edit ? 'Change name' : 'Add name'}</h2>
         <form onSubmit={(e) => {
           e.preventDefault();
           void job.run('Saving…', async () => {

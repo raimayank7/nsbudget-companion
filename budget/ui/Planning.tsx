@@ -1,5 +1,6 @@
 /* Planning (owner 6 Dec 2026): trips and events with their own small budget, savings challenges, tax saving (80C, 80D), and on Home the
    cards for them and the month-end forecast. Nothing here adds entries; it reads them. */
+import { CalendarCheck, Plane, Receipt, Trophy } from 'lucide-react';
 import { PlainError } from '../core/model';
 import { useState } from 'react';
 import { dueOf } from '../core/auto';
@@ -49,18 +50,18 @@ export function PlanCards({ view }: { view: Overview }) {
   return (
     <>
       {d.change || d.bills ? (
-        <section aria-labelledby="h-fc" data-forecast><div className="head"><h2 id="h-fc">By the end of the month</h2></div>
+        <section aria-labelledby="h-fc" data-forecast><div className="head"><h2 id="h-fc"><CalendarCheck className="hi" aria-hidden="true" />By the end of the month</h2></div>
           <p className="fc"><span>Ready money now <strong>{showMoney(view.ready, currency)}</strong></span><span>Expected on {showDate(d.end)} <strong className={view.ready + d.change < 0 ? 'bad' : ''}>{showMoney(view.ready + d.change, currency)}</strong></span></p>
           <p className="help">From the bills still due this month and your automatic items (SIPs, EMIs, interest).</p></section>
       ) : null}
       {trips.length ? (
-        <section aria-labelledby="h-trip"><div className="head"><h2 id="h-trip">Trips and events</h2><a href="#/planning">See all</a></div>
+        <section aria-labelledby="h-trip"><div className="head"><h2 id="h-trip"><Plane className="hi" aria-hidden="true" />Trips and events</h2><a href="#/planning">See all</a></div>
           <ul className="bars">{trips.map((x) => { const spent = tripSpent(x, d.entries, isExpense), budget = x.data.amount ?? 0; return (
             <li key={x.id} data-trip={x.data.name}><a href="#/planning"><span>{x.data.name}</span><span className={budget && spent > budget ? 'over' : ''}>{showMoney(spent, currency)}{budget ? ` of ${showMoney(budget, currency)}` : ''}</span></a>
               {budget ? <progress className={spent > budget ? 'bad' : ''} max={1} value={Math.min(1, spent / budget)} aria-hidden="true" /> : null}</li>); })}</ul></section>
       ) : null}
       {challenges.length ? (
-        <section aria-labelledby="h-ch"><div className="head"><h2 id="h-ch">Savings challenge</h2><a href="#/planning">See all</a></div>
+        <section aria-labelledby="h-ch"><div className="head"><h2 id="h-ch"><Trophy className="hi" aria-hidden="true" />Savings challenge</h2><a href="#/planning">See all</a></div>
           <Cheering keys={challenges.filter((x) => { const c = challengeOf(x, d.entries, now); return c.goal > 0 && c.saved >= c.goal; }).map((x) => 'challenge:' + x.id)} />
           <ul className="bars">{challenges.map((x) => { const c = challengeOf(x, d.entries, now); return (
             <li key={x.id} data-challenge={x.data.name}><a href="#/planning"><span>{x.data.name} · week {c.week} of {c.weeks}</span><span className={c.saved < c.should ? 'near' : ''}>{showMoney(Math.max(0, c.saved), currency)} of {showMoney(c.should, currency)}</span></a>
@@ -104,19 +105,19 @@ export function PlanningPage({ view }: { view: Overview }) {
   return (
     <>
       <h1 tabIndex={-1}>Planning</h1>
-      <section aria-labelledby="pl-t"><h2 id="pl-t">Trips and events</h2>
+      <section aria-labelledby="pl-t"><h2 id="pl-t"><Plane className="hi" aria-hidden="true" />Trips and events</h2>
         <p className="help">A small budget of its own for a holiday, a wedding or a festival. Spending tagged with its name counts towards it.</p>
         <ul className="auto-list">{items(view, 'trip').map((x) => { const s = d ? tripSpent(x, d.entries, isExpense) : 0; return <li key={x.id} data-trip-row><span><strong>{x.data.name}</strong><small>{showDate(x.data.start)}{x.data.end ? ' to ' + showDate(x.data.end) : ''} · spent {showMoney(s, currency)}{x.data.amount ? ` of ${showMoney(x.data.amount, currency)}` : ''} · tag: {tripTag(x.data.name)}</small></span><button type="button" className="plain-button" onClick={() => remove(x)}>Remove</button></li>; })}</ul>
         {form === 'trip' ? <div className="auto-form">{inp('name', 'Name, for example Goa trip')}{inp('amount', 'Budget (optional)', 'text', 'decimal')}{inp('start', 'From', 'date')}{inp('end', 'To', 'date')}{buttons('trip')}</div>
           : <button type="button" data-add-trip onClick={() => setForm('trip')}>Add a trip or event</button>}
       </section>
-      <section aria-labelledby="pl-c"><h2 id="pl-c">Savings challenges</h2>
+      <section aria-labelledby="pl-c"><h2 id="pl-c"><Trophy className="hi" aria-hidden="true" />Savings challenges</h2>
         <p className="help">Save a little more each week. With ₹100, week 1 is ₹100, week 2 ₹200, and so on; 52 weeks add up to ₹1,37,800.</p>
         <ul className="auto-list">{items(view, 'challenge').map((x) => { const c = d ? challengeOf(x, d.entries, today()) : null; return <li key={x.id}><span><strong>{x.data.name}</strong><small>{showMoney(x.data.amount ?? 0, currency)} more each week · {view.byId.get(x.data.account)?.name}{c ? ` · week ${c.week}: should be ${showMoney(c.should, currency)}, saved ${showMoney(Math.max(0, c.saved), currency)}` : ''}</small></span><button type="button" className="plain-button" onClick={() => remove(x)}>Remove</button></li>; })}</ul>
         {form === 'challenge' ? <div className="auto-form">{inp('name', 'Name, for example 52-week challenge')}{inp('amount', 'More each week', 'text', 'decimal')}{inp('weeks', 'Weeks', 'text', 'numeric')}{pick('Saved into', saving)}{inp('start', 'Starts on', 'date')}{buttons('challenge')}</div>
           : <button type="button" data-add-challenge onClick={() => setForm('challenge')}>Start a savings challenge</button>}
       </section>
-      <section aria-labelledby="pl-x"><h2 id="pl-x">Tax saving this year ({fy.name})</h2>
+      <section aria-labelledby="pl-x"><h2 id="pl-x"><Receipt className="hi" aria-hidden="true" />Tax saving this year ({fy.name})</h2>
         <p className="help">Only for the old tax regime: the new tax regime does not allow these deductions. Choose the savings and categories that count; NSBudget adds up what went into them since 1 April. Section numbers are those of the Income-tax Act, 2025, which applies from 1 April 2026. Check the details with your tax filer.</p>
         {tax ? <div className="sum-big" data-tax><p><small>Section 123, earlier 80C (PPF, ELSS, LIC, EPF, tuition fees, home loan principal)</small><strong>{showMoney(tax.c80, currency)}</strong><small>{tax.c80 >= 15_000_000 ? 'The ₹1,50,000 limit is reached' : `₹${((15_000_000 - tax.c80) / 100).toLocaleString('en-IN')} more can count (limit ₹1,50,000)`}</small></p>
           <p><small>Section 126, earlier 80D (health insurance)</small><strong>{showMoney(tax.d80, currency)}</strong><small>Limit ₹25,000 for yourself and family (₹50,000 if a senior citizen), more for parents</small></p></div> : null}

@@ -1,6 +1,7 @@
 /* Import from your own sheet (owner 6 Dec 2026): Excel or CSV with one entry a row, NSBudget's template, or another budget app's export
    such as Money Manager. Three checks before anything is added: which column is which, what each name becomes, and every line.
    All lines are added as one change that Undo takes back. The file is read on this device only. */
+import { Columns3, FileSpreadsheet, Rows3, Tags } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { apply, newId, type Command } from '../core/db';
 import { groupOf, SORT, type Account, type AccountType } from '../core/model';
@@ -145,7 +146,7 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
   if (!sheets) {
     return (
       <>{before}<section aria-labelledby="sh-1">
-        <h2 id="sh-1">Your own sheet or another app's export</h2>
+        <h2 id="sh-1"><FileSpreadsheet className="hi" aria-hidden="true" />Your own sheet or another app's export</h2>
         <p>Any Excel or CSV file with one entry on each row: date, amount and, if you have them, type, account, category, shop, note and tags. An export from Money Manager or another budget app works too.</p>
         <p><button type="button" onClick={downloadTemplate}>Download the template (CSV, opens in Excel)</button></p>
         <div className="field"><label htmlFor="sh-file">Sheet file</label>
@@ -163,7 +164,7 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
       <p className="lead">{count(lines.length, 'line')} found{lines.length ? `, ${showDate(good.map((l) => l.date).sort()[0] ?? '')} to ${showDate(good.map((l) => l.date).sort().pop() ?? '')}` : ''}. Nothing is added until you choose Add.</p>
 
       <section aria-labelledby="sh-cols" className="sh-part">
-        <h2 id="sh-cols">1. Which column is which</h2>
+        <h2 id="sh-cols"><Columns3 className="hi" aria-hidden="true" />1. Which column is which</h2>
         <details className="sh-fold" open={!found}>
         <summary>{found ? `${count(Object.keys(cols).length, 'column')} matched by their headings. Change` : 'Choose the columns'}</summary>
         {sheets.length > 1 ? <div className="field"><label htmlFor="sh-sheet">Sheet</label>
@@ -181,7 +182,7 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
       </section>
 
       <section aria-labelledby="sh-names" className="sh-part">
-        <h2 id="sh-names">2. What each name becomes</h2>
+        <h2 id="sh-names"><Tags className="hi" aria-hidden="true" />2. What each name becomes</h2>
         {noAccount ? <div className="field"><label htmlFor="sh-fb">Account for lines that name none</label>
           <select id="sh-fb" name="fallback" value={fallback} onChange={(e) => setFallback(e.target.value)}>{own.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div> : null}
         {(['account', 'out', 'in'] as const).map((k) => {
@@ -209,7 +210,7 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
       </section>
 
       <section aria-labelledby="sh-lines" className="sh-part">
-        <h2 id="sh-lines">3. The lines</h2>
+        <h2 id="sh-lines"><Rows3 className="hi" aria-hidden="true" />3. The lines</h2>
         <div className="imp-sum">
           <p><strong>{count(picked.length, 'line')}</strong> ticked</p>
           <p>In <strong>{showMoney(ins, currency)}</strong></p>

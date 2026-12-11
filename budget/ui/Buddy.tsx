@@ -6,6 +6,7 @@
    - It hops when something is saved. It shows only on Home, speaks up by itself at most once each time NSBudget opens and
      three times a day, never says the same thing twice in a day, and can be turned off in Settings › Show Gullu.
    Everything is worked out on the device; speech goes through the phone's own speech recognition. */
+import { keepEarned, keptEarned } from './wardrobe';
 import { Flame, Mic, Send, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { readQuestion, type Question } from '../core/ask';
@@ -171,8 +172,9 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         return;
       }
       /* something new in the wardrobe, earned with the best run (9 Dec 2026): announced once each */
-      const seen = store.get('unlocked').split('|').filter(Boolean);
-      const fresh = feel('streak') ? newlyOpen(st.s.best, seen).filter((x) => !x.who || x.who === helper()) : [];
+      keepEarned(st.s.best);   /* earned under the shorter unlock days: kept, and not announced again (11 Dec 2026) */
+      const seen = [...store.get('unlocked').split('|').filter(Boolean), ...keptEarned()];
+      const fresh = feel('streak') ? newlyOpen(st.s.best, seen, undefined, st.s.total).filter((x) => !x.who || x.who === helper()) : [];
       if (fresh.length) {
         store.set('unlocked', [...seen, ...fresh.map((x) => x.key)].slice(-60).join('|'));
         sound('cheer');

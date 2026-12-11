@@ -1,5 +1,5 @@
 /* Adding accounts and categories from the ready-made lists. */
-import { Search, X } from 'lucide-react';
+import { CirclePlus, Search, X } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { apply, newId, type Command } from '../core/db';
 import { groupOf, RuleError, type AccountType } from '../core/model';
@@ -104,7 +104,7 @@ export function ListsPage({ view, list }: { view: Overview; list: string }) {
         ) : null;
       })}
 
-      <section aria-labelledby="own"><h2 id="own">Not in the lists?</h2>
+      <section aria-labelledby="own"><h2 id="own"><CirclePlus className="hi" aria-hidden="true" />Not in the lists?</h2>
         <p>You can add anything with your own name.</p>
         <div className="row"><a className="button" href="#/add-account?type=bank">Add my own account</a><a className="button" href="#/add-account?type=expense">Add my own category</a></div>
       </section>

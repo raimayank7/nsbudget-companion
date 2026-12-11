@@ -1,5 +1,5 @@
 /* The Look ahead page itself (loaded when opened); the Home card and the shared sums are in Ahead.tsx. */
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Eye, LifeBuoy, Lightbulb, ShieldAlert, Sparkles, TrendingUp, X } from 'lucide-react';
 import { useState } from 'react';
 import { addMonths } from '../core/extras';
 import { readMoney, showDate, showMoney, today } from '../core/money';
@@ -36,7 +36,7 @@ function MoneyAhead({ view, days, pick }: { view: Overview; days: number; pick: 
   const [all, setAll] = useState(false);
   return (
     <section aria-labelledby="h-flow" data-money-ahead>
-      <div className="head"><h2 id="h-flow">Money ahead</h2>
+      <div className="head"><h2 id="h-flow"><TrendingUp className="hi" aria-hidden="true" />Money ahead</h2>
       </div>
       <fieldset className="tabs three-tabs"><legend className="sr">How many days</legend>{RANGES.map((n) => <label key={n}><input type="radio" name="aheaddays" checked={days === n} onChange={() => pick(n)} /><span>{n} days</span></label>)}</fieldset>
       {!a ? <Loading /> : <>
@@ -75,7 +75,7 @@ function OddCharges({ view }: { view: Overview }) {
   const show = (alerts ?? []).filter((x) => !seen.includes(x.key));
   return (
     <section aria-labelledby="h-odd" id="odd" data-odd>
-      <div className="head"><h2 id="h-odd">Worth a second look</h2></div>
+      <div className="head"><h2 id="h-odd"><Eye className="hi" aria-hidden="true" />Worth a second look</h2></div>
       {!alerts ? <Loading /> : !show.length ? <p className="soft">Nothing odd in the last 30 days: no spend added twice, nothing far above usual and no new repeat charge.</p> : (
         <ul className="plain odd-list">{show.map((x) => (
           <li key={x.key} data-alert={x.kind}>
@@ -95,11 +95,11 @@ function Emergency({ view }: { view: Overview }) {
     const last = addMonths(periodOf(today()) + '-01', -1).slice(0, 7);
     return usualMonth(monthly(await monthTotals(), view.byId, last, 6));
   }, [view]);
-  if (!usual) return <section aria-labelledby="h-fund"><h2 id="h-fund">Emergency fund</h2><Loading /></section>;
+  if (!usual) return <section aria-labelledby="h-fund"><h2 id="h-fund"><LifeBuoy className="hi" aria-hidden="true" />Emergency fund</h2><Loading /></section>;
   const f = emergencyFund(view.ready, usual.spending);
   return (
     <section aria-labelledby="h-fund" data-fund={f.level}>
-      <div className="head"><h2 id="h-fund">Emergency fund</h2></div>
+      <div className="head"><h2 id="h-fund"><LifeBuoy className="hi" aria-hidden="true" />Emergency fund</h2></div>
       {f.level === 'none' ? <p className="soft">Add a month or two of spending first. Then NSBudget can tell how many months your money would last.</p> : <>
         <p className="fund-big"><strong>{f.months.toLocaleString('en-IN')}</strong> months <span className="soft">of your usual spending</span></p>
         <meter min={0} max={f.aim} low={3} high={f.aim - 0.01} optimum={f.aim} value={Math.min(f.aim, f.months)} aria-label={`${f.months} of ${f.aim} months`} />
@@ -125,7 +125,7 @@ function WhatIfPart({ view }: { view: Overview }) {
   const when = (m: number | null): string => (m === null ? 'not at this pace' : m === 0 ? 'already there' : `in about ${m} month${m === 1 ? '' : 's'} (${showDate(addMonths(today(), m))})`);
   return (
     <section aria-labelledby="h-whatif" data-whatif>
-      <div className="head"><h2 id="h-whatif">What if</h2></div>
+      <div className="head"><h2 id="h-whatif"><Lightbulb className="hi" aria-hidden="true" />What if</h2></div>
       {!usual?.count ? <p className="soft">After a month of entries, try how spending a little less or earning a little more changes your goals.</p> : <>
         <p className="soft">A usual month: {showMoney(usual.income, currency)} in, {showMoney(usual.spending, currency)} out.</p>
         <div className="two">

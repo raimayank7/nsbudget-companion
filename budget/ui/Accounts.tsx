@@ -1,5 +1,5 @@
 /* Accounts and categories, with opening balances and typed values. */
-import { ChevronRight, EyeOff, Lock, Pencil, Trash2 } from 'lucide-react';
+import { Banknote, ChevronRight, CreditCard, EyeOff, HandCoins, Handshake, Hourglass, House, Landmark, List, Lock, Pencil, PiggyBank, Receipt, Smartphone, Trash2, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { apply, newId, type Command } from '../core/db';
 import { groupOf, RuleError, type Account, type AccountFields, type AccountType, type Entry, type Value } from '../core/model';
@@ -13,7 +13,7 @@ import { Holdings } from './Holdings';
 import { PayCard, PAY_TYPES } from './Pay';
 import { ACCOUNT_BRANDS, brandOf, findBrands, type Brand } from '../data/brands';
 import { CategoryTrend } from './Reports';
-import { Amount, back, Busy, Field, Loading, Money, Problem, saved, say, Text, Tick, useData, useDraft, useJob, When } from './kit';
+import { Amount, back, Busy, Field, Loading, Money, More, Problem, saved, say, Text, Tick, useData, useDraft, useJob, When } from './kit';
 
 type Section = { name: string; types: AccountType[] };
 const MONEY: Section[] = [
@@ -39,7 +39,7 @@ export function AccountsPage({ view, categories, open = '' }: { view: Overview; 
   const size = (a: Account): number => (categories ? shown(a, view.inMonth.get(a.id) ?? 0) : shown(a, view.worth.get(a.id)?.worth ?? view.balances.get(a.id) ?? 0));
   return (
     <>
-      <div className="head">{open ? <h2 className="page-name">{categories ? 'Categories' : 'Accounts'}</h2> : <h1 tabIndex={-1}>{categories ? 'Categories' : 'Accounts'}</h1>}<a className="button main" href={categories ? '#/lists?list=E' : '#/lists?list=S'}>{categories ? 'Add category' : 'Add account'}</a></div>
+      <div className="head">{open ? <h2 className="page-name">{categories ? 'Categories' : 'Accounts'}</h2> : <h1 tabIndex={-1}>{categories ? 'Categories' : 'Accounts'}</h1>}<a className="button main" href={categories ? '#/lists?list=E' : '#/add-account'}>{categories ? 'Add category' : 'Add account'}</a></div>
       <nav className="tabs two" aria-label="Accounts or categories">
         <a href="#/accounts" aria-current={categories ? undefined : 'page'}>Accounts</a><a href="#/categories" aria-current={categories ? 'page' : undefined}>Categories</a>
       </nav>
@@ -98,7 +98,7 @@ export function AccountPage({ view, id }: { view: Overview; id: string }) {
       {a.type === 'expense' || a.type === 'income' ? <CategoryTrend key={id} id={id} name={a.name} currency={currency} income={a.type === 'income'} /> : null}
       {a.type === 'investment' ? <Holdings view={view} account={a} /> : null}
       {valued && !w?.items ? <Values view={view} account={a} /> : null}
-      <section className="bare" aria-labelledby="a-entries"><h2 id="a-entries">Entries</h2><EntryList view={view} account={id} passbook /></section>
+      <section className="bare" aria-labelledby="a-entries"><h2 id="a-entries"><List className="hi" aria-hidden="true" />Entries</h2><EntryList view={view} account={id} passbook /></section>
       <div className="after">
         <Problem text={job.problem} />
         <button type="button" className="danger" disabled={!!job.busy} onClick={() => void job.run('', async () => {
@@ -126,7 +126,7 @@ function Values({ view, account }: { view: Overview; account: Account }) {
   };
   return (
     <section aria-labelledby="a-values">
-      <h2 id="a-values">Value</h2>
+      <h2 id="a-values"><TrendingUp className="hi" aria-hidden="true" />Value</h2>
       <form onSubmit={(e) => {
         e.preventDefault();
         void job.run('Saving…', async () => {
@@ -173,8 +173,62 @@ export function AccountForm({ view, id, type }: { view: Overview; id: string; ty
   const found = useData(async () => (id ? { opening: (await openingOf(id)) ?? null, used: await isUsed(id) } : { opening: null, used: false }), [id]);
   if (id && (!a || a.state === 'trash' || groupOf(a.type) === 'system')) return missing;
   if (!found) return <Loading />;
-  const t = TYPES.find((x) => x.type === type)?.type ?? 'bank';
+  if (!id && !TYPES.some((x) => x.type === type)) return <AddChooser />;
+  const t = TYPES.find((x) => x.type === type)?.type ?? a?.type ?? 'bank';
   return <TheForm view={view} account={a ?? null} opening={found.opening} used={found.used} type={t} />;
+}
+
+/* Step 1 of adding (owner 11 Dec 2026: adding an account was too complicated): say what it is in everyday words, then a short
+   form asks only the name and how much is in it. Everything else waits under More options. */
+type Pick = { type: AccountType; name: string; sub: string; icon: LucideIcon; colour: string };
+const PICKS: { group: string; items: Pick[] }[] = [
+  { group: 'Money you have', items: [
+    { type: 'bank', name: 'Bank account', sub: 'Savings or current account', icon: Landmark, colour: 'c1' },
+    { type: 'cash', name: 'Cash', sub: 'Notes and coins', icon: Banknote, colour: 'c5' },
+    { type: 'wallet', name: 'Wallet or prepaid card', sub: 'Money kept in a payment app or on a card', icon: Smartphone, colour: 'c7' }] },
+  { group: 'Savings and investments', items: [
+    { type: 'savings', name: 'Savings', sub: 'FD, RD, PPF, EPF and similar', icon: PiggyBank, colour: 'c4' },
+    { type: 'investment', name: 'Investment', sub: 'Mutual funds, shares, NPS', icon: TrendingUp, colour: 'c3' },
+    { type: 'thing', name: 'Something you own', sub: 'Home, vehicle, jewellery', icon: House, colour: 'c8' }] },
+  { group: 'Money you owe', items: [
+    { type: 'card', name: 'Credit card or pay later', sub: 'Buying with it raises what you owe', icon: CreditCard, colour: 'c2' },
+    { type: 'loan', name: 'Loan', sub: 'Home, vehicle, personal or education loan', icon: Landmark, colour: 'c6' },
+    { type: 'borrowed', name: 'Borrowed money or an unpaid bill', sub: 'One for each person or bill', icon: Handshake, colour: 'c3' },
+    { type: 'advance', name: 'Advance you received', sub: 'You owe it until you earn it or pay it back', icon: Receipt, colour: 'c7' }] },
+  { group: 'Money owed to you', items: [
+    { type: 'lent', name: 'Money you lent', sub: 'One for each person', icon: HandCoins, colour: 'c5' },
+    { type: 'waiting', name: 'Money due to you', sub: 'Such as a deposit to get back', icon: Hourglass, colour: 'c1' }] },
+];
+const A_OR_AN = (t: AccountType): string => { const n = (PICKS.flatMap((g) => g.items).find((x) => x.type === t)?.name ?? typeName(t)).toLowerCase(); return (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n; };
+
+function AddChooser() {
+  return (
+    <div className="add-chooser">
+      <h1 tabIndex={-1}>What are you adding?</h1>
+      {PICKS.map((g) => (
+        <div key={g.group} role="group" aria-labelledby={'ch-' + g.group.replace(/\W+/g, '')}>
+          <h2 className="list-head" id={'ch-' + g.group.replace(/\W+/g, '')}>{g.group}</h2>
+          <ul className="rows menu">{g.items.map(({ type, name, sub, icon: Icon, colour }) => (
+            <li key={type}><a className="item" href={'#/add-account?type=' + type} data-add-type={type}>
+              <span className={'badge ' + colour}><Icon size={20} aria-hidden="true" /></span>
+              <span className="text"><strong>{name}</strong><small>{sub}</small></span>
+              <ChevronRight size={18} className="go" aria-hidden="true" /></a></li>))}</ul>
+        </div>))}
+      <p className="help">Adding many at once? <a href="#/lists?list=S">Choose from the ready-made list</a>. Spending and income categories are under <a href="#/categories">Categories</a>.</p>
+    </div>
+  );
+}
+
+const NAME_HINT: Partial<Record<AccountType, string>> = { bank: 'Such as SBI or HDFC Bank', cash: 'Such as Cash or Shop cash', wallet: 'Such as Paytm wallet', savings: 'Such as PPF or SBI FD',
+  investment: 'Such as Mutual funds', thing: 'Such as Car or Gold', card: 'Such as HDFC credit card', loan: 'Such as Home loan', borrowed: 'Name of the person or bill', lent: 'Name of the person',
+  waiting: 'Such as Rent deposit', advance: 'Name of the person', expense: 'Such as Groceries', income: 'Such as Salary' };
+/* asked in everyday words: what is in it (or owed) on the chosen day, usually today */
+function amountLabel(t: AccountType, from: string): string {
+  const when = from === today() ? 'today' : 'on ' + showDate(from);
+  if (t === 'lent' || t === 'waiting') return `How much is owed to you ${when}?`;
+  if (groupOf(t) === 'owe') return `How much do you owe ${when}?`;
+  if (t === 'thing' || t === 'investment') return `What is it worth ${when}?`;
+  return `How much is in it ${when}?`;
 }
 
 /* Tap a bank or app to use its name, and its logo is shown. Typing a few letters shows the ones that fit. */
@@ -237,38 +291,39 @@ function TheForm({ view, account, opening, used, type }: { view: Overview; accou
 
   return (
     <>
-      <h1 tabIndex={-1}>{account ? `Change ${what}` : `Add ${what}`}</h1>
+      <h1 tabIndex={-1}>{account ? `Change ${what}` : money ? `Add ${A_OR_AN(f.type)}` : `Add ${what}`}</h1>
+      {!account && money ? <p className="crumb"><a href="#/add-account">Something else? Choose again</a></p> : null}
       {draft.changed && !job.busy ? <p className="soft">Not saved yet. What you typed is kept while the app is open.</p> : null}
       {old ? <div className="notice"><p>This {what} has changed since you started editing it.</p><button type="button" onClick={() => draft.clear()}>Use the newest version</button></div> : null}
       <form onSubmit={(e) => {
         e.preventDefault();
         save();
       }}>
-        <Text label="Name" name="name" value={f.name} set={(name) => set({ name })} />
+        <Text label="Name" name="name" placeholder={NAME_HINT[f.type] ?? ''} value={f.name} set={(name) => set({ name })} />
         {['bank', 'wallet', 'savings', 'investment', 'card', 'loan'].includes(f.type) && !brandOf(f.name) ? <Brands text={f.name} pick={(x) => set({ name: x.name + (f.name.trim() && !x.name.toLowerCase().startsWith(f.name.trim().toLowerCase()) ? ' ' + f.name.trim() : '') })} /> : null}
-        <Field label="Type" help={used ? 'The type cannot change because this has already been used.' : TYPES.find((x) => x.type === f.type)?.help}>{(x, h) => (
-          <select id={x} name="type" aria-describedby={h} value={f.type} disabled={used} onChange={(e) => {
-            const next = e.target.value as AccountType;
-            const { apart, ...rest } = f;
-            draft.set({ fields: { ...rest, type: next, locked: groupOf(next) === 'own' && f.locked, ...(apart && ['own', 'owe'].includes(groupOf(next)) && { apart }) } });
-          }}>{types.map((t) => <option key={t.type} value={t.type}>{t.name}</option>)}</select>)}
-        </Field>
-        {money ? <>
-          <div className="grid">
-            <Money label={group === 'owe' ? 'Amount already owed at the start' : 'Balance at the start'} name="opening" currency={currency} value={d.opening} set={(x) => draft.set({ opening: x })}
-              help="Type the balance for the date chosen here. Add only entries that are not already in it. Leave it empty if it was 0." />
-            <When label="Balance date" name="from" value={d.from} set={(from) => draft.set({ from })} />
-          </div>
-          {d.opening.trim() ? <Tick name="other" on={d.other} set={(other) => draft.set({ other })}
-            label={group === 'owe' ? 'I had paid extra, so they owed me this amount' : 'This balance was below zero, such as an overdrawn account'} /> : null}
-        </> : null}
-        {group === 'own' ? <Tick name="locked" label="This money is locked" help="For example, PPF or a fixed deposit. It is never shown as ready to spend." on={f.locked} set={(locked) => set({ locked })} /> : null}
-        <Text label="Note (optional)" name="note" maxLength={500} help="Do not type full card numbers, PINs or passwords." value={f.note} set={(note) => set({ note })} />
-        {group === 'own' || group === 'owe' ? <Tick name="counted" label="Count this in my totals" help="Untick this for money you only look after, such as a club's account. Its entries still count as income or spending." on={!f.apart} set={(yes) => {
-          const { apart: _, ...rest } = f;
-          draft.set({ fields: yes ? rest : { ...rest, apart: true } });
-        }} /> : null}
-        <Tick name="hidden" label={`Hide this ${what}`} help="It is not offered for new entries. Hiding it does not change your totals or old entries." on={f.hidden} set={(hidden) => set({ hidden })} />
+        {money ? <div className="big-money"><Money label={amountLabel(f.type, d.from)} name="opening" currency={currency} value={d.opening} set={(x) => draft.set({ opening: x })}
+          help="Leave it empty if it is 0. Add only entries after this, so the balance matches." /></div> : null}
+        <More name="account" open={!!account || d.other || f.locked || !!f.note || !!f.apart || f.hidden || (money && d.from !== today())}>
+          <Field label="Type" help={used ? 'The type cannot change because this has already been used.' : TYPES.find((x) => x.type === f.type)?.help}>{(x, h) => (
+            <select id={x} name="type" aria-describedby={h} value={f.type} disabled={used} onChange={(e) => {
+              const next = e.target.value as AccountType;
+              const { apart, ...rest } = f;
+              draft.set({ fields: { ...rest, type: next, locked: groupOf(next) === 'own' && f.locked, ...(apart && ['own', 'owe'].includes(groupOf(next)) && { apart }) } });
+            }}>{types.map((t) => <option key={t.type} value={t.type}>{t.name}</option>)}</select>)}
+          </Field>
+          {money ? <>
+            <When label="Date of that amount" name="from" value={d.from} set={(from) => draft.set({ from })} help="Usually today. Choose an earlier date to add older entries after it." />
+            {d.opening.trim() ? <Tick name="other" on={d.other} set={(other) => draft.set({ other })}
+              label={group === 'owe' ? 'I had paid extra, so they owed me this amount' : 'This balance was below zero, such as an overdrawn account'} /> : null}
+          </> : null}
+          {group === 'own' ? <Tick name="locked" label="This money is locked" help="For example, PPF or a fixed deposit. It is never shown as ready to spend." on={f.locked} set={(locked) => set({ locked })} /> : null}
+          <Text label="Note (optional)" name="note" maxLength={500} help="Do not type full card numbers, PINs or passwords." value={f.note} set={(note) => set({ note })} />
+          {group === 'own' || group === 'owe' ? <Tick name="counted" label="Count this in my totals" help="Untick this for money you only look after, such as a club's account. Its entries still count as income or spending." on={!f.apart} set={(yes) => {
+            const { apart: _, ...rest } = f;
+            draft.set({ fields: yes ? rest : { ...rest, apart: true } });
+          }} /> : null}
+          <Tick name="hidden" label={`Hide this ${what}`} help="It is not offered for new entries. Hiding it does not change your totals or old entries." on={f.hidden} set={(hidden) => set({ hidden })} />
+        </More>
         <Busy text={job.busy} /><Problem text={job.problem} />
         <div className="row save"><button className="main" disabled={!!job.busy || old}>Save</button>
           <button type="button" disabled={!!job.busy} onClick={() => {

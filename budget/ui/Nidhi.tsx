@@ -89,7 +89,7 @@ export function Nidhi({ mood = 'happy', size = 96, label, poke = 0, lively = fal
   const heart = 'M0 1.6C-2.6-.4-3.4-2.6-1.8-3.6C-.9-4.2 0-3.6 0-2.6C0-3.6.9-4.2 1.8-3.6C3.4-2.6 2.6-.4 0 1.6z';
 
   return (
-    <svg ref={ref} onPointerDown={tap} data-who="nidhi" style={look ? ({ '--lx': `${(look.x * 1.4).toFixed(2)}px`, '--ly': `${(look.y * 0.9).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'gullu nidhi g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg ref={ref} onPointerDown={tap} data-who="nidhi" style={look ? ({ '--lx': `${(look.x * 1.4).toFixed(2)}px`, '--ly': `${(look.y * 0.9).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'helper nidhi n-' + mood + (look ? ' n-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <defs>
         <radialGradient id={id + 'glow'} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#fff3c2" stopOpacity={mood === 'cheer' ? '.95' : '.75'} /><stop offset=".6" stopColor="#ffd56b" stopOpacity=".26" /><stop offset="1" stopColor="#ffd56b" stopOpacity="0" /></radialGradient>
         <linearGradient id={id + 'sari'} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={C.sareeHi} /><stop offset=".6" stopColor={C.saree} /><stop offset="1" stopColor={C.sareeDeep} /></linearGradient>

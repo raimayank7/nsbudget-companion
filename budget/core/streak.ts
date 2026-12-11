@@ -1,4 +1,5 @@
-/* A gentle streak (owner 6 Dec 2026): the days in a row you recorded something in NSBudget. Kind on purpose:
+/* A gentle streak (owner 6 Dec 2026): the days in a row you used NSBudget: recorded something, or (owner 11 Dec 2026) just
+   opened it. Kind on purpose:
    - a day without entries uses a rest day (2 a month) instead of ending the streak;
    - today is not counted as missed until it is over;
    - entries NSBudget added by itself (tagged auto) do not count.
@@ -37,16 +38,29 @@ export const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
 
 /* Badges: earned once, kept. cheered = the goals and challenges NSBudget has already celebrated (Friendly.tsx). */
 export type Badge = { id: string; name: string; text: string; got: boolean };
-export function badgesOf(s: Streak, monthsTracked: number, cheered: string[]): Badge[] {
+/* entries = entries the person made in the last two years (more badges, owner 11 Dec 2026) */
+export function badgesOf(s: Streak, monthsTracked: number, cheered: string[], entries = 0): Badge[] {
+  const goals = cheered.filter((k) => k.startsWith('goal:')).length, challenges = cheered.filter((k) => k.startsWith('challenge:')).length;
   return [
-    { id: 'first', name: 'First step', text: 'Recorded your first day.', got: s.total >= 1 },
+    { id: 'first', name: 'First step', text: 'Used NSBudget for the first day.', got: s.total >= 1 },
     { id: 'week', name: 'One week', text: '7 days in a row.', got: s.best >= 7 },
+    { id: 'fortnight', name: 'Two weeks', text: '14 days in a row.', got: s.best >= 14 },
     { id: 'month', name: 'One month', text: '30 days in a row.', got: s.best >= 30 },
-    { id: 'hundred', name: 'Hundred days', text: 'Recorded on 100 different days.', got: s.total >= 100 },
-    { id: 'tracked', name: 'Full month', text: 'Recorded on at least 20 days of a month.', got: monthsTracked >= 1 },
-    { id: 'goal', name: 'Goal reached', text: 'Saved up for a goal.', got: cheered.some((k) => k.startsWith('goal:')) },
-    { id: 'challenge', name: 'Challenge done', text: 'Finished a savings challenge.', got: cheered.some((k) => k.startsWith('challenge:')) },
+    { id: 'fifty', name: 'Fifty strong', text: '50 days in a row.', got: s.best >= 50 },
+    { id: 'century', name: 'Century', text: '100 days in a row.', got: s.best >= 100 },
+    { id: 'halfyear', name: 'Half a year', text: '182 days in a row.', got: s.best >= 182 },
     { id: 'year', name: 'A whole year', text: '365 days in a row.', got: s.best >= 365 },
+    { id: 'hundred', name: 'Hundred days', text: 'Used NSBudget on 100 different days.', got: s.total >= 100 },
+    { id: 'regular', name: 'Old friend', text: 'Used NSBudget on 300 different days.', got: s.total >= 300 },
+    { id: 'tracked', name: 'Full month', text: 'Recorded on at least 20 days of a month.', got: monthsTracked >= 1 },
+    { id: 'quarter', name: 'Steady quarter', text: 'Three full months of recording.', got: monthsTracked >= 3 },
+    { id: 'fullyear', name: 'Year of records', text: 'Twelve full months of recording.', got: monthsTracked >= 12 },
+    { id: 'entries100', name: 'Hundred entries', text: 'Added 100 entries.', got: entries >= 100 },
+    { id: 'entries1000', name: 'Thousand entries', text: 'Added 1,000 entries.', got: entries >= 1000 },
+    { id: 'goal', name: 'Goal reached', text: 'Saved up for a goal.', got: goals >= 1 },
+    { id: 'goals3', name: 'Goal getter', text: 'Saved up for three goals.', got: goals >= 3 },
+    { id: 'challenge', name: 'Challenge done', text: 'Finished a savings challenge.', got: challenges >= 1 },
+    { id: 'challenges3', name: 'Challenge champion', text: 'Finished three savings challenges.', got: challenges >= 3 },
   ];
 }
 
