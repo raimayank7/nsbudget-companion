@@ -1,15 +1,15 @@
 /* Streak and badges (owner 6 Dec 2026): the gentle streak of days with entries, rest days, a small calendar and badges.
    Worked out on the device; can be hidden in Settings › Show my streak. */
-import { Award, BookOpen, CalendarCheck, CalendarDays, CalendarRange, Crown, Flame, Footprints, Gem, Goal, Heart, Lock, Medal, NotebookPen, PiggyBank, Shirt, Sparkles, Sun, Target, Trophy, Zap } from 'lucide-react';
+import { Award, BookOpen, CalendarCheck, CalendarDays, CalendarRange, Crown, Flame, Footprints, Gem, Goal, Heart, Hourglass, Lock, MapPin, Medal, NotebookPen, PiggyBank, Shirt, Sparkles, Sun, Target, Trophy, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { db } from '../core/db';
 import { addDays } from '../core/extras';
 import { showDate, today } from '../core/money';
 import { badgesOf, monthsTracked, REST_DAYS, streakOf, type Streak } from '../core/streak';
 import { useData } from './kit';
-import { byTotal, nextUp, outfitsFor, placesReady } from '../core/wardrobe';
+import { comingSoon, lockWords, nextUp, outfitsFor, placesReady, type Soon } from '../core/wardrobe';
 import { helper, helperName, onHelper } from './helper';
-import { isEarned, keepEarned, keptEarned, outfitOf, placeOf, placeUrl, setOutfit, setPlace } from './wardrobe';
+import { isEarned, keepEarned, keepSeason, keptEarned, outfitOf, placeOf, placeUrl, setOutfit, setPlace } from './wardrobe';
 import { openDays } from './opens';
 import { PlaceBg } from './PlaceBg';
 import { artUrl } from './artPose';
@@ -24,26 +24,57 @@ function Wardrobe({ best, total }: { best: number; total: number }) {
   const outfits = outfitsFor(who), places = placesReady();
   if (!outfits.length && !places.length) return null;
   keepEarned(best);   /* anything earned under the shorter unlock days stays (11 Dec 2026) */
+  keepSeason();   /* a bundle opened in its season stays */
   const kept = keptEarned();
   const cur = outfitOf(who), pl = placeOf();
   const nx = nextUp(best, who, undefined, kept, total);
-  const when = (n: number): string => (byTotal(n) ? `At ${days(n)} used in all` : `At ${days(n)} in a row`);
-  const days = (n: number): string => `${n} ${n === 1 ? 'day' : 'days'}`;
   return (
     <section aria-labelledby="st-w" className="wardrobe"><h2 id="st-w"><Shirt className="hi" aria-hidden="true" />{helperName()}'s wardrobe</h2>
       <div className="ward-stage" data-place={pl || undefined} style={pl ? { backgroundImage: `url(${placeUrl(pl)})` } : undefined}>{pl ? <PlaceBg id={pl} /> : null}<Gullu mood="happy" size={200} lively video /></div>
       <p className="help" data-next>{nx ? (nx.total ? `${nx.left} more ${nx.left === 1 ? 'day' : 'days'} of using NSBudget to unlock ${nx.name}. After the first year every day you use it counts, in a row or not.` : `${nx.left} more ${nx.left === 1 ? 'day' : 'days'} in a row to unlock ${nx.name}. Your best run counts, so a missed day never takes anything away.`) : 'You have unlocked everything here. Wonderful!'}</p>
       {outfits.length ? <><h3>Outfits</h3>
-        <div className="ward-grid" role="radiogroup" aria-label="Outfit">{[{ id: '', name: 'Everyday', days: 0 }, ...outfits].map((o) => { const open = !o.id || isEarned(`${who}-${o.id}`, o.days, best, total); return (
+        <div className="ward-grid" role="radiogroup" aria-label="Outfit">{[{ id: '', name: 'Everyday', days: 0 }, ...outfits].map((o) => { const open = !o.id || isEarned(`${who}-${o.id}`, best, total); return (
           <button key={o.id || 'everyday'} type="button" role="radio" aria-checked={cur === o.id} aria-disabled={!open} className="ward-item" data-ward={o.id || 'everyday'} onClick={() => open && setOutfit(who, o.id)}>
             <img src={artUrl(who, (o.id ? o.id + '-' : '') + 'happy')} alt="" width="72" height="72" loading="lazy" /><strong>{o.name}</strong>
-            <small>{!open ? <><Lock size={13} aria-hidden="true" /> {when(o.days)}</> : cur === o.id ? 'Wearing now' : 'Tap to wear'}</small></button>); })}</div></> : null}
+            <small>{!open ? <><Lock size={13} aria-hidden="true" /> {lockWords(`${who}-${o.id}`)}</> : cur === o.id ? 'Wearing now' : 'Tap to wear'}</small></button>); })}</div></> : null}
       {places.length ? <><h3>Places</h3>
-        <div className="ward-grid ward-places" role="radiogroup" aria-label="Place">{places.map((p) => { const open = isEarned('place-' + p.id, p.days, best, total); return (
+        <div className="ward-grid ward-places" role="radiogroup" aria-label="Place">{places.map((p) => { const open = isEarned('place-' + p.id, best, total); return (
           <button key={p.id} type="button" role="radio" aria-checked={pl === p.id} aria-disabled={!open} className="ward-item" data-ward={'place-' + p.id} onClick={() => open && setPlace(p.id)}>
             <img src={placeUrl(p.id)} alt="" width="160" height="90" loading="lazy" /><strong>{p.name}</strong>
-            <small>{!open ? <><Lock size={13} aria-hidden="true" /> {when(p.days)}</> : pl === p.id ? 'Showing now' : 'Tap to show'}</small></button>); })}</div></> : null}
+            <small>{!open ? <><Lock size={13} aria-hidden="true" /> {lockWords('place-' + p.id)}</> : pl === p.id ? 'Showing now' : 'Tap to show'}</small></button>); })}</div></> : null}
+      <ComingSoon who={who} />
     </section>
+  );
+}
+
+/* Coming soon (owner 11 Dec 2026): everything planned whose pictures are not in the app yet, at the end of the wardrobe; the
+   bundles first, each with its own heading. An item moves up into the wardrobe by itself once its key is in READY. */
+function SoonItem({ s, who }: { s: Soon; who: string }) {
+  const Icon = s.kind === 'place' ? MapPin : Shirt;
+  return (
+    <li className="ward-item ward-soon" data-soon={s.key}>
+      <span className={'soon-pic' + (s.kind === 'place' ? ' soon-place' : '')} aria-hidden="true"><Icon size={26} /></span>
+      <strong>{s.name}</strong>
+      {s.who && s.who !== who ? <small>For {s.who === 'gullu' ? 'Gullu' : 'Nidhi'}</small> : null}
+      <small><Hourglass size={13} aria-hidden="true" /> {s.words}</small>
+    </li>
+  );
+}
+function ComingSoon({ who }: { who: 'gullu' | 'nidhi' }) {
+  const c = comingSoon(who);
+  if (!c.bundles.length && !c.outfits.length && !c.places.length) return null;
+  return (
+    <div className="ward-coming" data-coming>
+      <h3>Coming soon</h3>
+      <p className="help">These are being drawn now. Each one joins the wardrobe above by itself when its pictures are ready, and opens the way it says.</p>
+      <div className="soon-bundles">{c.bundles.map((b) => (
+        <section key={b.id} className="soon-bundle" aria-labelledby={'sb-' + b.id} data-bundle={b.id}>
+          <h4 id={'sb-' + b.id}>{b.name} bundle</h4>
+          <ul className="ward-grid">{b.items.map((s) => <SoonItem key={s.key} s={s} who={who} />)}</ul>
+        </section>))}</div>
+      {c.outfits.length ? <><h4>More outfits</h4><ul className="ward-grid">{c.outfits.map((s) => <SoonItem key={s.key} s={s} who={who} />)}</ul></> : null}
+      {c.places.length ? <><h4>More places</h4><ul className="ward-grid ward-places">{c.places.map((s) => <SoonItem key={s.key} s={s} who={who} />)}</ul></> : null}
+    </div>
   );
 }
 

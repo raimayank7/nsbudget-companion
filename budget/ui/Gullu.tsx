@@ -10,7 +10,7 @@ import { signOf } from '../core/currency';
 import type { Look } from '../core/festival';
 import { helper } from './helper';
 import { Nidhi } from './Nidhi';
-import { HelperArt } from './HelperArt';
+import { HelperArt, artSeen } from './HelperArt';
 import { outfitOf } from './wardrobe';
 
 /* The motion engine (gulluLife.ts) moves every part: breathing, swaying, blinking, hops with squash and stretch, arms, the coin,
@@ -68,58 +68,12 @@ export function Gullu(p: Props) {
   return helper() === 'nidhi' ? <Nidhi {...p} deco={p.deco === 'santa' || p.deco === 'newyear' ? null : p.deco} /> : <GulluPot {...p} />;
 }
 
-export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = false, look, cue, talking = false, hat = false, walker, fill = 0, deco, video = false }: { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null; video?: boolean }) {
+export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = false, look, cue, talking = false, hat = false, walker, deco, video = false }: { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null; video?: boolean }) {
   const { ref, tap } = useLife(mood, poke, lively, cue, talking, walker);
-  const clip = 'gp' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const level = 108 - Math.max(0, Math.min(1, fill)) * 70;
-  const ink = '#3b2418';
-  const eyes = mood === 'sleep'
-    ? <g stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none"><path d="M43 60q5 4 10 0" /><path d="M67 60q5 4 10 0" /></g>
-    : mood === 'cheer'
-      ? <g stroke={ink} strokeWidth="3.4" strokeLinecap="round" fill="none"><path d="M43 61q5-7 10 0" /><path d="M67 61q5-7 10 0" /></g>
-      : <g className="g-look"><g className="g-eyes" data-p="eyes" fill={ink}><ellipse cx="48" cy="59" rx="4.2" ry="5.4" /><ellipse cx="72" cy="59" rx="4.2" ry="5.4" /><circle cx="49.6" cy="57" r="1.5" fill="#fff" /><circle cx="73.6" cy="57" r="1.5" fill="#fff" /></g></g>;
-  const mouth = {
-    wave: <path d="M52 71q8 8 16 0" />, happy: <path d="M52 71q8 8 16 0" />, think: <path d="M55 74h10" />,
-    cheer: <path d="M50 70q10 14 20 0z" fill={ink} />, worry: <path d="M52 76q8-6 16 0" />, sleep: <path d="M56 74q4 3 8 0" />,
-  }[mood];
-  const brows = mood === 'worry' ? <g stroke={ink} strokeWidth="2.6" strokeLinecap="round"><path d="M42 52l9-4" /><path d="M78 52l-9-4" /></g>
-    : mood === 'think' ? <path d="M66 49q6-3 11 0" stroke={ink} strokeWidth="2.6" strokeLinecap="round" fill="none" /> : null;
   return (
-    <svg ref={ref} onPointerDown={tap} data-who="gullu" style={look ? ({ '--lx': `${(look.x * 3).toFixed(2)}px`, '--ly': `${(look.y * 2).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'helper gullu g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg ref={ref} onPointerDown={tap} data-who="gullu" data-art={artSeen('gullu') ? '1' : undefined} style={look ? ({ '--lx': `${(look.x * 3).toFixed(2)}px`, '--ly': `${(look.y * 2).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'helper gullu g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <ellipse cx="60" cy="113" rx="32" ry="4.5" fill="#000" opacity=".12" className="g-shadow" data-p="shadow" />
       <g className="g-hop" data-p="hop"><g className="g-body" data-p="body">
-        <g className="drawn">
-        {/* feet */}
-        <ellipse data-p="footL" cx="46" cy="106" rx="9" ry="5" fill="#a9532b" /><ellipse data-p="footR" cx="74" cy="106" rx="9" ry="5" fill="#a9532b" />
-        {/* the clay pot */}
-        <path d="M45 26h30c0 5-2 8-4 10 18 6 30 20 30 36 0 22-18 36-41 36S19 94 19 72c0-16 12-30 30-36-2-2-4-5-4-10z" fill="#d9824a" />
-        {/* the savings inside: gold coins up to the level, soft enough that the face stays clear */}
-        {fill > 0.01 ? <g data-fill={Math.round(fill * 100)}>
-          <clipPath id={clip}><path d="M45 26h30c0 5-2 8-4 10 18 6 30 20 30 36 0 22-18 36-41 36S19 94 19 72c0-16 12-30 30-36-2-2-4-5-4-10z" /></clipPath>
-          <g clipPath={`url(#${clip})`}>
-            <path d={`M10 ${level}q12 -3 25 0t25 0t25 0t25 0V120H10z`} fill="#f2c94c" opacity=".5" />
-            <path d={`M10 ${level}q12 -3 25 0t25 0t25 0t25 0`} stroke="#fff3c4" strokeWidth="1.6" fill="none" opacity=".8" />
-            {[[34, 100], [50, 104], [70, 101], [86, 99], [42, 93], [60, 96], [78, 92]].filter(([, y]) => y! > level + 3).map(([x, y]) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="5" ry="2.2" fill="#e7c56d" stroke="#c4952f" strokeWidth=".8" opacity=".9" />)}
-          </g>
-        </g> : null}
-        <path d="M32 52c4-8 10-12 16-14" stroke="#f0b483" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".9" />
-        <path d="M21 80q39 12 78 0" stroke="#0e7c6f" strokeWidth="6" fill="none" />
-        <path d="M23 88q37 10 74 0" stroke="#c4952f" strokeWidth="3" fill="none" />
-        <rect x="42" y="19" width="36" height="9" rx="4.5" fill="#0e7c6f" />
-        <rect x="52" y="21.5" width="16" height="3.6" rx="1.8" fill="#063a34" />
-        {/* the coin in the slot */}
-        {/* plain coin, no currency sign (owner 10 Dec 2026: "sign on coin looks uneven, drop it") */}
-        <g className="g-coin" data-p="coin"><circle cx="60" cy="15" r="7.5" fill="#e7c56d" stroke="#c4952f" strokeWidth="2" /></g>
-        {/* left arm, and the right arm that waves or cheers */}
-        {/* arms with small round hands (owner 8 Dec 2026: the plain sticks looked like pot handles) */}
-        <g className="g-arm-l" data-p="armL"><path d="M24 78q-13 0-19-11" stroke="#a24d25" strokeWidth="7" strokeLinecap="round" fill="none" /><circle cx="5" cy="66" r="5.6" fill="#c8703f" stroke="#a24d25" strokeWidth="1.6" /></g>
-        <g className="g-arm-r" data-p="armR"><path d={mood === 'think' ? 'M97 78q-4 12-22 6' : mood === 'cheer' || mood === 'wave' ? 'M96 76q13 0 19-11' : 'M96 78q13 0 19-11'} stroke="#a24d25" strokeWidth="7" strokeLinecap="round" fill="none" />{mood === 'think' ? <circle cx="74" cy="83" r="5.6" fill="#c8703f" stroke="#a24d25" strokeWidth="1.6" /> : <circle cx="115" cy={mood === 'cheer' || mood === 'wave' ? 64 : 66} r="5.6" fill="#c8703f" stroke="#a24d25" strokeWidth="1.6" />}</g>
-        {/* face */}
-        <circle cx="38" cy="70" r="5.5" fill="#f08a7e" opacity=".55" /><circle cx="82" cy="70" r="5.5" fill="#f08a7e" opacity=".55" />
-        {eyes}{brows}
-        <g data-p="mouth" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none">{mouth}</g>
-        <ellipse data-p="talk" cx="60" cy="73" rx="5.5" ry="1" fill={ink} style={{ opacity: 0 }} />
-        </g>
         {/* the new pictures (9 Dec 2026); their coin stays plain (no currency sign drawn on it since 10 Dec 2026) */}
         <HelperArt who="gullu" mood={mood} outfit={outfitOf('gullu')} video={video} lively={lively} />
         {/* festival looks (festival.ts): drawn by us, all small, the face always stays clear */}

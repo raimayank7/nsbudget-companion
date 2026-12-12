@@ -1,4 +1,5 @@
 import { FirstSteps } from './FirstSteps';
+import { SendOutCard } from './SendOut';
 import { PlanCards } from './Planning';
 import { useCheer } from './Friendly';
 import { RuleCards } from './Keep';
@@ -123,6 +124,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
       </section>
 
       <FirstSteps view={view} />
+      <SendOutCard />
 
       {owes ? (
         <section className="todo" aria-labelledby="h-todo"><h2 id="h-todo"><TriangleAlert className="hi" aria-hidden="true" />Needs your attention</h2>

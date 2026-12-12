@@ -1,6 +1,7 @@
 /* The outfit and place chosen on this device (core/wardrobe.ts has what exists and when it unlocks). Changing them tells the
    page at once, through the same event as changing the helper, so the corner helper redraws. */
-import { OUTFITS, PLACES, READY, earnedBefore, isOpen, outfitKey, placeKey, type Who } from '../core/wardrobe';
+import { OLD_DAYS, OUTFITS, PLACES, READY, earnedBefore, opens, outfitKey, placeKey, seasonKeysOn, type Who } from '../core/wardrobe';
+import { today } from '../core/money';
 
 const get = (k: string): string => { try { return globalThis.localStorage?.getItem('nsbudget-' + k) ?? ''; } catch { return ''; } };
 const put = (k: string, v: string): void => {
@@ -18,10 +19,34 @@ export const setPlace = (id: string): void => put('place', id);
 export const keepEarned = (best: number): void => {
   /* not while the best run still reads 0: on a phone the entries may not have loaded yet, and a new user has nothing to keep */
   if (!(best > 0)) return;
-  try { if (localStorage.getItem('nsbudget-wardrobe-kept') === null) localStorage.setItem('nsbudget-wardrobe-kept', earnedBefore(best).join('|')); } catch { /* fine */ }
+  try {
+    const now = localStorage.getItem('nsbudget-wardrobe-kept');
+    /* the old-days list is worked out once. keepSeason may write the list first: then it leaves a mark, and the old-days list
+       is added to it here, once. */
+    if (now === null) localStorage.setItem('nsbudget-wardrobe-kept', earnedBefore(best).join('|'));
+    else if (localStorage.getItem('nsbudget-wardrobe-old-due')) {
+      localStorage.setItem('nsbudget-wardrobe-kept', [...new Set([...now.split('|').filter(Boolean), ...earnedBefore(best)])].join('|'));
+      localStorage.removeItem('nsbudget-wardrobe-old-due');
+    }
+  } catch { /* fine */ }
+};
+/* bundle items whose season is on today are kept for good (owner 11 Dec 2026: opens in the season, stays once opened).
+   Runs whenever NSBudget is opened (Shell) and on the Streak page. */
+export const keepSeason = (day = today()): void => {
+  const add = seasonKeysOn(day);
+  if (!add.length) return;
+  try {
+    const now = localStorage.getItem('nsbudget-wardrobe-kept');
+    const have = (now ?? '').split('|').filter(Boolean);
+    if (add.every((k) => have.includes(k))) return;
+    if (now === null) localStorage.setItem('nsbudget-wardrobe-old-due', '1');
+    localStorage.setItem('nsbudget-wardrobe-kept', [...new Set([...have, ...add])].join('|'));
+  } catch { /* fine */ }
 };
 export const keptEarned = (): string[] => get('wardrobe-kept').split('|').filter(Boolean);
-export const isEarned = (key: string, days: number, best: number, total = best): boolean => isOpen(days, best, total) || keptEarned().includes(key);
+/* only what was kept from the shorter unlock days: those are not announced again; season items are, once */
+export const keptOld = (): string[] => keptEarned().filter((k) => k in OLD_DAYS);
+export const isEarned = (key: string, best: number, total = best): boolean => opens(key, { best, total, kept: keptEarned(), today: today() });
 export const placeUrl = (id: string): string => `./helpers/place-${id}.webp`;
 /* places that also have a gently moving clip (11 Dec 2026, owner: every still picture becomes a video): helpers/video/place-<id>.mp4 */
 export const PLACE_CLIPS = new Set<string>(['kerala', 'himalaya', 'desert', 'marinedrive', 'tea', 'ladakh', 'goa', 'kutch']);

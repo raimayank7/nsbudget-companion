@@ -1,6 +1,6 @@
 /* The helper's pictures inside its SVG (see artPose.ts). The mood's picture loads first; the other poses follow a moment later,
    only when movement is on (with movement off the helper never changes pose). When the first picture has loaded, the SVG gets
-   data-art and the drawn figure hides (CSS); if it cannot load, the drawn figure simply stays.
+   data-art. The helpers are these pictures only: the old hand-drawn figures were removed (owner 12 Dec 2026).
    outfit (9 Dec 2026): an outfit earned with the streak has its own five poses (core/wardrobe.ts OUTFIT_POSES); if its first
    picture cannot load, the helper goes back to its everyday look. */
 import { useEffect, useState } from 'react';
@@ -16,6 +16,16 @@ import { attachStack, clipBox, clipVideo, stackVideo } from './stackPlayer';
 import { ONCE_CLIPS, POSES, artUrl, firstPose, type Who } from './artPose';
 import { OUTFIT_POSES } from '../core/wardrobe';
 import { setOutfit } from './wardrobe';
+
+/* Once a helper's picture has shown in this visit, a new copy of the helper (a new mood makes one) starts with its pictures on and
+   keeps the last picture on screen until its own first picture has loaded, so the helper never blinks out in between
+   (owner 12 Dec 2026: "still old character look after 4-5 seconds"). */
+const shown = new Map<string, string>();
+export const artSeen = (who: Who): boolean => [...shown.keys()].some((k) => k.startsWith(who + ':'));
+const loaded = (img: SVGElement, key: string, url: string): void => {
+  shown.set(key, url);
+  img.ownerSVGElement?.querySelectorAll('[data-hold]').forEach((h) => h.setAttribute('opacity', '0'));
+};
 
 const calm = (): boolean => 'still' in document.documentElement.dataset || matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* a video with a see-through background (VP9 WebM with alpha): Chrome, Edge, Firefox and Android. iPhone, iPad and Safari cannot
@@ -94,20 +104,24 @@ export function HelperArt({ who, mood, outfit = '', coin, video = false, lively 
   const stack = kind === 'mp4' ? attachStack : undefined;
   /* the stacked video itself stays nearly invisible: the canvas above the helper shows it */
   const vstyle = { width: '100%', height: '100%', display: 'block', pointerEvents: 'none' as const, opacity: 1 };
+  const holdKey = `${who}:${name}`;
+  const hold = shown.get(holdKey);
   const patches = ((FACE as unknown as Record<string, [string, number, number, number, number][]>)[outfit ? `${who}-${outfit}` : who] ?? []);
   return (
     <g className="helper-art" data-outfit={outfit || undefined} /* Nidhi is slender and seated on a lotus, so she is drawn a little larger to look the same size as round Gullu (owner 9 Dec 2026) */ transform={who === 'nidhi' ? 'translate(60 117) scale(1.1) translate(-60 -117)' : 'translate(60 117) scale(1.12) translate(-60 -117)'}>
+      {/* the last picture shown, kept until this copy's own first picture has loaded */}
+      {hold ? <image data-hold="1" href={hold} x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet" opacity={1} /> : null}
       {list.map((p) => (p === 'happy' && arms ? (
         <g key={name + p} data-pose="happy" data-arms="1" opacity={p === start ? 1 : 0}>
           <image href={`./helpers/parts/${who}-${name}body.webp`} x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"
-            onLoad={(e) => { const g = e.currentTarget.parentElement; if (g) g.dataset.ok = '1'; const s = e.currentTarget.ownerSVGElement; if (s && p === start) s.dataset.art = '1'; }}
+            onLoad={(e) => { const g = e.currentTarget.parentElement; if (g) g.dataset.ok = '1'; const s = e.currentTarget.ownerSVGElement; if (s && p === start) { s.dataset.art = '1'; loaded(e.currentTarget, holdKey, `./helpers/parts/${who}-${name}body.webp`); } }}
             onError={p === start ? (e) => { if (outfit) { setOutfit(who, ''); return; } const s = e.currentTarget.ownerSVGElement; if (s) delete s.dataset.art; } : undefined} />
           {(['armL', 'armR'] as const).map((k) => arms[k] ? <g key={k} data-artp={k} data-px={arms[k]![4]} data-py={arms[k]![5]}>
             <image href={`./helpers/parts/${who}-${name}${k}.webp`} x={arms[k]![0]} y={arms[k]![1]} width={arms[k]![2]} height={arms[k]![3]} preserveAspectRatio="none" /></g> : null)}
         </g>
       ) : (
         <image key={name + p} data-pose={p} href={artUrl(who, name + p)} x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet" opacity={p === start ? 1 : 0}
-          onLoad={(e) => { e.currentTarget.dataset.ok = '1'; const s = e.currentTarget.ownerSVGElement; if (s && p === start) s.dataset.art = '1'; }}
+          onLoad={(e) => { e.currentTarget.dataset.ok = '1'; const s = e.currentTarget.ownerSVGElement; if (s && p === start) { s.dataset.art = '1'; loaded(e.currentTarget, holdKey, artUrl(who, name + p)); } }}
           onError={p === start ? (e) => { if (outfit) { setOutfit(who, ''); return; } const s = e.currentTarget.ownerSVGElement; if (s) delete s.dataset.art; } : (e) => { /* a pose without a picture: the helper uses its happy picture instead */ delete e.currentTarget.dataset.pose; e.currentTarget.style.opacity = '0'; }} />
       )))}
       {vid ? (

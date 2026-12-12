@@ -29,7 +29,9 @@ export function LegalPage({ id, back }: { id: string; back?: () => void }) {
     fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then((t) => {
       if (!on) return;
       if (id === 'licences') return setGot({ text: t });
-      const main = new DOMParser().parseFromString(t, 'text/html').querySelector('main');
+      /* the website's own <style> and <script> are taken out of the text before it is read: some browsers report the app's
+         style rules refusing them even while the page is only being read (Office PC test, 11 Dec 2026) */
+      const main = new DOMParser().parseFromString(t.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, ''), 'text/html').querySelector('main');
       if (!main) throw new Error('No page');
       main.querySelector('nav.legal')?.remove();
       main.querySelector('h1')?.remove();

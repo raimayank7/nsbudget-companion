@@ -1,6 +1,7 @@
 /* The menu and all the screens used by NSBudget and the Companion. */
 import { FromUs, SponsorCard } from './Offers';
 import { noteOpen } from './opens';
+import { keepSeason } from './wardrobe';
 import { hooks } from '../core/hooks';
 import { VERSION } from '../version';
 import { LegalPage, LEGAL } from './Legal';
@@ -188,8 +189,8 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   const hasBudget = !!view?.settings;
   useEffect(() => {
     if (!hasBudget) return;
-    noteOpen();
-    const back = (): void => { if (document.visibilityState === 'visible') noteOpen(); };
+    noteOpen(); keepSeason();   /* a bundle opened in its season stays (11 Dec 2026) */
+    const back = (): void => { if (document.visibilityState === 'visible') { noteOpen(); keepSeason(); } };
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
   }, [hasBudget]);
