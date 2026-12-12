@@ -105,11 +105,14 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
   const second: HomePart[] = ['month', 'latest'];
   return (
     <div className="home">
-      <div className="home-logo"><Logo height={44} animate /></div>
-      <div className="home-head"><h1 tabIndex={-1}>{view.settings.name}</h1><p>{showDate(day)}</p>
-        <button type="button" className="plain-button hide-button" data-hide aria-pressed={hidden()} onClick={() => hide(!hidden())}>{hidden() ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}<span>Hide amounts</span></button></div>
+      <div className="home-logo"><Logo height={44} animate /><span className="logo-end"><span className="streak-spot" data-streak-spot="phone" /><p className="home-date">{showDate(day)}</p></span></div>
+      {/* Home has no visible title any more (owner, 12 Dec 2026): the date sits beside the logo (on a computer, at the right of
+          this row), Hide amounts sits in the Ready to spend card, and this whole row is the helper's own place (Buddy.tsx draws it
+          here), so the helper never covers a card. The budget's name stays as the page heading for screen readers. */}
+      <div className="home-head"><h1 tabIndex={-1} className="sr">{view.settings.name}</h1><div id="buddy-slot" className="buddy-slot" /><div className="band-top wide"><span className="streak-spot" data-streak-spot="wide" /><p className="home-date wide">{showDate(day)}</p></div></div>
       <section className="hero" aria-labelledby="h-ready" data-fest={feel('festive') ? festivalOn(day)?.look : undefined}>
         <h2 id="h-ready"><Wallet className="hi" aria-hidden="true" />Ready to spend</h2>
+        <button type="button" className="plain-button hide-button hero-hide" data-hide aria-pressed={hidden()} onClick={() => hide(!hidden())}>{hidden() ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}<span>Hide amounts</span></button>
         <p className="huge" data-ready={view.ready}><RollUp n={view.ready} currency={currency} /></p>
         <SafeLine view={view} />
         {limit ? (

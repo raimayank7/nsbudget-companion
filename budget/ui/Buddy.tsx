@@ -6,9 +6,11 @@
    - It hops when something is saved. It shows only on Home, speaks up by itself at most once each time NSBudget opens and
      three times a day, never says the same thing twice in a day, and can be turned off in Settings › Show Gullu.
    Everything is worked out on the device; speech goes through the phone's own speech recognition. */
-import { keepEarned, keepSeason, keptEarned, keptOld } from './wardrobe';
+import { keepEarned, keepSeason, keptEarned, keptOld, placeOf, placeUrl } from './wardrobe';
 import { Flame, Mic, Send, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronRight } from 'lucide-react';
 import { readQuestion, type Question } from '../core/ask';
 import { PERIOD_WORDS } from '../core/hinglish';
 import { bigOne, dueSoon, twins, unusual } from '../core/notice';
@@ -66,6 +68,8 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
   /* payday: money came in today (salary or income): Gullu is in a cheerful mood all day (7 Dec 2026) */
   const [payday, setPayday] = useState(false);
   const [streak, setStreak] = useState<Streak | null>(null);
+  /* what the helper is saying on Home's stage when nothing else is (owner, 12 Dec 2026: like Tarsi, always something useful) */
+  const [line, setLine] = useState<Say | null>(null);
   const list = useRef<Say[]>([]);
   const alive = useRef(true);
   const box = useRef<HTMLDivElement>(null);
@@ -159,6 +163,7 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         weekDay: new Date(day + 'T00:00').getDay(),
         week: (() => { const from = addDays(day, -6); let t = 0; for (const e of recent) if (e.date >= from) for (const l of e.lines) if (isExp(l.account) && l.value > 0) t += l.value; return t ? showMoney(t, currency) : ''; })(),
       });
+      { const first = list.current.find((x) => !x.ask || x.ask.some(([to]) => to)) ?? null; setLine(first); }
       /* a streak milestone first, once per run (with a burst of colour) */
       const n = st.s.current;
       const mark = `${n}:${st.s.since}`;
@@ -182,7 +187,7 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         window.setTimeout(() => act('cheer'), 900);
         const first = fresh[0]!, more = fresh.length - 1;
         const text = first.bundle ? `The ${first.bundle} bundle is open: ${first.name}${more ? ` and ${more} more` : ''}! It stays yours. Want to try it?` : `You unlocked ${first.kind === 'place' ? 'a new place' : 'a new outfit'}: ${first.name}${more ? ` and ${more} more` : ''}! Want to try it?`;
-        const m: Say = { key: 'unlock', mood: 'cheer', text, go: ['#/streak', 'Open the wardrobe'] };
+        const m: Say = { key: 'unlock', mood: 'cheer', text, go: ['#/wardrobe', 'Open the wardrobe'] };
         window.setTimeout(() => alive.current && setSay(m), 900);
         return;
       }
@@ -213,11 +218,15 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
       else act('hop');
     }).catch(() => act('hop'));
     void (async () => {
+      /* Only a new entry gets a word. Any other change (a category, a setting, a deletion) used to end in "Saved. 0 entries
+         today, nice!", which felt like mocking (owner, 12 Dec 2026). An entry for another day says that day, not today's count. */
+      const last = await db.entries.orderBy(':id').last();
+      if (!last || last.state !== 'live' || Date.now() - parseInt(last.id.slice(0, 9), 36) > 8000) return;
       const n = await db.entries.where('[state+date]').equals(['live', today()]).count();
-      const lines = n === 1 ? ['Noted! Your first entry today.', 'Got it! First one today.'] : [`Noted! ${n} entries today.`, `Done! That makes ${n} today.`, `Saved. ${n} entries today, nice!`];
+      const lines = last.date !== today() ? [`Saved for ${showDate(last.date)}.`, `Noted for ${showDate(last.date)}.`]
+        : n <= 1 ? ['Noted! Your first entry today.', 'Got it! First one today.'] : [`Noted! ${n} entries today.`, `Done! That makes ${n} today.`, `Saved. ${n} entries today, nice!`];
       let word = lines[Math.floor(Math.random() * lines.length)]!;
       /* a spend much bigger than usual for its category: a gentle word instead (notice.ts, 7 Dec 2026) */
-      const last = await db.entries.orderBy(':id').last();
       if (last && last.kind === 'expense' && Date.now() - parseInt(last.id.slice(0, 9), 36) < 8000) {
         const v = viewRef.current;
         const earlier = await db.entries.where('[state+date]').between(['live', addDays(today(), -90)], ['live', today()], true, true).toArray();
@@ -243,12 +252,11 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
     const t = window.setTimeout(() => setQuip(''), Math.max(3800, quip.length * 75));
     return () => clearTimeout(t);
   }, [quip]);
-  /* it looks towards where you tap, and ducks down while the page scrolls */
+  /* it looks towards where you tap (it no longer ducks while scrolling: it sits in its own place on Home) */
   const [look, setLook] = useState<{ x: number; y: number } | null>(null);
-  const [ducked, setDucked] = useState(false);
   useEffect(() => {
     if (!show) return;
-    let t = 0, d = 0;
+    let t = 0;
     const tap = (e: PointerEvent): void => {
       const b = box.current?.querySelector('.buddy-button')?.getBoundingClientRect();
       if (!b || box.current?.contains(e.target as Node)) return;
@@ -257,10 +265,19 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
       clearTimeout(t);
       t = window.setTimeout(() => setLook(null), 2500);
     };
-    const scroll = (): void => { setDucked(true); clearTimeout(d); d = window.setTimeout(() => setDucked(false), 700); };
     document.addEventListener('pointerdown', tap, true);
-    addEventListener('scroll', scroll, { passive: true });
-    return () => { document.removeEventListener('pointerdown', tap, true); removeEventListener('scroll', scroll); clearTimeout(t); clearTimeout(d); };
+    return () => { document.removeEventListener('pointerdown', tap, true); clearTimeout(t); };
+  }, [show]);
+  /* Home keeps a place for the helper beside its title (#buddy-slot); the helper is drawn there and never floats over the page's
+     cards (owner, 12 Dec 2026: Nidhi covered the spending chart). The slot comes and goes with Home, so it is looked for again. */
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!show) { setSlot(null); return; }
+    const find = (): void => setSlot((was) => { const el = document.getElementById('buddy-slot'); return el === was ? was : el; });
+    find();
+    const watch = new MutationObserver(find);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
   }, [show]);
   /* tapped three times quickly: it giggles; held down: Tell me */
   const taps = useRef<number[]>([]);
@@ -275,6 +292,8 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
   }, [say, tell]);
   /* the bubble closes on another screen, or a tap anywhere else */
   useEffect(() => close(), [here]);
+  /* Esc closes the bubble (Shell asks) */
+  useEffect(() => { const f = (): void => { close(); setQuip(''); }; addEventListener('nsb-helper-close', f); return () => removeEventListener('nsb-helper-close', f); }, []);
   useEffect(() => {
     if (!say && tell === null) return;
     const out = (e: PointerEvent): void => { if (!box.current?.contains(e.target as Node)) close(); };
@@ -330,7 +349,16 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
     const t = window.setTimeout(() => setQuipTalk(false), Math.min(2200, quip.length * 55));
     return () => clearTimeout(t);
   }, [quip]);
-  const talking = (!!sayText && typed < sayText.length && !(feel('gvoice') && 'speechSynthesis' in window)) || quipTalk || voiceTalk;
+  const standText = line?.text ?? TIPS[tip % TIPS.length]!;
+  const [standTyped, setStandTyped] = useState(0);
+  useLayoutEffect(() => { setStandTyped(matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-still') ? standText.length : 0); }, [standText]);
+  useEffect(() => {
+    if (standTyped >= standText.length) return;
+    const t = window.setTimeout(() => setStandTyped((n) => Math.min(standText.length, n + 2)), 28);
+    return () => clearTimeout(t);
+  }, [standTyped, standText]);
+  const standTalk = standTyped < standText.length && !say && tell === null && !quip;
+  const talking = standTalk || (!!sayText && typed < sayText.length && !(feel('gvoice') && 'speechSynthesis' in window)) || quipTalk || voiceTalk;
   /* it peeks in and waves the first time Home shows in a visit, and when you come back after a while */
   useEffect(() => {
     if (!show) return;
@@ -524,7 +552,26 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
     rec.start();
   };
 
-  if (!show) return null;
+  /* the chosen place (Streak page wardrobe) behind the helper on Home's band (owner, 12 Dec 2026); teal until it has loaded,
+     and teal on data saver or a slow line */
+  const band = slot?.closest('.home-head') as HTMLElement | null;
+  const placeId = useSyncExternalStore(onHelper, placeOf);
+  useEffect(() => {
+    if (!band || !show || !placeId) return;
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (net?.saveData || /(^|-)2g|3g/.test(net?.effectiveType ?? '')) return;
+    const url = new URL(placeUrl(placeId), location.href).href;
+    let gone = false;
+    const img = new Image();
+    img.onload = () => { if (gone) return; band.style.setProperty('--place', `url("${url}")`); band.dataset.place = placeId; };
+    img.src = url;
+    return () => { gone = true; band.style.removeProperty('--place'); delete band.dataset.place; };
+  }, [band, show, placeId]);
+  /* on Home the streak flame sits in the top row beside the date, like everyday apps (owner, 12 Dec 2026: beside the name it
+     looked odd); elsewhere it stays beside the helper */
+  const spot = document.querySelector<HTMLElement>(`[data-streak-spot="${matchMedia('(min-width: 960px)').matches ? 'wide' : 'phone'}"]`);
+  const chip = <a className="streak-chip" href="#/streak" data-streak-chip={streak?.current}><Flame size={16} aria-hidden="true" />{streak?.current}<span className="sr"> days in a row. Open streak and badges</span></a>;
+  if (!show || !slot) return null;
   const tap = (): void => {
     if (longPress.current) { longPress.current = false; return; }
     const now = Date.now();
@@ -542,8 +589,8 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
   };
   /* his mood follows the money: worried while a spending rule is over, cheerful on payday, asleep at night */
   const mood: Mood = say?.mood ?? (tell !== null ? 'think' : greeting().time === 'night' ? 'sleep' : over ? 'worry' : payday ? 'cheer' : 'happy');
-  return (
-    <div className={'buddy' + (ducked && !say && tell === null ? ' ducked' : '')} data-buddy ref={box}>
+  const main = createPortal(
+    <div className="buddy docked" data-buddy ref={box}>
       {tell !== null ? (
         <form className="bubble tell" data-tell onSubmit={(e) => { e.preventDefault(); submit(tell); }}>
           <label htmlFor="tell-box"><strong>Tell me</strong> an entry to add, or ask a question</label>
@@ -569,14 +616,26 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         </div>
       ) : null}
       {quip && !say && tell === null ? <p className="quip" data-quip aria-hidden="true">{quip}</p> : null}
+      {!quip && !say && tell === null ? (() => {
+        const to = line?.go?.[0] ?? line?.ask?.find(([x]) => x)?.[0];
+        const name = getPref('gname');
+        const g = greeting();
+        const body = <><span className="stand-hello">{g.text}{name ? ', ' + name : ''}!</span>
+          <span className="stand-line"><span aria-hidden="true">{standText.slice(0, standTyped)}</span><span aria-hidden="true" className="to-type">{standText.slice(standTyped)}</span><span className="sr">{standText}</span></span></>;
+        return to ? <a className="stand" data-stand href={to}>{body}<ChevronRight size={18} aria-hidden="true" className="stand-go" /></a>
+          : <button type="button" className="stand plain-button" data-stand onClick={tap}>{body}</button>;
+      })() : null}
       <div className="buddy-row" ref={row}>
         <button type="button" className="buddy-button" aria-expanded={!!say || tell !== null} aria-label={say || tell !== null ? `Close ${helperName()}` : `${helperName()}: tips, questions and Tell me`} onClick={tap}
           onPointerDown={() => { clearTimeout(held.current); held.current = window.setTimeout(() => { longPress.current = true; setSay(null); setTell(''); }, 550); }}
           onPointerUp={() => clearTimeout(held.current)} onPointerLeave={() => clearTimeout(held.current)} onContextMenu={(e) => e.preventDefault()}>
-          <Gullu key={who + mood} mood={mood} size={96} lively video look={look} cue={cue} talking={talking} walker={row} fill={pot} deco={fest?.look} hat={persona().hats && (say?.key === 'streak' || (!!streak && MILESTONES.includes(streak.current)))} />
+          <Gullu key={who + mood} mood={mood} size={104} lively video look={look} cue={cue} talking={talking} fill={pot} deco={fest?.look} hat={persona().hats && (say?.key === 'streak' || (!!streak && MILESTONES.includes(streak.current)))} />
         </button>
-        {feel('streak') && streak && streak.current > 0 ? <a className="streak-chip" href="#/streak" data-streak-chip={streak.current}><Flame size={16} aria-hidden="true" />{streak.current}<span className="sr"> days in a row. Open streak and badges</span></a> : null}
+        <div className="name-row"><a className="name-tag" href="#/wardrobe" aria-label={`${helperName()}'s wardrobe`}>{helperName()}</a>
+        {feel('streak') && streak && streak.current > 0 && !spot ? chip : null}</div>
       </div>
-    </div>
+    </div>,
+    slot,
   );
+  return <>{main}{spot && feel('streak') && streak && streak.current > 0 ? createPortal(chip, spot) : null}</>;
 }

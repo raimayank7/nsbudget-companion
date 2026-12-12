@@ -9,7 +9,7 @@ import { addDays } from './extras';
 export const REST_DAYS = 2;
 export type Day = { date: string; state: 'done' | 'rest' | 'missed' | 'today' };
 /* since: the first day of the current run (a milestone is celebrated once per run) */
-export type Streak = { current: number; best: number; restLeft: number; total: number; days: Day[]; since: string };
+export type Streak = { current: number; best: number; restLeft: number; total: number; days: Day[]; since: string; states: Record<string, Day['state']> };
 
 export function streakOf(dates: Iterable<string>, today: string, rest = REST_DAYS): Streak {
   const done = new Set(dates);
@@ -30,7 +30,7 @@ export function streakOf(dates: Iterable<string>, today: string, rest = REST_DAY
   /* the last 35 days, oldest first, for the little calendar */
   const days: Day[] = [];
   for (let i = 34; i >= 0; i--) { const d = addDays(today, -i); days.push({ date: d, state: states.get(d) ?? (d === today ? 'today' : 'missed') }); }
-  return { since: run ? since : '', current: run, best, restLeft: Math.max(0, rest - (used.get(today.slice(0, 7)) ?? 0)), total: sorted.length, days };
+  return { since: run ? since : '', current: run, best, restLeft: Math.max(0, rest - (used.get(today.slice(0, 7)) ?? 0)), total: sorted.length, days, states: Object.fromEntries(states) };
 }
 
 /* Gullu says something at these streak lengths. */

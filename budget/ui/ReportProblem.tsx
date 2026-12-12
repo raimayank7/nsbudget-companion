@@ -5,12 +5,12 @@ import { Copy, Mail } from 'lucide-react';
 import { WhatsAppMark } from './icons';
 import { useState, useSyncExternalStore } from 'react';
 import { offlineState, onOffline, useUpdate } from '../../shared/offline';
-import { DEV_EMAIL, emailLink, markTold, problems, reportText, setAskAboutProblems, whatsappLink } from '../core/problems';
+import { DEV_EMAIL, currentProblems, emailLink, markTold, reportText, setAskAboutProblems, whatsappLink } from '../core/problems';
 import { say } from './kit';
 
 export function ReportProblemPage() {
   const offline = useSyncExternalStore(onOffline, offlineState);
-  const [list] = useState(problems);
+  const [list] = useState(currentProblems);
   const [done, setDone] = useState(false);
   const text = reportText(list);
   const sent = (): void => { markTold(); setDone(true); };

@@ -6,7 +6,7 @@ import { hooks } from '../core/hooks';
 import { VERSION } from '../version';
 import { LegalPage, LEGAL } from './Legal';
 import { MENU_KEYS, startKeyTips } from './keytips';
-import { X, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChartNoAxesColumn, ChartPie, ChevronRight, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
+import { X, RefreshCw, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChartNoAxesColumn, ChartPie, ChevronRight, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { offlineState, onOffline, useUpdate } from '../../shared/offline';
 import { today } from '../core/money';
@@ -68,14 +68,45 @@ const TOOLS: [string, string, LucideIcon, string][] = [
   ['/calendar', 'Calendar', CalendarDays, 'c1'], ['/debts', 'Loans and lending', HandCoins, 'c3'],
 ];
 
+/* Screens that plan money ahead sit with Budgets and Bills under Plan, not in the Manage list (owner, 12 Dec 2026). Each app
+   still lists them in its own Manage items; only the ones an app has are shown. */
+const PLAN_MORE: Record<string, string> = { '/ahead': 'c6', '/recurring': 'c2', '/planning': 'c1', '/shopping': 'c5', '/summary': 'c8' };
+/* One line under each Plan item, like everyday money apps (owner, 12 Dec 2026: "not close to Tarsi"). */
+const PLAN_LINE: Record<string, string> = {
+  '/budgets': 'Set how much to spend on each category', '/bills': 'Rent, phone and other bills that come back',
+  '/goals': 'Save up for something step by step', '/calendar': 'See every entry and bill by date',
+  '/debts': 'Money you owe and money owed to you', '/ahead': 'Money coming and going in the next days',
+  '/recurring': 'Entries added for you, like salary or SIP', '/planning': 'Trips, savings challenges and tax saving',
+  '/shopping': 'Things to buy, ticked off as you shop', '/summary': 'One page about this month',
+};
+const planOf = (items: Item[]): [string, string, LucideIcon, string][] => items.filter(([to]) => PLAN_MORE[to]).map(([to, name, Icon]) => [to, name, Icon, PLAN_MORE[to]!]);
+const manageOf = (items: Item[]): Item[] => items.filter(([to]) => !PLAN_MORE[to]);
+
+/* A new version (owner, 12 Dec 2026: "every update notification is strict and user can't hide it"): a slim bar at the top
+   with Update and a close button. Closed, it stays away until NSBudget is opened again, and More offers the update instead. */
+const LATER = 'nsbudget-update-later';
+const updateLaterNow = (): boolean => { try { return sessionStorage.getItem(LATER) === '1'; } catch { return false; } };
+const laterUpdate = (): void => { try { sessionStorage.setItem(LATER, '1'); } catch { /* private mode: it stays closed until the page reloads */ } };
+function UpdateBar({ later }: { later: () => void }) {
+  return (
+    <div className="update-bar" data-update role="status">
+      <RefreshCw size={18} aria-hidden="true" /><span>A new version is ready</span>
+      <button type="button" className="main" onClick={useUpdate}>Update</button>
+      <button type="button" className="icon plain-button" data-update-later aria-label="Later" title="Later" onClick={later}><X size={18} aria-hidden="true" /></button>
+    </div>
+  );
+}
+
 function MorePage({ items, offers }: { items: Item[]; offers?: boolean }) {
+  const offline = useSyncExternalStore(onOffline, offlineState);
   return (
     <>
       <h1 tabIndex={-1}>More</h1>
+      {offline.update ? <button type="button" className="news update-row" data-update-more onClick={useUpdate}><RefreshCw size={20} aria-hidden="true" /><span>A new version is ready. Tap to update.</span></button> : null}
       <h2>Plan</h2>
-      <ul className="tools">{TOOLS.map(([to, name, Icon, colour]) => <li key={to}><a href={'#' + to}><span className={'badge ' + colour}><Icon size={24} aria-hidden="true" /></span><strong>{name}</strong></a></li>)}</ul>
+      <ul className="tools plan-list">{[...TOOLS, ...planOf(items)].map(([to, name, Icon, colour]) => <li key={to}><a href={'#' + to}><span className={'badge ' + colour}><Icon size={24} aria-hidden="true" /></span><span className="text"><strong>{name}</strong>{PLAN_LINE[to] ? <small>{PLAN_LINE[to]}</small> : null}</span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>)}</ul>
       <h2>Manage</h2>
-      <ul className="rows menu">{items.map(([to, name, Icon]) => (
+      <ul className="rows menu">{manageOf(items).map(([to, name, Icon]) => (
         <li key={to}><a className="item" href={'#' + to}><span className={'badge ' + (to === '/backup' || to === '/companion' ? 'c1' : 'c8')}><Icon size={20} aria-hidden="true" /></span><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>))}
       </ul>
       {offers ? <><FromUs /><SponsorCard spot={0} /></> : null}
@@ -195,6 +226,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
     return () => document.removeEventListener('visibilitychange', back);
   }, [hasBudget]);
   const offline = useSyncExternalStore(onOffline, offlineState);
+  const [updateLater, setUpdateLater] = useState(updateLaterNow);
   /* On an account or debt page the + and New entry buttons start the entry in that account
      (owner 11 Dec 2026: the page's own Add entry button only repeated the + button). */
   const shownAccount = (route.page === 'account' && route.more !== 'edit') || route.page === 'debt' ? view?.byId.get(route.id) : undefined;
@@ -204,6 +236,8 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
   const first = useRef(true);
   const lastKind = useRef<string>('');
   const here = section(route);
+  const routeNow = useRef(route);
+  routeNow.current = route;
   /* Ctrl+K opens the search, Alt+N adds an entry, Ctrl+S saves the open form and F1 shows the keys. None of them types a letter. */
   useEffect(() => {
     const press = (e: KeyboardEvent): void => {
@@ -224,6 +258,18 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
         const where = (document.activeElement as HTMLElement | null)?.closest('form') ?? main.current;
         const save = [...where.querySelectorAll<HTMLButtonElement>('button[type=submit], form button:not([type]), .save-bar button.main')].find((b) => b.offsetParent && !b.disabled);
         save?.click();
+      } else if (e.key === 'Escape' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && !e.defaultPrevented) {
+        /* Esc steps back like desktop programs (owner, 12 Dec 2026: "Esc isn't working"): first it closes what is open on top
+           (the helper's bubble, an open menu), then it leaves the screen like Back. A search box with text clears itself first. */
+        const at = document.activeElement as HTMLInputElement | null;
+        if (at?.type === 'search' && at.value) return;
+        if (document.querySelector('[data-bubble], [data-tell], [data-quip]')) { dispatchEvent(new Event('nsb-helper-close')); return; }
+        const open = document.querySelector<HTMLDetailsElement>('details[open].menu, details[open][data-menu], .menu-pop details[open]');
+        if (open) { open.open = false; return; }
+        const r = routeNow.current;
+        if (!r.page) return;
+        e.preventDefault();
+        back(section(r));
       } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyN' && !site.viewOnly) {
         e.preventDefault();
         if (location.hash !== '#/new') go('/new');
@@ -326,7 +372,9 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
     }}><Icon size={22} aria-hidden="true" /><span>{name}</span></a>
   );
   const tab: [string, string, LucideIcon][] = site.tab ? [[site.tab.to, tabName, site.tab.Icon]] : [];
-  const sides = [[SIDE[0]![0], [SIDE[0]![1][0]!, ...tab, ...SIDE[0]![1].slice(1)]] as (typeof SIDE)[number], ...SIDE.slice(1), ['Manage', [...MANAGE, ...site.manage]] as (typeof SIDE)[number]];
+  const sides = [[SIDE[0]![0], [SIDE[0]![1][0]!, ...tab, ...SIDE[0]![1].slice(1)]] as (typeof SIDE)[number],
+    [SIDE[1]![0], [...SIDE[1]![1], ...planOf(site.manage).map(([to, name, Icon]) => [to, name, Icon] as Item)]] as (typeof SIDE)[number],
+    ...SIDE.slice(2), ['Manage', manageOf([...MANAGE, ...site.manage])] as (typeof SIDE)[number]];
   return (
     <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '') + (route.page === 'add-account' || route.more === 'edit' || (route.page === 'bill' && route.id === 'new') ? ' form-page' : '')}>
       <div className="titlebar" aria-hidden="true"><img src="./brand/mark-dark.webp" alt="" width="28" height="20" /><span>{site.name}</span><span className="tb-page">{(route.page === 'legal' && (route as { id?: string }).id && LEGAL[(route as { id?: string }).id as string]) || site.pages[route.page]?.title || TITLES[route.page] || ''}</span></div>
@@ -345,14 +393,14 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
         <nav aria-label="Main menu" className="side-nav">{sides.map(([title, items]) => <div key={title} role="group" aria-label={title}><p aria-hidden="true">{title}</p>{items.map(link(false))}</div>)}</nav>
       </header>
       <main ref={main} tabIndex={-1} id="main">
-        {offline.update ? <div className="notice news" data-update><span>An update is ready. Save what you are typing first.</span> <button type="button" onClick={useUpdate}>Use the update</button></div> : null}
+        {offline.update && !updateLater ? <UpdateBar later={() => { laterUpdate(); setUpdateLater(true); }} /> : null}
         {site.bar}
         {site.Background ? <site.Background view={view} /> : null}
         <div key={kind || pageKey} data-route={route.key} className={'page on-' + (route.page || 'home')}>{kind ? <Workspace route={route} view={view} kind={kind} hide={hide} site={site} /> : <Page route={route} view={view} hide={hide} site={site} />}</div>
         <p className="print-credit" aria-hidden="true">Made with NSBudget · Designed &amp; Developed by: Nivesh Sahayak · www.niveshsahayak.in</p>
       </main>
       <StatusBar />
-      <nav aria-label="Main menu" className="bottom" style={{ gridTemplateColumns: `repeat(${NAV.length + tab.length}, 1fr)` }}>
+      <nav aria-label="Main menu" className="bottom" style={{ gridTemplateColumns: `repeat(${NAV.length + tab.length}, minmax(0,1fr)) minmax(52px,64px)` }}>
         {[...NAV.slice(0, 4), ...tab, ...NAV.slice(4)].map(link(true))}
         <a className="plus" href={newHref} aria-haspopup="dialog" onClick={(e) => {
           /* Owner 11 Dec 2026: + first asks what kind of entry, then opens that form. */
@@ -360,7 +408,11 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
           setAsking(true);
         }}><Plus size={28} aria-hidden="true" /><span className="sr">New entry</span></a>
       </nav>
-      {asking ? <dialog ref={(d) => { if (d && !d.open) d.showModal(); }} className="plus-menu" aria-label="New entry" onClose={() => setAsking(false)} onClick={(e) => { if (e.target === e.currentTarget) setAsking(false); }}>
+      {asking ? <dialog ref={(d) => { if (d && !d.open) {
+        /* the ✕ and the three choices line up with the real + (in the phone's bottom bar its place depends on the screen width) */
+        const p = [...document.querySelectorAll('nav.bottom a.plus, a.plus')].map((x) => x.getBoundingClientRect()).find((r) => r.width > 0);
+        if (p && p.width) { d.style.setProperty('--px', Math.round(innerWidth - p.right + p.width / 2) + 'px'); d.style.setProperty('--py', Math.round(innerHeight - p.bottom + p.height / 2) + 'px'); }
+        d.showModal(); } }} className="plus-menu" aria-label="New entry" onClose={() => setAsking(false)} onClick={(e) => { if (e.target === e.currentTarget) setAsking(false); }}>
         {/* Three separate round buttons in a line straight above the + (owner 11 Dec 2026: no box around them). */}
         <div className="pm-list">{PLUS.map(([tab, name, Icon], i) => <a key={tab} className={'pm-' + tab} style={{ '--i': PLUS.length - 1 - i } as React.CSSProperties} href={newHref + (newHref.includes('?') ? '&' : '?') + 'tab=' + tab} onClick={() => setAsking(false)}><span className="pm-name">{name}</span><span className="pm-ic"><Icon size={24} aria-hidden="true" /></span></a>)}</div>
         <button type="button" className="pm-close main" onClick={() => setAsking(false)}><X size={28} aria-hidden="true" /><span className="sr">Close</span></button>

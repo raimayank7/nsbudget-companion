@@ -235,12 +235,15 @@ export function Messages() {
   }, () => message);
   useEffect(() => {
     if (!m.text) return;
-    const t = setTimeout(() => say(''), m.batch ? 10_000 : 6000);
+    /* short, like an Android snackbar (owner, 12 Dec 2026: Undo stayed too long, and a deleted item is in Trash anyway) */
+    const t = setTimeout(() => say(''), m.text.length > 60 ? 6000 : 4000);
     return () => clearTimeout(t);
   }, [m]);
   return (
-    <div className="toast"><div role="status" data-toast>{m.text ? <p key={m.n} className={m.text.length > 60 ? 'long' : undefined}>{/saved|added|undone/i.test(m.text) && !/not/i.test(m.text) ? <CheckCircle2 size={20} aria-hidden="true" /> : null}<span>{m.text}</span></p> : null}</div>
-      {m.batch ? <button type="button" data-undo onClick={() => void undo(m.batch).then((r) => say(r.ok ? 'Change undone.' : r.text), () => say('That could not be undone. Nothing was changed.'))}>Undo</button> : null}</div>
+    /* one bar with the message and Undo inside it, like an Android snackbar (owner, 12 Dec 2026: two boxes looked like two pop-ups).
+       Tapping the message closes it early. */
+    <div className="toast"><div role="status" data-toast className={m.text ? 'snack' : undefined}>{m.text ? <p key={m.n} className={m.text.length > 60 ? 'long' : undefined} onClick={() => say('')}>{/saved|added|undone/i.test(m.text) && !/not/i.test(m.text) ? <CheckCircle2 size={20} aria-hidden="true" /> : null}<span>{m.text}</span>
+      {m.batch ? <button type="button" className="plain-button" data-undo onClick={(e) => { e.stopPropagation(); void undo(m.batch).then((r) => say(r.ok ? 'Change undone.' : r.text), () => say('That could not be undone. Nothing was changed.')); }}>Undo</button> : null}</p> : null}</div></div>
   );
 }
 
@@ -488,7 +491,7 @@ export function Ask({ button, question, yes, act, danger, disabled, main }: { bu
   }, [open]);
   if (!open) return <button type="button" ref={first} className={main ? 'main' : danger ? 'danger' : ''} disabled={disabled} onClick={() => setOpen(true)}>{button}</button>;
   return (
-    <div className="ask" role="group" aria-label={question} tabIndex={-1} ref={box} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+    <div className="ask" role="group" aria-label={question} tabIndex={-1} ref={box} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); } }}>
       <p>{question}</p>
       <div className="row">
         <button type="button" className={danger ? 'danger full' : 'main'} disabled={disabled} onClick={() => {

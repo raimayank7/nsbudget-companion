@@ -1,5 +1,5 @@
 /* One form for every kind of entry. Bills and saved entries use the same parts. */
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Camera, Copy, MessageSquareText, Mic, Repeat2, SplitSquareHorizontal, Trash2, X, type LucideIcon } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpDown, ArrowUpRight, Camera, Copy, MessageSquareText, Mic, Repeat2, SplitSquareHorizontal, Trash2, X, type LucideIcon } from 'lucide-react';
 
 /* Spending, income and transfers each have their own colour, sign and title (owner 11 Dec 2026), the same as on the + menu */
 const KINDS: Partial<Record<Tab, [string, LucideIcon]>> = { spend: ['New spending', ArrowUpRight], income: ['New income', ArrowDownLeft], move: ['New transfer', ArrowLeftRight] };
@@ -146,6 +146,8 @@ function MainFields({ view, f, set, first, tabs, links, pad = 0 }: Parts<Form> &
       {f.tab === 'move' ? <>
         <p className="help">Save, invest, pay a card bill or loan, lend or borrow. Moving your own money is not income or spending.</p>
         <Choose label="From" name="account" value={f.account} set={(account) => set({ account })} options={money} help={help(view.byId.get(f.account), 'from')} />
+        {/* owner, 12 Dec 2026: picked From and To the wrong way round? One tap on the round icon between them swaps them */}
+        <div className="swap-ft"><button type="button" className="icon" data-swap aria-label="Swap From and To" title="Swap From and To" disabled={!f.account && !f.to} onClick={() => set({ account: f.to, to: f.account })}><ArrowUpDown size={22} aria-hidden="true" /></button></div>
         <Choose label="To" name="to" value={f.to} set={(x) => set({ to: x })} options={all(isMoney, f.to)} help={help(to, 'to')} />
         {loan ? <Tick label="I do not know the interest and fees yet" help="For now, the full payment will reduce the loan balance. The entry will be marked Needs details, so you can correct it later." name="unknown" on={f.costUnknown} set={(costUnknown) => set({ costUnknown })} /> : null}
         {loan && f.costUnknown ? null : <>

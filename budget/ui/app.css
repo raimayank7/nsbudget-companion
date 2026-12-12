@@ -1,5 +1,4 @@
 @import '@fontsource-variable/plus-jakarta-sans/wght.css';
-@import '@fontsource-variable/fraunces/wght.css';
 @import '@fontsource-variable/inter/wght.css';
 @import '@fontsource-variable/figtree/wght.css';
 @import '@fontsource-variable/manrope/wght.css';
@@ -7,7 +6,7 @@
   --bg:#f7f4ec;--card:#fffdf8;--band:#f1ebdd;--ink:#1a1f1c;--soft:#545a51;--line:#857f70;--thin:#e8dfcc;--field:#fffdf8;--sat:52%;--tint:92%;--tone:29%;--amber:#b7791f;--c-in:#00897a;--c-out:#bd6418;
   --ac:#0b5f56;--ac-soft:#e3efe9;--on:#fff;--bad:#a3132a;--bad-soft:#fdecee;--warn:#7a4700;--warn-soft:#fff3dc;--in:#0b5f56;--shadow:0 2px 10px #3a2c0a12;
   --gold:#c4952f;--gold-hi:#e7c56d;--gold-ink:#1f1605;--deep:#05302b;--deep2:#063a34;--deep3:#04241f;--hero-hi:#13877a;--on-deep:#cfe8e2;--side-ink:#b9d6d0;--side-dim:#7fa79f;--bar-ink:#9fc7bf;--gold-text:#f3d58a;
-  --font:"Plus Jakarta Sans Variable";--font-head:"Fraunces Variable";
+  --font:"Plus Jakarta Sans Variable";--font-head:"Plus Jakarta Sans Variable";
   --r:12px;--bar:68px;--ease:cubic-bezier(.2,.7,.2,1);interpolate-size:allow-keywords;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){
   --c-in:#11a08a;--c-out:#d27c2b;color-scheme:dark;--bg:#0a1513;--card:#10201d;--band:#152a26;--ink:#e9f1ee;--soft:#a8beb8;--line:#6f8c86;--thin:#22403a;--field:#0c1a17;--sat:36%;--tint:20%;--tone:80%;--amber:#f0b24c;
@@ -371,7 +370,8 @@ button.wide{width:100%;max-width:420px}.or{max-width:420px;margin:12px 0;text-al
 
 /* Rich teal and gold (owner's choice, 2 Dec 2026): the colours of the NS logo. Dark teal menus, gold for the main action. */
 body{font-family:var(--font),system-ui,"Segoe UI",Roboto,sans-serif;font-size:1rem;font-feature-settings:"tnum" 0}
-h1,h2,h3{font-family:var(--font-head),Georgia,serif;font-weight:620;letter-spacing:-.01em}h1{letter-spacing:-.015em}
+/* One font for the whole app, headings too, whichever style is chosen (owner, 12 Dec 2026: two font styles on one screen) */
+h1,h2,h3{font-family:var(--font-head),system-ui,sans-serif;font-weight:750;letter-spacing:-.015em}h1{letter-spacing:-.015em}
 kbd,.keep,code,pre,textarea{font-family:var(--font),system-ui,sans-serif}.keep{font-variant-numeric:tabular-nums slashed-zero;letter-spacing:.04em}
 h1{font-size:1.6rem}.amount,.huge,.money input,td.n{font-variant-numeric:tabular-nums lining-nums}
 .home .huge .amount{font-weight:750;letter-spacing:-.02em}
@@ -475,7 +475,7 @@ kbd{display:inline-block;font:600 .8rem var(--font),system-ui,sans-serif;padding
 :root[data-font=friendly]{--font:"Figtree Variable";--font-head:"Figtree Variable"}:root[data-font=friendly] :is(h1,h2,h3){font-weight:750;letter-spacing:-.01em}
 :root[data-font=clear]{--font:"Manrope Variable";--font-head:"Manrope Variable"}:root[data-font=clear] :is(h1,h2,h3){font-weight:750;letter-spacing:-.015em}
 :root[data-font=device]{--font:system-ui;--font-head:system-ui}:root[data-font=device] :is(h1,h2,h3){font-weight:700;letter-spacing:0}
-:root[data-size=large]{font-size:112.5%}:root[data-size=larger]{font-size:125%}
+
 .look-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 14px}
 .look-pick label{display:block;position:relative;cursor:default}.look-pick input{position:absolute;inset:0;width:1px;height:1px;min-height:0;margin:0;padding:0;opacity:0;pointer-events:none}
 .look-pick label>span{display:flex;flex-direction:column;gap:8px;padding:10px;border:2px solid var(--thin);border-radius:14px;background:var(--card);font-weight:650;font-size:.92rem;min-height:44px}
@@ -496,7 +496,7 @@ kbd{display:inline-block;font:600 .8rem var(--font),system-ui,sans-serif;padding
 .scroll-x th{white-space:nowrap}
 /* Owner 3 Dec: on a computer with a mouse, sizes like desktop software (14 px text, 36-40 px rows). Phones and touch screens keep the larger sizes. */
 @media(min-width:960px) and (pointer:fine){
-  :root{font-size:87.5%}:root[data-size=large]{font-size:100%}:root[data-size=larger]{font-size:112.5%}
+  :root{font-size:87.5%}
   body{font-size:1rem!important}
   button,.button,input,select{min-height:36px}button,.button{padding:6px 14px}input,select{padding:6px 10px}
   .tick{min-height:34px}.tabs span,.tabs a,.chips span,.more summary,.info summary,.news a,.head>a:not(.button),.quick a,.info li a,.marked a{min-height:34px}
@@ -714,7 +714,7 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 /* Phone sizes like everyday Android budget apps (owner 6 Dec 2026: "comparing to Tarsi, Money Manager and TimelyBills they are
    still big"): 14 px text, 20 px page titles, 16 px headings, buttons and fields 44 px (the smallest comfortable tap area). */
 @media not ((min-width:960px) and (pointer:fine)){
-  :root{font-size:87.5%}:root[data-size=large]{font-size:100%}:root[data-size=larger]{font-size:112.5%}
+  :root{font-size:87.5%}
   h1{font-size:1.43rem!important}h2{font-size:1.14rem}h3{font-size:1rem}
   button,.button{min-height:44px;padding:7px 14px}input,select{min-height:44px;padding:8px 11px}
   .tick{min-height:44px}.news,.more summary,.actions a,.toast button,.file-open,.date-tile,.chart figcaption>div{min-height:44px}
@@ -795,7 +795,7 @@ html[data-still] .quip{animation:none}@media (prefers-reduced-motion:reduce){.qu
 .safe{margin:2px 0 8px}.safe-line{font:inherit;color:inherit;text-align:left;padding:6px 0;min-height:44px;text-decoration:underline dotted;text-underline-offset:3px}.safe-more{font-size:.92em;background:var(--card);color:var(--ink);border-radius:var(--r);padding:8px 12px;margin-top:4px}.safe-more ul{margin:6px 0 0}
 .hero .plain-button.safe-line{color:#fff}
 /* the general button look (card gradient) must not reach these coloured buttons: in dark mode the Trash label and Undo were dark on dark (owner screenshots 7 Dec 2026) */
-.swipe .to-trash:is(button){background:#b42318!important;color:#fff!important}.toast button{background:var(--ac)!important;border-color:var(--ac)!important;color:var(--on)!important}
+.swipe .to-trash:is(button){background:#b42318!important;color:#fff!important}.toast button:not([data-undo]){background:var(--ac)!important;border-color:var(--ac)!important;color:var(--on)!important}
 /* phone walk 7 Dec 2026: the safe-to-spend line read as three columns (the button laid its words out side by side); the report card grade was dark on dark */
 .hero .plain-button.safe-line{display:block;text-align:left;line-height:1.4;border:0!important;box-shadow:none!important;background:none!important;padding:4px 0;width:100%}.hero .plain-button.safe-line strong{display:inline}
 .rc-grade{color:#8a5f0f}[data-theme=dark] .rc-grade{color:var(--gold-text)}
@@ -1259,3 +1259,182 @@ main:has([name=tab]:checked) [name=amount]{color:var(--kind)}
 .copies small{color:var(--soft);font-size:.86rem}.copies .row{margin:0;gap:8px;flex-wrap:nowrap}.copies .row button{min-height:44px}
 .send-out{border:1px solid var(--thin);border-left:4px solid var(--gold);border-radius:var(--r);background:var(--card);padding:12px 16px;margin:0 0 16px}
 .send-out h2{margin:0 0 4px}.send-out p{margin:0 0 10px}.send-out .row{margin:0;flex-wrap:wrap}
+
+/* Transfer: a round icon between From and To swaps them in one tap (owner, 12 Dec 2026). It sits in the middle of the gap
+   between the two boxes: .94rem is half the To label's height, so it follows the text size setting. */
+.swap-ft{display:flex;justify-content:center;height:0;position:relative;z-index:2;margin:2px 0}
+.swap-ft button{width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;display:grid;place-items:center;transform:translateY(calc(-50% + .94rem));
+  background:var(--k-move,var(--accent));color:var(--card);border:3px solid var(--bg);box-shadow:0 4px 12px rgb(0 0 0/.18);transition:transform .25s}
+.swap-ft button:active:not(:disabled){transform:translateY(calc(-50% + .94rem)) rotate(180deg);background:var(--k-move,var(--accent))}
+.swap-ft button:disabled{opacity:.45}
+
+/* Help and the legal pages while they open: a few soft bars where the text will be, instead of a jump (owner, 12 Dec 2026) */
+.legal-wait{display:grid;gap:12px;margin:8px 0 24px}.legal-wait span{display:block;height:64px;border-radius:var(--r);background:var(--band);animation:legal-pulse 1.2s ease-in-out infinite alternate}
+.legal-wait span:nth-child(2){height:48px}.legal-wait span:nth-child(3){height:80px}.legal-wait span:nth-child(4){height:48px;width:70%}
+@keyframes legal-pulse{to{opacity:.45}}@media(prefers-reduced-motion:reduce){.legal-wait span{animation:none}}
+
+/* Home's top (owner, 12 Dec 2026): no visible title. The date sits beside the logo (on a computer, at the right of the helper's
+   row), Hide amounts sits in the Ready to spend card, and the whole row under the logo is the helper's own place: it never floats
+   over a card. Its short words and speech bubble appear beside it, in the row, not over the page. These rules undo the floating
+   corner (.buddy above): no fixed position, no stepping aside for notes, no ducking while scrolling. */
+.home-logo{display:flex;align-items:center;justify-content:space-between;gap:12px}@media(min-width:960px){.home-logo{display:none}}
+.home-date{margin:0;color:var(--soft);font-size:.92rem;white-space:nowrap}
+.home-date.wide{display:none}
+@media(min-width:960px){.home-date.wide{display:block;margin-left:auto;align-self:flex-start}}
+.home .home-head{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;margin:0 0 10px}
+.buddy-slot{flex:1 1 auto;min-width:0;position:relative}.buddy-slot:empty{display:none}
+.buddy.docked,body .buddy.docked{position:relative;left:auto;right:auto;bottom:auto;transform:none!important;opacity:1!important;visibility:visible!important;
+  display:flex;flex-direction:row;align-items:center;gap:10px;z-index:auto;pointer-events:auto}
+.buddy.docked .buddy-row{order:-1;flex:none;position:relative;transform:none!important;opacity:1}
+.buddy.docked .buddy-button{width:84px;height:84px}
+.buddy.docked .streak-chip{position:absolute;right:-6px;bottom:-4px;margin:0;min-height:26px;padding:1px 7px 1px 5px;font-size:.8rem}
+.buddy.docked .bubble,.buddy.docked .quip{position:relative;flex:0 1 auto;min-width:0;max-width:min(460px,100%);margin:0;border-radius:16px 16px 16px 4px;transform-origin:0 50%}
+.buddy.docked .bubble{flex:1 1 auto;padding-right:54px}
+.buddy.docked .quip{white-space:normal;color:var(--bg);font-size:.92rem}
+@media(max-width:959px){body:has(.buddy.docked) main:not(.setup,.gate,.lock){padding-bottom:calc(var(--bar) + 24px + env(safe-area-inset-bottom))}}
+html[data-kb] .buddy.docked{display:flex}
+/* Hide amounts: the eye in the top corner of the Ready to spend card, opposite its heading */
+.home .hero{position:relative}.home .hero h2{padding-right:48px}
+.home .hero .hero-hide{position:absolute;top:6px;right:6px;width:44px;height:44px;min-height:44px;padding:0;margin:0;color:inherit;border:0;background:none;box-shadow:none;border-radius:50%}
+.home .hero .hero-hide span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.home .hero .hero-hide:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+
+/* The message bar: one dark bar with the message and Undo inside it, like an Android snackbar (owner, 12 Dec 2026) */
+.toast [data-toast]{pointer-events:auto}
+.toast p{cursor:default}
+.toast p button[data-undo]{margin:-8px -6px -8px auto;padding:8px 12px;min-height:44px;background:none!important;border:0!important;box-shadow:none!important;color:#f0c86a;font-weight:800;letter-spacing:.04em;text-transform:uppercase;animation:none}
+.toast p button[data-undo]:hover,.toast p button[data-undo]:active{background:color-mix(in srgb,currentColor 14%,transparent)}
+.toast p:has(button[data-undo]){width:100%}
+:root[data-theme=dark] .toast p button[data-undo]{color:#7a4a00}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .toast p button[data-undo]{color:#7a4a00}}
+/* A new version: a slim bar that can be closed (owner, 12 Dec 2026) */
+.update-bar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:6px 6px 6px 14px;border-radius:var(--r);background:var(--card);border:1px solid var(--thin);box-shadow:var(--shadow)}
+.update-bar>span{flex:1 1 auto;font-weight:650;font-size:.95rem}
+.update-bar>svg{flex:none;color:var(--c-in)}
+.update-bar .main{min-height:40px;padding:6px 16px}
+.update-bar .icon{width:40px;min-height:40px;flex:none}
+.update-row{width:100%;justify-content:flex-start;gap:10px;margin:0 0 14px;text-align:left}
+
+/* App feel like everyday money apps (owner, 12 Dec 2026: "doesn't even close to Tarsi"):
+   light bottom bar with the + inside it, white cards with soft shadows on a lighter page, one row of light filter chips,
+   Plan items as rows with a line under each. Dark mode keeps its own colours. */
+:root:is(:not([data-palette]),[data-palette=teal])[data-theme=light]{--bg:#f4f5f1;--card:#fff;--field:#fff;--thin:#e6e8e1;--shadow:0 1px 2px #1a2a200a,0 4px 16px #1a2a200d}
+@media(prefers-color-scheme:light){:root:is(:not([data-palette]),[data-palette=teal]):not([data-theme=dark]){--bg:#f4f5f1;--card:#fff;--field:#fff;--thin:#e6e8e1;--shadow:0 1px 2px #1a2a200a,0 4px 16px #1a2a200d}}
+section:not(.bare,.list),.rows,.period,.tools a{border-color:transparent;border-radius:18px}
+[data-theme=dark] :is(section:not(.bare,.list),.rows,.period,.tools a){border-color:var(--thin)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(section:not(.bare,.list),.rows,.period,.tools a){border-color:var(--thin)}}
+.day-head{border-color:transparent;background:transparent;padding-left:6px}
+@media(max-width:959px){
+  .bottom{background:var(--card);border-top:1px solid var(--thin);box-shadow:0 -4px 18px #1a2a200f;align-items:center}
+  .bottom a{color:var(--soft);font-size:.72rem;letter-spacing:-.01em}
+  .bottom a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bottom a[aria-current]{color:var(--ac)}.bottom a:not(.plus)::before{background:var(--ac-soft);width:52px;margin-left:-26px}
+  .bottom{padding-right:calc(10px + env(safe-area-inset-right))}
+  .bottom .plus{position:static;justify-self:center;width:52px;height:52px;min-height:0;display:grid;place-items:center;box-shadow:0 4px 12px #0b5f5640}
+  html[data-away] .bottom .plus:not(:focus-visible){transform:none;opacity:1;pointer-events:auto}
+  .plus-menu .pm-list{bottom:calc(var(--bar) + 18px + env(safe-area-inset-bottom))}
+  dialog.plus-menu button.pm-close{right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:52px;height:52px}
+  .toast{right:16px}
+  /* Entries: one row of chips that scrolls sideways */
+  .filter-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:2px 16px 4px;flex-wrap:nowrap}
+  .filter-row::-webkit-scrollbar{display:none}
+  .filter-row .chips{display:flex;flex-wrap:nowrap;gap:8px;margin:0;flex:none}
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bottom .plus{box-shadow:0 4px 12px #0007}}
+.filter-row .chips span{background:var(--card);border:1px solid var(--thin);color:var(--ink);box-shadow:none;font-weight:600;white-space:nowrap}
+.filter-row .chips input:checked+span{background:var(--ac-soft);border-color:var(--ac);color:var(--ac)}
+/* Plan: rows with a line under each */
+.tools.plan-list{display:grid;grid-template-columns:1fr;gap:10px}
+.tools.plan-list a{display:flex;align-items:center;gap:14px;padding:14px 14px 14px 12px;min-height:68px;background:var(--card);box-shadow:var(--shadow);text-decoration:none;color:var(--ink)}
+.tools.plan-list .text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tools.plan-list small{color:var(--soft);font-size:.85rem;line-height:1.3}
+.tools.plan-list .go{color:var(--line);flex:none}
+@media(min-width:700px){.tools.plan-list{grid-template-columns:1fr 1fr}}
+.search input{background:var(--card);border-color:var(--thin);border-radius:14px;box-shadow:var(--shadow)}
+
+/* Home stage for the helper (owner, 12 Dec 2026: "the character and the space allotted to it"): a teal band across the screen,
+   a bigger helper stepping out of its top, and a light speech box with the helper's name, a greeting and one useful line. */
+.home .home-head:has(.buddy){position:relative;align-items:flex-end;min-height:118px;margin:34px calc(-16px - env(safe-area-inset-left)) 16px;padding:0 calc(14px + env(safe-area-inset-right)) 12px calc(14px + env(safe-area-inset-left));
+  background:linear-gradient(100deg,var(--ac),color-mix(in srgb,var(--ac) 78%,#fff));border-radius:0}
+@media(min-width:960px){.home .home-head:has(.buddy){margin:30px 0 18px;border-radius:20px;padding:0 18px 12px 12px}.home .home-head .home-date.wide{align-self:flex-start;margin-top:12px;color:#d9f1ec}}
+.home .buddy.docked{align-items:flex-end;gap:6px;width:100%}
+.home .buddy.docked .buddy-row{margin-top:-40px;align-self:flex-end}
+.home .buddy.docked .buddy-button{width:108px;height:108px;filter:drop-shadow(0 4px 8px #0004)}
+.home .buddy.docked .streak-chip{right:2px;bottom:2px}
+.stand{position:relative;flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin:0 0 4px;padding:9px 34px 10px 13px;text-align:left;
+  background:#ffffffeb;color:#16322d;border:0;border-radius:16px 16px 16px 4px;box-shadow:0 4px 14px #0002;text-decoration:none;font-weight:500;min-height:0;white-space:normal}
+.stand::before{content:"";position:absolute;left:-7px;bottom:10px;border:8px solid transparent;border-right-color:#ffffffeb;border-left:0}
+.stand:hover{background:#fff;filter:none}
+.stand-who{color:#0b5f56;font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.stand-hello{font-weight:750;font-size:.98rem;color:#0f2723}
+.stand-line{font-size:.88rem;line-height:1.35;color:#2b423d}
+.stand-line .to-type{visibility:hidden}
+.stand-go{position:absolute;right:10px;top:50%;margin-top:-9px;color:#0b5f56}
+.home .buddy.docked :is(.bubble,.quip){align-self:flex-end;margin-bottom:4px}
+.home .buddy.docked .quip{background:#ffffffeb;color:#0f2723}
+[data-theme=dark] .home .home-head:has(.buddy){background:linear-gradient(100deg,var(--deep2),color-mix(in srgb,var(--deep2) 70%,var(--ac)))}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .home .home-head:has(.buddy){background:linear-gradient(100deg,var(--deep2),color-mix(in srgb,var(--deep2) 70%,var(--ac)))}}
+html[data-still] .stand{animation:none}@media (prefers-reduced-motion:reduce){.stand{animation:none}}
+.buddy.docked .stand,.buddy.docked .stand:hover,.buddy.docked .stand:active{background:#fffffff2!important;color:#16322d!important;opacity:1;border:0;box-shadow:0 4px 14px #0002;font-size:1rem;justify-content:flex-start}
+.buddy.docked .stand .stand-line{color:#2b423d}.buddy.docked .stand .stand-hello{color:#0f2723}.buddy.docked .stand .stand-who{color:var(--deep)}
+@media(max-width:380px){.bottom{gap:0;padding-left:calc(4px + env(safe-area-inset-left));padding-right:calc(6px + env(safe-area-inset-right))}.bottom a{font-size:.66rem;letter-spacing:-.02em}.bottom .plus{width:48px;height:48px}}
+.home .buddy.docked .bubble{background:#fffffff2!important;color:#16322d!important;border:0;box-shadow:0 4px 14px #0002;opacity:1}
+.home .buddy.docked .bubble :is(p,label,.help){color:#16322d}.home .buddy.docked .bubble .close{color:#16322d}
+.home .buddy.docked .bubble-more .plain-button{color:#0b5f56}
+
+/* Name tag under the helper, streak flame beside it; the chosen place behind the band (owner, 12 Dec 2026) */
+.home .buddy.docked .buddy-row{flex-direction:column;align-items:center;gap:0}
+.name-row{display:flex;align-items:center;gap:5px;margin-top:-6px;position:relative;z-index:1}
+.name-tag{padding:2px 10px;border-radius:999px;background:#ffffffeb;color:#0f2723;font-size:.74rem;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 6px #0003}
+.home .buddy.docked .name-row .streak-chip{position:static;margin:0;min-height:22px;padding:0 7px 0 5px;font-size:.76rem}
+.home .home-head:has(.buddy){min-height:146px;background-size:cover;background-position:center 70%;transition:background-image .4s}
+.home .home-head[data-place]{background-image:linear-gradient(180deg,#0000 55%,#0006),var(--place)}
+[data-theme=dark] .home .home-head[data-place]{background-image:linear-gradient(180deg,#0003,#0008),var(--place)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .home .home-head[data-place]{background-image:linear-gradient(180deg,#0003,#0008),var(--place)}}
+.home .home-head[data-place] .buddy-button{filter:drop-shadow(0 0 2px #fff9) drop-shadow(0 5px 9px #0006)}
+.home .home-head[data-place] .home-date.wide{color:#fff;text-shadow:0 1px 4px #000a}
+.logo-end{display:flex;align-items:center;gap:10px}.streak-spot:empty{display:none}
+.streak-spot .streak-chip{position:static;margin:0;min-height:30px;padding:2px 10px 2px 8px;border-radius:999px;font-size:.88rem;font-weight:750;box-shadow:none}
+.band-top{display:none}
+@media(min-width:960px){.home .home-head:has(.buddy) .band-top{display:flex;align-items:center;gap:10px;align-self:flex-start;margin-top:12px}.home .home-head .band-top .home-date.wide{margin:0}}
+
+/* Streak page (owner, 12 Dec 2026: its own page, short) */
+.streak-page,.wardrobe-page{max-width:720px}
+.flame-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 16px;padding:18px 18px 14px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#8f2d0a,#b83c0b 55%,#c94a12);box-shadow:0 8px 24px #9a341240;margin:0 0 10px}
+.flame-card .flame-big{color:#fff3d6;filter:drop-shadow(0 2px 6px #0003)}
+.flame-now{margin:0;display:flex;flex-direction:column}.flame-now strong{font-size:2.6rem;line-height:1;font-weight:800;letter-spacing:-.02em}.flame-now span{font-weight:700}.flame-now small{opacity:.9}
+.flame-card dl{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 0;padding-top:10px;border-top:1px solid #ffffff40}
+.flame-card dl div{min-width:0}.flame-card dt{font-size:.78rem;opacity:.9}.flame-card dd{margin:0;font-weight:800;font-size:1.05rem}
+.next-unlock{display:flex;align-items:center;gap:14px;padding:12px 14px;margin:0 0 14px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);color:var(--ink);text-decoration:none}
+.next-unlock img{width:64px;height:64px;object-fit:cover;border-radius:14px;background:var(--band);flex:none}
+.next-unlock span{flex:1;min-width:0;display:flex;flex-direction:column}.next-unlock small{color:var(--soft)}.next-unlock strong{font-size:1.05rem}
+.streak-cal .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}.streak-cal h2{margin:0;font-size:1.05rem}
+.streak-cal .streak-days,.streak-cal .streak-week{max-width:none}
+.streak-days .sd-later{background:transparent;border:1px dashed var(--thin);color:var(--line)}
+.badges + .ward-more,.ward-more{display:block;margin:8px auto 0;color:var(--ac);font-weight:700}
+h2 .count{font-weight:600;color:var(--soft);font-size:.85rem;margin-left:6px}
+/* Wardrobe page */
+.ward-who{max-width:320px;margin:0 0 10px}
+.ward-stage.big{height:300px;border-radius:22px;background-size:cover;background-position:center 70%;margin:0 0 8px}
+.ward-stage .stage-name{position:absolute;left:50%;bottom:8px;translate:-50% 0;z-index:2}
+.name-tag{text-decoration:none}
+.ward-keep{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:48px;margin:0 0 12px}.ward-keep .help{margin:0}
+.ward-tabs{margin:0 0 8px}
+.ward-sub{font-size:.95rem;color:var(--soft);margin:14px 2px 6px}
+.ward-item.locked img{filter:grayscale(.6) blur(1.5px) brightness(1.05);opacity:.75}
+.ward-item.chosen{outline:2px solid var(--gold);outline-offset:-2px}
+.ward-item[aria-checked=true]{box-shadow:0 0 0 3px var(--ac) inset}
+.ward-sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:0;margin:0 0 14px;list-style:none}
+.ward-set{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:120px;padding:12px;border-radius:18px;overflow:hidden;color:#fff;background:linear-gradient(180deg,#0000 25%,#000a),var(--deep) center/cover}
+.ward-set{background-image:linear-gradient(180deg,#0000 25%,#000b),var(--set-pic,none)}
+.ward-set strong{font-size:1.05rem}.ward-set small{opacity:.92}
+.ward-set .set-pics{position:absolute;top:8px;right:8px;display:flex;gap:2px}.ward-set .set-pics img{filter:drop-shadow(0 2px 4px #0006)}
+.flame-card :is(small,dt,dd,span,strong){color:#fff!important;opacity:1}.flame-card small,.flame-card dt{color:#ffe9d6!important}
+.ward-set :is(strong,small){color:#fff!important;text-shadow:0 1px 3px #000c}.ward-set small{color:#f3f3f3!important}
+.name-tag{display:inline-flex;align-items:center;min-height:28px;padding:0 13px}
+.home-logo{flex-wrap:wrap;row-gap:4px}.logo-end{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.flame-card{background:linear-gradient(135deg,#8a2b09,#a8380b 55%,#b23f0d)}.flame-card small,.flame-card dt{color:#fff!important}
+.streak-days .sd-later{color:var(--soft)}
+/* + menu lined up with the real + button (Shell sets --px, --py: its centre from the right and bottom edges), 12 Dec 2026 */
+dialog.plus-menu[style*='--px'] button.pm-close{right:calc(var(--px) - 26px);bottom:calc(var(--py) - 26px);width:52px;height:52px}
+dialog.plus-menu[style*='--px'] .pm-list{right:calc(var(--px) - 29px);bottom:calc(var(--py) + 26px + 18px)}

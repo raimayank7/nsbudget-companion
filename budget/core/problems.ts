@@ -6,6 +6,8 @@ export type Trouble = { at: string; what: string; where: string; v: string };
 const KEY = 'nsbudget-problems';
 const TOLD = 'nsbudget-problems-told';
 const QUIET = 'nsbudget-problems-quiet';
+const SEEN = 'nsbudget-problems-seen';   /* {v, at}: the version running now and when it was first opened */
+const KEEP_OLD_DAYS = 30;
 export const DEV_WHATSAPP = '918054009300';
 export const DEV_EMAIL = 'loveraimfd@gmail.com';
 let version = '';
@@ -16,8 +18,35 @@ const NOISE = [/failed to fetch/i, /load failed/i, /networkerror/i, /network req
   /^undefined$|^null$/i, /importing a module script failed|failed to fetch dynamically imported module/i];
 export const isNoise = (what: string): boolean => !what.trim() || NOISE.some((re) => re.test(what));
 
-export function startProblemLog(v: string): void {
+/* Owner 12 Dec 2026: a problem may be fixed by an update, but the device cannot know that. So after an update, problems noted by an
+   older version step aside: they are not mentioned or sent, are shown apart as "may already be fixed", and go 30 days after the
+   update. If the same thing happens again in the new version, it is noted as a new problem. */
+export function setProblemVersion(v: string, now = new Date()): void {
   version = v;
+  try {
+    const seen = JSON.parse(localStorage.getItem(SEEN) || '{}') as { v?: string; at?: string };
+    if (seen.v !== v) localStorage.setItem(SEEN, JSON.stringify({ v, at: now.toISOString() }));
+  } catch { /* fine */ }
+  tidyOld(now);
+}
+const isOld = (t: Trouble): boolean => !!version && !!t.v && t.v !== version;
+function tidyOld(now = new Date()): void {
+  try {
+    const seen = JSON.parse(localStorage.getItem(SEEN) || '{}') as { at?: string };
+    if (!seen.at || now.getTime() - Date.parse(seen.at) < KEEP_OLD_DAYS * 86400000) return;
+    const all = problems(), keep = all.filter((t) => !isOld(t));
+    if (keep.length !== all.length) { if (keep.length) localStorage.setItem(KEY, JSON.stringify(keep)); else localStorage.removeItem(KEY); }
+  } catch { /* fine */ }
+}
+/* problems of the version running now (the ones worth sending), and those of older versions */
+export const currentProblems = (): Trouble[] => problems().filter((t) => !isOld(t));
+export const olderProblems = (): Trouble[] => problems().filter(isOld);
+export function clearOlderProblems(): void {
+  try { const keep = currentProblems(); if (keep.length) localStorage.setItem(KEY, JSON.stringify(keep)); else localStorage.removeItem(KEY); } catch { /* fine */ }
+}
+
+export function startProblemLog(v: string): void {
+  setProblemVersion(v);
   addEventListener('error', (e) => { if (!/extension:\/\//.test(e.filename ?? '')) note(e.message || String(e.error)); });
   addEventListener('unhandledrejection', (e) => note(String((e.reason as Error)?.message ?? e.reason)));
 }
@@ -41,7 +70,7 @@ export const problemText = (list: Trouble[]): string => ['NSBudget problem log',
 const get = (k: string): string => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
 const put = (k: string, v: string): void => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* fine */ } };
 /* problems newer than the last time the helper mentioned them (or the person sent them) */
-export const newProblems = (): Trouble[] => { const told = get(TOLD); return problems().filter((t) => t.at > told); };
+export const newProblems = (): Trouble[] => { const told = get(TOLD); return currentProblems().filter((t) => t.at > told); };
 export const markTold = (): void => put(TOLD, new Date().toISOString());
 export const askAboutProblems = (): boolean => get(QUIET) !== '1';
 export const setAskAboutProblems = (on: boolean): void => put(QUIET, on ? '' : '1');
@@ -53,7 +82,7 @@ export function shouldMention(now = new Date()): boolean {
 }
 
 /* the message, with the version and the newest 15 lines; the person sees it before sending */
-export function reportText(list = problems()): string {
+export function reportText(list = currentProblems()): string {
   return ['Hello, NSBudget had a problem on my device. Here are the details from its problem log (no budget data):', '', problemText(list.slice(-15))].join('\n');
 }
 export const whatsappLink = (text: string): string => `https://wa.me/${DEV_WHATSAPP}?text=${encodeURIComponent(text)}`;

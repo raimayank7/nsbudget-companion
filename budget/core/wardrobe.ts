@@ -180,11 +180,11 @@ export function comingSoon(who: Who, ready = READY): { bundles: { id: string; na
 }
 
 /* the next thing to earn, for "3 more days to unlock Cricket day" */
-export function nextUp(best: number, who: Who, ready = READY, kept: string[] = [], total = best): { name: string; days: number; left: number; total: boolean } | null {
+export function nextUp(best: number, who: Who, ready = READY, kept: string[] = [], total = best): { key: string; name: string; days: number; left: number; total: boolean } | null {
   /* items that open only in a season are not "next": there is nothing to count towards */
   const all = [...outfitsFor(who, ready).map((o) => ({ key: outfitKey(o), name: o.name })), ...placesReady(ready).map((p) => ({ key: placeKey(p), name: p.name }))]
     .map((x) => ({ ...x, days: ruleOf(x.key).days })).filter((x): x is { key: string; name: string; days: number } => x.days !== undefined)
-    .filter((x) => !isOpen(x.days, best, total) && !kept.includes(x.key)).sort((a, b) => a.days - b.days).map(({ name, days }) => ({ name, days }));
+    .filter((x) => !isOpen(x.days, best, total) && !kept.includes(x.key)).sort((a, b) => a.days - b.days).map(({ key, name, days }) => ({ key, name, days }));
   const n = all[0];
   return n ? { ...n, left: n.days - (byTotal(n.days) ? total : best), total: byTotal(n.days) } : null;
 }

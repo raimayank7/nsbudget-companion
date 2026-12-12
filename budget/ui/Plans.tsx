@@ -90,7 +90,7 @@ function BudgetLine({ r, g, currency, month }: { r: BudgetRow; g: PlanGroup; cur
   const part = r.total > 0 ? Math.max(0, Math.min(1, r.used / r.total)) : r.used > 0 ? 1 : 0;
   return (
     <li className="budget" data-budget={name} data-left={r.left}>
-      <div className="line"><Mark from={r.account?.from ?? ''} type={r.account?.type ?? 'expense'} /><span className="text"><strong>{name}</strong>
+      <div className="line"><Mark name={r.account?.name} from={r.account?.from ?? ''} type={r.account?.type ?? 'expense'} /><span className="text"><strong>{name}</strong>
         <small>{g === 'spend' ? 'Spent' : g === 'save' ? 'Added' : 'Paid off'} {showMoney(r.used, currency)} of {showMoney(r.total, currency)}{r.carried ? `, including ${showMoney(r.carried, currency).replace('-', '−')} carried over` : ''}</small></span>
         <a className="button plain-button" href={`#/budget/${r.plan.account}?month=${month}`}><Pencil size={17} aria-hidden="true" /><span className="sr">Change {name}</span></a></div>
       <progress className={bad ? 'bad' : r.warn && g === 'spend' ? 'warn' : ''} max={1} value={part} aria-hidden="true" />

@@ -1,11 +1,11 @@
-import { CalendarRange, FileText, FileUp, Flame, MonitorSmartphone, Plane, QrCode, Repeat2, Settings as Gear, ShoppingCart, Trash2, type LucideIcon } from 'lucide-react';
+import { Shirt, CalendarRange, FileText, FileUp, Flame, MonitorSmartphone, Plane, QrCode, Repeat2, Settings as Gear, ShoppingCart, Trash2, type LucideIcon } from 'lucide-react';
 import { AutoPage } from '../budget/ui/Auto';
 import { Buddy } from '../budget/ui/Buddy';
 import { HelperFace } from '../budget/ui/HelperFace';
 import { helperName, onHelper, picked } from '../budget/ui/helper';
 import { PlanningPage } from '../budget/ui/Planning';
 import { ReceivePage } from '../budget/ui/Pay';
-import { StreakPage } from '../budget/ui/Streak';
+import { StreakPage, WardrobePage } from '../budget/ui/Streak';
 import { VERSION } from '../budget/version';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { hidden, setHidden } from '../budget/core/money';
@@ -124,7 +124,7 @@ const site = (s: State): Site => ({
   name: 'NSBudget Companion',
   /* Recurring entries (owner 9 Dec 2026: "can't find recurring entries in Companion"): the list and its changes; the phone adds the due entries */
   /* Every NSBudget screen except the phone's own: backups, budget settings, PIN, History and the Companion link (owner 9 Dec 2026) */
-  manage: [['/ahead', 'Look ahead', CalendarRange], ['/summary', 'Month summary', FileText], ['/recurring', 'Recurring entries', Repeat2], ['/planning', 'Planning', Plane], ['/shopping', 'Shopping list', ShoppingCart], ['/streak', 'Streak and badges', Flame], ['/receive', 'Receive money', QrCode], ['/import', 'Import entries', FileUp], ['/connection', 'Connection', MonitorSmartphone], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Gear]],
+  manage: [['/ahead', 'Look ahead', CalendarRange], ['/summary', 'Month summary', FileText], ['/recurring', 'Recurring entries', Repeat2], ['/planning', 'Planning', Plane], ['/shopping', 'Shopping list', ShoppingCart], ['/streak', 'Streak and badges', Flame], ['/wardrobe', 'Wardrobe', Shirt], ['/receive', 'Receive money', QrCode], ['/import', 'Import entries', FileUp], ['/connection', 'Connection', MonitorSmartphone], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Gear]],
   pages: {
     recurring: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> },
     automatic: { title: 'Recurring entries', draw: (view: Overview) => <AutoPage view={view} /> },
@@ -135,7 +135,8 @@ const site = (s: State): Site => ({
     planning: { title: 'Planning', draw: (view: Overview) => <PlanningPage view={view} /> },
     shopping: { title: 'Shopping list', draw: (view: Overview) => <ShoppingPage view={view} /> },
     taxyear: { title: 'Tax year summary', draw: (view: Overview) => <TaxYearPage view={view} /> },
-    streak: { title: 'Streak and badges', draw: () => <StreakPage /> },
+    streak: { title: 'Streak', draw: () => <StreakPage /> },
+    wardrobe: { title: 'Wardrobe', draw: () => <WardrobePage /> },
     receive: { title: 'Receive money', draw: (view: Overview) => <ReceivePage view={view} /> },
     import: { title: 'Import entries', draw: (view: Overview) => <ImportPage view={view} /> },
     'report-problem': { title: 'Send a problem', draw: () => <ReportProblemPage /> },

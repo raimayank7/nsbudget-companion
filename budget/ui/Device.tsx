@@ -4,7 +4,7 @@ import { offersHere } from './Offers';
 import { ChevronDown, ChevronUp, Hand, Keyboard, LayoutList, Palette, Smartphone, Smile } from 'lucide-react';
 import { useState } from 'react';
 import type { Overview } from '../core/read';
-import { FONTS, getLook, getTheme, PALETTES, setLook, setTheme, SIZES, type Look, type Theme } from '../theme';
+import { FONTS, getLook, getTheme, PALETTES, setLook, setTheme, type Look, type Theme } from '../theme';
 import { choices, isMoney } from './entry';
 import { Field, Tick } from './kit';
 import { buzz, type Feel, feel, getPref, helper, type Helper, setHelper, HOME_PARTS, homeOrder, saveHome, setFeel, setPref, START_PAGES } from './motion';
@@ -68,7 +68,7 @@ export function HomeParts() {
 
 export function DeviceChoices({ view }: { view: Overview }) {
   const [theme, pickTheme] = useState<Theme>(getTheme);
-  const [look, setLookState] = useState(() => ({ palette: getLook('palette'), font: getLook('font'), size: getLook('size') }));
+  const [look, setLookState] = useState(() => ({ palette: getLook('palette'), font: getLook('font') }));
   const pickLook = (what: Look, value: string): void => {
     setLook(what, value);
     setLookState((x) => ({ ...x, [what]: value }));
@@ -99,7 +99,6 @@ export function DeviceChoices({ view }: { view: Overview }) {
           <span><span className="pal" aria-hidden="true">{c.map((x) => <i key={x} style={{ background: x }} />)}</span>{name}</span></label>)}</div></fieldset>
         <fieldset><legend>Font style</legend><div className="look-pick">{FONTS.map(([id, name, family]) => <label key={id}><input type="radio" name="font" value={id} checked={look.font === id} onChange={() => pickLook('font', id)} />
           <span><span className="font-sample" style={{ fontFamily: family }} aria-hidden="true">Aa ₹1,250</span>{name}</span></label>)}</div></fieldset>
-        <fieldset className="tabs three-tabs"><legend>Text size</legend>{SIZES.map(([id, text]) => <label key={id}><input type="radio" name="size" value={id} checked={look.size === id} onChange={() => pickLook('size', id)} /><span>{text}</span></label>)}</fieldset>
         <fieldset className="tabs three-tabs"><legend>Light or dark</legend>{([['device', 'Same as device'], ['light', 'Light'], ['dark', 'Dark']] as [Theme, string][]).map(([id, text]) => <label key={id}><input type="radio" name="theme" value={id} checked={theme === id} onChange={() => {
           setTheme(id);
           pickTheme(id);
@@ -132,7 +131,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
 
 const NAMES: Record<string, string> = { '#/': 'Home', '#/entries': 'Entries', '#/accounts': 'Accounts', '#/reports': 'Reports', '#/calendar': 'Calendar', '#/budgets': 'Budgets', '#/bills': 'Bills',
   '#/goals': 'Goals', '#/debts': 'Loans and lending', '#/categories': 'Categories', '#/names': 'Shops and people', '#/backup': 'Backup', '#/companion': 'Companion', '#/connection': 'Connection',
-  '#/history': 'History', '#/import': 'Import entries', '#/summary': 'Month summary', '#/recurring': 'Recurring entries', '#/automatic': 'Recurring entries', '#/planning': 'Planning', '#/streak': 'Streak and badges', '#/receive': 'Receive money', '#/offers': 'Offers', '#/trash': 'Trash', '#/settings': 'Settings', '#/more': 'More', '#/new': 'New entry' };
+  '#/history': 'History', '#/import': 'Import entries', '#/summary': 'Month summary', '#/recurring': 'Recurring entries', '#/automatic': 'Recurring entries', '#/planning': 'Planning', '#/streak': 'Streak', '#/wardrobe': 'Wardrobe', '#/receive': 'Receive money', '#/offers': 'Offers', '#/trash': 'Trash', '#/settings': 'Settings', '#/more': 'More', '#/new': 'New entry' };
 
 /* The keys, like the list in a desktop program's Help menu. Menu items that this app does not have are left out. */
 function Shortcuts() {

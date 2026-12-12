@@ -62,20 +62,20 @@ export function coinSign(): React.ReactNode {
 
 /* look: where to look, -1 to 1 on each side (the companion looks towards a tap) */
 /* fill: how full the pot is, 0 to 1 = how far the person's savings goals have come (owner 7 Dec 2026: "pot fills with savings") */
-type Props = { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null; video?: boolean };
+type Props = { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null; video?: boolean; wear?: string; who?: 'gullu' | 'nidhi' };
 /* the helper chosen in Settings: Gullu, or Nidhi (7 Dec 2026) */
 export function Gullu(p: Props) {
-  return helper() === 'nidhi' ? <Nidhi {...p} deco={p.deco === 'santa' || p.deco === 'newyear' ? null : p.deco} /> : <GulluPot {...p} />;
+  return (p.who ?? helper()) === 'nidhi' ? <Nidhi {...p} deco={p.deco === 'santa' || p.deco === 'newyear' ? null : p.deco} /> : <GulluPot {...p} />;
 }
 
-export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = false, look, cue, talking = false, hat = false, walker, deco, video = false }: { mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null; video?: boolean }) {
+export function GulluPot({ mood = 'happy', size = 96, label, poke = 0, lively = false, look, cue, talking = false, hat = false, walker, deco, video = false, wear }: { wear?: string; mood?: Mood; size?: number; label?: string; poke?: number; lively?: boolean; look?: { x: number; y: number } | null; cue?: Cue | null; talking?: boolean; hat?: boolean; walker?: React.RefObject<HTMLElement | null>; fill?: number; deco?: Look | null; video?: boolean }) {
   const { ref, tap } = useLife(mood, poke, lively, cue, talking, walker);
   return (
     <svg ref={ref} onPointerDown={tap} data-who="gullu" data-art={artSeen('gullu') ? '1' : undefined} style={look ? ({ '--lx': `${(look.x * 3).toFixed(2)}px`, '--ly': `${(look.y * 2).toFixed(2)}px` } as React.CSSProperties) : undefined} className={'helper gullu g-' + mood + (look ? ' g-looking' : '')} width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <ellipse cx="60" cy="113" rx="32" ry="4.5" fill="#000" opacity=".12" className="g-shadow" data-p="shadow" />
       <g className="g-hop" data-p="hop"><g className="g-body" data-p="body">
         {/* the new pictures (9 Dec 2026); their coin stays plain (no currency sign drawn on it since 10 Dec 2026) */}
-        <HelperArt who="gullu" mood={mood} outfit={outfitOf('gullu')} video={video} lively={lively} />
+        <HelperArt who="gullu" mood={mood} outfit={wear ?? outfitOf('gullu')} video={video} lively={lively} />
         {/* festival looks (festival.ts): drawn by us, all small, the face always stays clear */}
         <g className="on-lid">{deco === 'santa' ? <g data-deco="santa"><path d="M43 24Q55 -6 78 21z" fill="#d23b3b" /><rect x="40" y="19" width="40" height="8" rx="4" fill="#fff" /><circle cx="58" cy="-2" r="5" fill="#fff" /></g> : null}</g>
         {deco === 'colours' ? <g data-deco="colours" opacity=".6"><circle cx="34" cy="62" r="6" fill="#ff4fa3" /><circle cx="88" cy="92" r="5" fill="#2ecc71" /><circle cx="76" cy="44" r="4" fill="#ffd43b" /><circle cx="38" cy="94" r="4.5" fill="#4dabf7" /><circle cx="90" cy="64" r="3.5" fill="#be4bdb" /></g> : null}

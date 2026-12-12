@@ -79,7 +79,7 @@ export function HelperPage({ view }: { view: Overview }) {
   /* the menu closes when tapping elsewhere or pressing Escape */
   useEffect(() => {
     const away = (e: Event): void => { if (menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open = false; };
-    const esc = (e: KeyboardEvent): void => { if (e.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); } };
+    const esc = (e: KeyboardEvent): void => { if (e.key === 'Escape' && menu.current?.open) { e.preventDefault(); menu.current.open = false; menu.current.querySelector('summary')?.focus(); } };
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
@@ -110,7 +110,7 @@ export function HelperPage({ view }: { view: Overview }) {
           <div className="helper-menu-list" role="menu">
             <button type="button" role="menuitem" onClick={settings} data-helper-settings><Settings2 size={18} aria-hidden="true" /> Helper settings</button>
             <button type="button" role="menuitem" onClick={settings}><UserRound size={18} aria-hidden="true" /> Choose your helper</button>
-            <a role="menuitem" href="#/streak" onClick={closeMenu}><Shirt size={18} aria-hidden="true" /> Wardrobe and streak</a>
+            <a role="menuitem" href="#/wardrobe" onClick={closeMenu}><Shirt size={18} aria-hidden="true" /> Wardrobe</a>
             {log.length ? <button type="button" role="menuitem" onClick={() => { clearLog(); closeMenu(); }} data-clear-chat><Trash2 size={18} aria-hidden="true" /> Clear the chat</button> : null}
             <p className="help">The chat stays on this device. Answers are worked out on this device from your budget and NSBudget's own help; nothing is sent anywhere.</p>
           </div>
@@ -174,7 +174,7 @@ export function HelperPage({ view }: { view: Overview }) {
           </section>
           <section className="todo helper-more" aria-labelledby="h-more"><h2 id="h-more"><Sparkles className="hi" aria-hidden="true" />{name}'s corner</h2>
             <ul className="plain">
-              <li><a className="item" href="#/streak"><span className="badge c2"><Shirt size={20} aria-hidden="true" /></span><span className="text"><strong>Wardrobe and streak</strong><small>Outfits and places you have earned</small></span><ChevronRight size={18} aria-hidden="true" /></a></li>
+              <li><a className="item" href="#/wardrobe"><span className="badge c2"><Shirt size={20} aria-hidden="true" /></span><span className="text"><strong>Wardrobe</strong><small>Outfits and places you have earned</small></span><ChevronRight size={18} aria-hidden="true" /></a></li>
               <li><button type="button" className="item" onClick={settings}><span className="badge c3"><Settings2 size={20} aria-hidden="true" /></span><span className="text"><strong>Helper settings</strong><small>Voice, sounds, festival looks, or another helper</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>
             </ul>
           </section>

@@ -35,15 +35,15 @@ export const PALETTES = [
   ['graphite', 'Graphite', ['#1b1f24', '#3f4a57', '#e7c56d', '#f4f4f2']],
 ] as const;
 export const FONTS = [
-  ['classic', 'Classic', '"Fraunces Variable", Georgia, serif'],
+  ['classic', 'Classic', '"Plus Jakarta Sans Variable", system-ui, sans-serif'],
   ['modern', 'Modern', '"Inter Variable", system-ui, sans-serif'],
   ['friendly', 'Friendly', '"Figtree Variable", system-ui, sans-serif'],
   ['clear', 'Clear', '"Manrope Variable", system-ui, sans-serif'],
   ['device', "Device's own", 'system-ui, sans-serif'],
 ] as const;
-export const SIZES = [['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']] as const;
-export type Look = 'palette' | 'font' | 'size';
-const FIRST: Record<Look, string> = { palette: 'teal', font: 'classic', size: 'normal' };
+/* Text size is no longer a choice in NSBudget (owner, 12 Dec 2026): the phone's own text size setting still works. */
+export type Look = 'palette' | 'font';
+const FIRST: Record<Look, string> = { palette: 'teal', font: 'classic' };
 
 export function getLook(what: Look): string {
   try {
@@ -64,7 +64,10 @@ export function setLook(what: Look, value: string): void {
 }
 
 export function startLook(): void {
-  for (const what of ['palette', 'font', 'size'] as Look[]) {
+  /* a text size chosen before it was dropped is forgotten */
+  delete document.documentElement.dataset.size;
+  try { localStorage.removeItem('nsbudget-size'); } catch { /* fine */ }
+  for (const what of ['palette', 'font'] as Look[]) {
     const v = getLook(what);
     if (v === FIRST[what]) delete document.documentElement.dataset[what];
     else document.documentElement.dataset[what] = v;

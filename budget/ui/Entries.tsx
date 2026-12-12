@@ -12,7 +12,7 @@ import { entriesBetween, listEntries, usedWords, type Filter, type Overview } fr
 import { readSearch } from '../core/query';
 import { totalOf } from '../core/reports';
 import { choices, describe, isMoney, KIND_NAMES, shown } from './entry';
-import { colourFor, iconFor } from './icons';
+import { colourFor, guessFrom, iconFor } from './icons';
 import { Amount, Choose, count, Field, go, isNew, Loading, Money, say, Tick, useData, useKept, useWide, When } from './kit';
 import { buzz, closeRow } from './motion';
 import { moveMonth } from './Plans';
@@ -121,7 +121,8 @@ function iconOf(e: Entry, view: Overview, tone: string): [LucideIcon, string] {
   if (known) return [iconFor(known), colourFor(known)];
   for (const l of e.lines) {
     const a = view.byId.get(l.account);
-    if (a?.from && ['expense', 'income'].includes(groupOf(a.type))) return [iconFor(a.from, a.type), colourFor(a.from, a.type)];
+    const g = a ? a.from || guessFrom(a.name) : '';
+    if (a && g && ['expense', 'income'].includes(groupOf(a.type))) return [iconFor(g, a.type), colourFor(g, a.type)];
   }
   return [ICONS[tone]!, tone === 'in' ? 'c5' : tone === 'move' ? 'c1' : 'c8'];
 }
@@ -273,7 +274,7 @@ export function EntriesPage({ view, account, beside = false, open = '', ask }: {
         <label className="search"><Search size={20} aria-hidden="true" /><span className="sr">Search entries</span>
           <input type="search" name="search" placeholder={isWide ? 'Search, such as "food last month over 500" (Ctrl+K)' : 'Search, such as "food last month"'} aria-keyshortcuts="Control+K" value={search} onChange={(e) => { setSearch(e.target.value); setAsTyped(false); }} /></label>
         {plain ? <p className="plain-read" data-plain-read role="status"><span>Showing: {plain.shown.join(' · ')}{plain.words ? ` · "${plain.words}"` : ''}</span><button type="button" className="link" onClick={() => setAsTyped(true)}>Search the words as typed</button></p> : null}
-        <div className="filter-row"><fieldset className="chips kinds-row"><legend className="sr">Type</legend>{QUICK.map(([id, text]) => <label key={id}><input type="radio" name="fquick" value={id} checked={t.quick === id && !t.kind} onChange={() => set({ quick: id, kind: '' })} /><span>{text}</span></label>)}</fieldset>
+        <div className="filter-row scroll-x"><fieldset className="chips kinds-row"><legend className="sr">Type</legend>{QUICK.map(([id, text]) => <label key={id}><input type="radio" name="fquick" value={id} checked={t.quick === id && !t.kind} onChange={() => set({ quick: id, kind: '' })} /><span>{text}</span></label>)}</fieldset>
         <fieldset className="chips times"><legend className="sr">Dates</legend>{times.map(([text, from, to]) => <label key={text}><input type="radio" name="ftime" checked={t.from === from && t.to === to} onChange={() => set({ from, to })} /><span>{text}</span></label>)}</fieldset></div>
         {period ? <dl className="period" data-period><div><dt>Income</dt><dd><Amount n={totalOf(period, view.byId, 'income')} currency={currency} /></dd></div><div><dt>Spending</dt><dd><Amount n={totalOf(period, view.byId, 'expense')} currency={currency} /></dd></div>
           <div><dt>Left</dt><dd><Amount n={totalOf(period, view.byId, 'income') - totalOf(period, view.byId, 'expense')} currency={currency} /></dd></div></dl> : null}

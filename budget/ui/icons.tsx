@@ -1,9 +1,9 @@
 /* A neutral icon for every group and account type. */
 import { brandOf } from '../data/brands';
 import {
-  ArrowRightLeft, Award, Baby, Banknote, Bitcoin, BookOpen, Briefcase, Building2, Bus, Car, ChartLine, ChartPie, CircleHelp, Clapperboard, Coins, CreditCard, Droplets, Dumbbell,
+  ArrowRightLeft, Award, Baby, Banknote, Bike, Bitcoin, BookOpen, Briefcase, Building2, Bus, Car, ChartLine, ChartPie, CircleHelp, Clapperboard, Coins, CreditCard, Droplets, Dumbbell,
   FileText, Flame, Fuel, Gamepad2, Gavel, Gem, Gift, Globe, GraduationCap, Hammer, HandCoins, HandHeart, Heart, House, KeyRound, Landmark, Leaf, Lightbulb, Monitor, Music, PartyPopper,
-  PawPrint, Phone, PiggyBank, Plane, Printer, Receipt, Recycle, Scale, Shield, Shirt, ShoppingBag, ShoppingCart, Smartphone, Sprout, Stamp, Star, Stethoscope, Store, Sun, Sunset, Target,
+  Newspaper, PawPrint, Phone, PiggyBank, Plane, Printer, Receipt, Recycle, Scale, Scissors, Shield, Shirt, ShoppingBag, ShoppingCart, Smartphone, Sprout, Stamp, Star, Stethoscope, Store, Sun, Sunset, Target,
   TrainFront, TriangleAlert, Trophy, Truck, Tv, Umbrella, Users, Utensils, Wallet, Wheat, Wifi, Wine, Wrench, Zap, type LucideIcon,
 } from 'lucide-react';
 import type { AccountType } from '../core/model';
@@ -22,6 +22,41 @@ const GROUPS: Record<string, LucideIcon> = {
   I1: Briefcase, I2: Store, I3: Landmark, I4: Receipt, I5: Stamp, I6: Users, I7: HandHeart, I8: Wheat, I9: Trophy, I10: Gavel,
   J1: Gem, J2: KeyRound, J3: Store, J4: Users, J5: Globe, J6: Bitcoin, J7: Lightbulb, J8: Users, J9: BookOpen, J10: CircleHelp, J11: Target,
 };
+/* only for names a person typed (guessFrom below), not groups of the ready-made lists */
+const NAMED: Record<string, LucideIcon> = { K1: Bike, K2: Wrench, K3: House, K4: Scissors, K5: Newspaper };
+
+/* A category a person adds has no group, so it showed a shopping bag whatever its name (owner, 12 Dec 2026: "Household
+   Expenses" and "Bike repair" both got a bag). The name's words pick the closest group instead. Earlier rules win, so "Bike
+   repair" is a bike and "Home loan" is a loan. Words are matched whole, or by their start when the key is 4 letters or more. */
+const GUESS: [string, string][] = [
+  ['emi loan interest', 'C1'], ['bike bicycle cycle scooter scooty motorcycle motorbike', 'K1'], ['car cars vehicle', 'H10'],
+  ['petrol diesel fuel cng', 'H7'], ['electricity electric bijli power', 'G1'], ['gas lpg cylinder', 'G2'], ['water', 'G4'],
+  ['mobile phone recharge', 'G5'], ['internet wifi broadband', 'G6'], ['tv dth cable netflix ott subscription', 'G7'], ['rent', 'G9'],
+  ['school college tuition fees education course books book coaching', 'G10'], ['insurance premium', 'E1'],
+  ['grocery groceries kirana vegetable vegetables fruit fruits milk dairy ration', 'H2'],
+  ['restaurant eating dining food swiggy zomato snacks tea coffee lunch dinner breakfast canteen', 'H3'],
+  ['cloth clothes clothing shirt dress saree shoes fashion laundry tailor', 'H4'],
+  ['bus train metro taxi cab auto rickshaw travel commute transport toll parking', 'H8'], ['flight trip holiday vacation tour', 'H9'],
+  ['doctor medical medicine medicines hospital health pharmacy clinic dental', 'H11'], ['gym fitness yoga sports sport', 'H12'],
+  ['movie movies cinema entertainment', 'H13'], ['game games gaming', 'H14'], ['pet pets dog cat', 'H19'],
+  ['baby kids kid child children toys', 'H20'], ['party wedding festival celebration diwali', 'H21'],
+  ['donation charity temple pooja puja gurudwara church mosque religious', 'H22'], ['alcohol wine beer liquor', 'H17'],
+  ['salon haircut parlour beauty cosmetics grooming', 'K4'], ['newspaper magazine', 'K5'], ['tax taxes', 'H16'],
+  ['gold jewellery jewelry silver', 'J1'], ['maid servant driver cook staff', 'G13'],
+  ['repair repairs maintenance service servicing mechanic plumber electrician carpenter', 'K2'],
+  ['house household home kitchen furniture decor cleaning', 'K3'], ['gift gifts', 'H6'], ['shopping amazon flipkart', 'H1'],
+  ['salary wages wage pay', 'I1'], ['bonus incentive', 'I9'], ['dividend', 'I3'], ['business shop sales', 'I2'],
+];
+export function guessFrom(name: string): string {
+  const words = name.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  for (const [keys, code] of GUESS) {
+    for (const k of keys.split(' ')) if (words.some((w) => w === k || (k.length >= 4 && w.startsWith(k)))) return code;
+  }
+  return '';
+}
+/* the group to draw: its own, else guessed from the name for categories (spending, income) */
+const drawn = (from: string, type: AccountType | undefined, name: string): string =>
+  from || (name && (!type || type === 'expense' || type === 'income') ? guessFrom(name) : '');
 
 const TYPES: Record<AccountType, LucideIcon> = {
   cash: Banknote, bank: Landmark, wallet: Wallet, savings: PiggyBank, investment: ChartPie, thing: Gem, lent: Users, waiting: Receipt, card: CreditCard, loan: HandCoins, borrowed: Users, advance: Briefcase,
@@ -29,7 +64,7 @@ const TYPES: Record<AccountType, LucideIcon> = {
 };
 
 export const groupIcons = GROUPS;
-export const iconFor = (from: string, type?: AccountType): LucideIcon => GROUPS[from] ?? (type ? TYPES[type] : Wrench);
+export const iconFor = (from: string, type?: AccountType): LucideIcon => GROUPS[from] ?? NAMED[from] ?? (type ? TYPES[type] : Wrench);
 
 /* A bank or payment app named in an account's name shows its logo, on a white tile beside the full name (src/data/brands.ts).
    Only money accounts: categories and people keep their own icons. */
@@ -37,7 +72,7 @@ const BRANDED: AccountType[] = ['bank', 'wallet', 'savings', 'investment', 'card
 
 /* Each kind of thing has its own colour, so it is easier to find in a list. Names are always shown too. */
 const COLOURS: Record<string, number> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, I: 1, J: 6 };
-const SPENDING: Record<string, number> = { H1: 8, H2: 5, H3: 7, H4: 4, H5: 2, H6: 3, H7: 7, H8: 1, H9: 1, H10: 2, H11: 3, H12: 5, H13: 4, H14: 4, H15: 2, H17: 3, H19: 7, H20: 3, H21: 4, H22: 3, G1: 7, G3: 3, G4: 1, G5: 2, G6: 2, G7: 4, G9: 8, G10: 1, C3: 8 };
+const SPENDING: Record<string, number> = { K1: 2, K2: 7, K3: 6, K4: 4, K5: 1, H1: 8, H2: 5, H3: 7, H4: 4, H5: 2, H6: 3, H7: 7, H8: 1, H9: 1, H10: 2, H11: 3, H12: 5, H13: 4, H14: 4, H15: 2, H17: 3, H19: 7, H20: 3, H21: 4, H22: 3, G1: 7, G3: 3, G4: 1, G5: 2, G6: 2, G7: 4, G9: 8, G10: 1, C3: 8 };
 const OF: Partial<Record<AccountType, number>> = { cash: 5, bank: 1, wallet: 2, savings: 6, investment: 4, thing: 7, lent: 8, waiting: 2, card: 2, loan: 3, borrowed: 3, advance: 7, income: 5, expense: 8, benefit: 1 };
 export const colourFor = (from: string, type?: AccountType): string => `c${type === 'income' ? 5 : SPENDING[from] ?? (type && type !== 'expense' ? OF[type] : undefined) ?? COLOURS[from[0] ?? ''] ?? 8}`;
 
@@ -53,8 +88,9 @@ export function Mark({ name = '', from, type, tone = 'plain', payee = false }: {
     const logo = BrandLogo({ name });
     if (logo) return logo;
   }
-  const Icon = iconFor(from, type);
-  return <span className={'badge ' + (tone === 'plain' ? colourFor(from, type) : tone)}><Icon size={20} aria-hidden="true" /></span>;
+  const g = drawn(from, type, name);
+  const Icon = iconFor(g, type);
+  return <span className={'badge ' + (tone === 'plain' ? colourFor(g, type) : tone)}><Icon size={20} aria-hidden="true" /></span>;
 }
 
 /* The WhatsApp mark on buttons that open WhatsApp (owner 9 Dec 2026: "Chat icon instead of WhatsApp icon, why?"). The same
