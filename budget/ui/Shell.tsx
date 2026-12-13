@@ -400,7 +400,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
         <p className="print-credit" aria-hidden="true">Made with NSBudget · Designed &amp; Developed by: Nivesh Sahayak · www.niveshsahayak.in</p>
       </main>
       <StatusBar />
-      <nav aria-label="Main menu" className="bottom" style={{ gridTemplateColumns: `repeat(${NAV.length + tab.length}, minmax(0,1fr)) minmax(52px,64px)` }}>
+      <nav aria-label="Main menu" className="bottom" style={{ gridTemplateColumns: `repeat(${NAV.length + tab.length}, minmax(0,1fr))` }}>
         {[...NAV.slice(0, 4), ...tab, ...NAV.slice(4)].map(link(true))}
         <a className="plus" href={newHref} aria-haspopup="dialog" onClick={(e) => {
           /* Owner 11 Dec 2026: + first asks what kind of entry, then opens that form. */

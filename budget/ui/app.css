@@ -1329,11 +1329,7 @@ section:not(.bare,.list),.rows,.period,.tools a{border-color:transparent;border-
   .bottom a{color:var(--soft);font-size:.72rem;letter-spacing:-.01em}
   .bottom a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bottom a[aria-current]{color:var(--ac)}.bottom a:not(.plus)::before{background:var(--ac-soft);width:52px;margin-left:-26px}
-  .bottom{padding-right:calc(10px + env(safe-area-inset-right))}
-  .bottom .plus{position:static;justify-self:center;width:52px;height:52px;min-height:0;display:grid;place-items:center;box-shadow:0 4px 12px #0b5f5640}
-  html[data-away] .bottom .plus:not(:focus-visible){transform:none;opacity:1;pointer-events:auto}
-  .plus-menu .pm-list{bottom:calc(var(--bar) + 18px + env(safe-area-inset-bottom))}
-  dialog.plus-menu button.pm-close{right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:52px;height:52px}
+  /* owner 13 Dec 2026: the + stays floating above the bar, as before 1.17 (inside the bar it made seven crowded items) */
   .toast{right:16px}
   /* Entries: one row of chips that scrolls sideways */
   .filter-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:2px 16px 4px;flex-wrap:nowrap}
@@ -1377,7 +1373,7 @@ section:not(.bare,.list),.rows,.period,.tools a{border-color:transparent;border-
 html[data-still] .stand{animation:none}@media (prefers-reduced-motion:reduce){.stand{animation:none}}
 .buddy.docked .stand,.buddy.docked .stand:hover,.buddy.docked .stand:active{background:#fffffff2!important;color:#16322d!important;opacity:1;border:0;box-shadow:0 4px 14px #0002;font-size:1rem;justify-content:flex-start}
 .buddy.docked .stand .stand-line{color:#2b423d}.buddy.docked .stand .stand-hello{color:#0f2723}.buddy.docked .stand .stand-who{color:var(--deep)}
-@media(max-width:380px){.bottom{gap:0;padding-left:calc(4px + env(safe-area-inset-left));padding-right:calc(6px + env(safe-area-inset-right))}.bottom a{font-size:.66rem;letter-spacing:-.02em}.bottom .plus{width:48px;height:48px}}
+@media(max-width:380px){.bottom{gap:0;padding-left:calc(4px + env(safe-area-inset-left));padding-right:calc(6px + env(safe-area-inset-right))}.bottom a{font-size:.66rem;letter-spacing:-.02em}}
 .home .buddy.docked .bubble{background:#fffffff2!important;color:#16322d!important;border:0;box-shadow:0 4px 14px #0002;opacity:1}
 .home .buddy.docked .bubble :is(p,label,.help){color:#16322d}.home .buddy.docked .bubble .close{color:#16322d}
 .home .buddy.docked .bubble-more .plain-button{color:#0b5f56}
@@ -1438,3 +1434,10 @@ h2 .count{font-weight:600;color:var(--soft);font-size:.85rem;margin-left:6px}
 /* + menu lined up with the real + button (Shell sets --px, --py: its centre from the right and bottom edges), 12 Dec 2026 */
 dialog.plus-menu[style*='--px'] button.pm-close{right:calc(var(--px) - 26px);bottom:calc(var(--py) - 26px);width:52px;height:52px}
 dialog.plus-menu[style*='--px'] .pm-list{right:calc(var(--px) - 29px);bottom:calc(var(--py) + 26px + 18px)}
+/* Follow Nivesh Sahayak: round icon buttons with each network's colour on hover (owner 13 Dec 2026) */
+.follow{margin:14px 0 6px}.follow-label{display:block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+.follow-row{display:flex;flex-wrap:wrap;gap:10px}
+.follow .si{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--thin);background:var(--card);color:var(--ink);text-decoration:none;transition:background .15s,color .15s,border-color .15s,transform .15s}
+.follow .si:hover,.follow .si:focus-visible{color:#fff;border-color:transparent;transform:translateY(-1px)}
+.follow .si-facebook:hover,.follow .si-facebook:focus-visible{background:#1877f2}.follow .si-instagram:hover,.follow .si-instagram:focus-visible{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)}
+.follow .si-linkedin:hover,.follow .si-linkedin:focus-visible{background:#0a66c2}.follow .si-x:hover,.follow .si-x:focus-visible{background:#000}.follow .si-youtube:hover,.follow .si-youtube:focus-visible{background:#ff0000}

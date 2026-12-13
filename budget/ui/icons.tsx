@@ -96,3 +96,22 @@ export function Mark({ name = '', from, type, tone = 'plain', payee = false }: {
 /* The WhatsApp mark on buttons that open WhatsApp (owner 9 Dec 2026: "Chat icon instead of WhatsApp icon, why?"). The same
    official logo file as in the payment-app list (public/app/logos), shown at icon size. */
 export const WhatsAppMark = ({ size = 20 }: { size?: number }) => <img className="wa-mark" src="./logos/app-whatsapp.svg" alt="" width={size} height={size} decoding="async" />;
+
+/* Follow Nivesh Sahayak (owner 13 Dec 2026): round icon buttons, never plain text links. The marks are drawn here (no picture
+   or script from the networks is loaded); each opens the page in the browser or the network's own app. */
+const SOCIAL: [string, string, string, string][] = [
+  ['facebook', 'Facebook', 'https://www.facebook.com/niveshsahayakin', 'M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v1.7H7.5v3.2h2.8V22h3.7v-10.3h2.8l.4-3.2H14z'],
+  ['instagram', 'Instagram', 'https://www.instagram.com/niveshsahayakin/', 'M12 7.3A4.7 4.7 0 1 0 12 16.7 4.7 4.7 0 0 0 12 7.3zm0 7.8a3.1 3.1 0 1 1 0-6.2 3.1 3.1 0 0 1 0 6.2zM17.8 5.1a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM21.9 7.4c-.1-1.6-.4-3-1.6-4.2S17.7 1.7 16.1 1.6C14.4 1.5 9.6 1.5 7.9 1.6 6.3 1.7 4.9 2 3.7 3.2S2.1 5.8 2 7.4c-.1 1.7-.1 6.5 0 8.2.1 1.6.4 3 1.6 4.2s2.6 1.5 4.2 1.6c1.7.1 6.5.1 8.2 0 1.6-.1 3-.4 4.2-1.6s1.5-2.6 1.6-4.2c.1-1.7.1-6.5 0-8.2zm-2.1 10.1a3.2 3.2 0 0 1-1.8 1.8c-1.2.5-4.2.4-5.6.4s-4.4.1-5.6-.4a3.2 3.2 0 0 1-1.8-1.8c-.5-1.2-.4-4.2-.4-5.6s-.1-4.4.4-5.6a3.2 3.2 0 0 1 1.8-1.8c1.2-.5 4.2-.4 5.6-.4s4.4-.1 5.6.4a3.2 3.2 0 0 1 1.8 1.8c.5 1.2.4 4.2.4 5.6s.1 4.4-.4 5.6z'],
+  ['linkedin', 'LinkedIn', 'https://www.linkedin.com/company/niveshsahayakin/', 'M6.9 21.5H2.8V8.8h4.1v12.7zM4.8 7a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zm16.7 14.5h-4.1v-6.2c0-1.5 0-3.4-2.1-3.4s-2.4 1.6-2.4 3.3v6.3H8.8V8.8h3.9v1.7h.1c.5-1 1.9-2.1 3.8-2.1 4.1 0 4.9 2.7 4.9 6.2v6.9z'],
+  ['x', 'X', 'https://x.com/niveshsahayakin', 'M17.8 2.5h3.2l-7 8 8.2 10.9h-6.4l-5-6.6-5.8 6.6H1.8l7.5-8.6L1.4 2.5H8l4.5 6 5.3-6zm-1.1 17h1.8L7.4 4.3H5.5l11.2 15.2z'],
+  ['youtube', 'YouTube', 'https://www.youtube.com/@niveshsahayakin', 'M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15V9l5.8 3-5.8 3z'],
+];
+export const FollowUs = () => (
+  <div className="follow" data-follow>
+    <span className="follow-label">Follow Nivesh Sahayak</span>
+    <div className="follow-row">{SOCIAL.map(([k, name, url, d]) => (
+      <a key={k} className={'si si-' + k} href={url} target="_blank" rel="noopener noreferrer" aria-label={'Nivesh Sahayak on ' + name} title={name}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d={d} /></svg>
+      </a>))}</div>
+  </div>
+);
