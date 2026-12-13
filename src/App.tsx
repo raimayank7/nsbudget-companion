@@ -7,6 +7,7 @@ import { PlanningPage } from '../budget/ui/Planning';
 import { ReceivePage } from '../budget/ui/Pay';
 import { StreakPage, WardrobePage } from '../budget/ui/Streak';
 import { VERSION } from '../budget/version';
+import { CheckUpdate } from '../budget/ui/CheckUpdate';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { hidden, setHidden } from '../budget/core/money';
 import type { Overview } from '../budget/core/read';
@@ -96,7 +97,8 @@ function About({ show }: { show?: (id: string) => void }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
   return (
     <section aria-labelledby="about"><h2 id="about">About NSBudget Companion</h2>
-      <p data-offline={offline.ready ? offline.version : ''}>{offline.problem || (offline.ready ? `Version ${VERSION}. Ready to use offline (build ${offline.version}).` : 'Saving the app files for offline use…')}</p>
+      <CheckUpdate version={VERSION} whatsNew="#/legal/whats-new" />
+      <p data-offline={offline.ready ? offline.version : ''} className="soft">{offline.problem || (offline.ready ? `Ready to use offline (build ${offline.version}).` : 'Saving the app files for offline use…')}</p>
       <p>The Companion has no ads, trackers or account. Your entries are not sent to us. GitHub hosts the app's files and can see visitors' IP addresses.</p>
       {framed() ? <p><button type="button" data-leave onClick={leaveToBudget}>Use a budget on this computer instead</button></p> : null}
       <LegalLinks show={show} />

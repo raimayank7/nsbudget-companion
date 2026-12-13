@@ -1444,3 +1444,8 @@ dialog.plus-menu[style*='--px'] .pm-list{right:calc(var(--px) - 29px);bottom:cal
 
 /* Back up online: two actions side by side (stacked when too narrow), Stop as a quiet link (owner 13 Dec 2026) */
 .row.pair>button{flex:1 1 170px;justify-content:center}.row.drive-off{margin-top:6px}.row.drive-off>button.link{color:var(--soft);font-size:.92rem}
+
+/* Check for updates in About (owner 13 Dec 2026) */
+.check-update-line{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 6px}.check-update-line button{min-height:40px}
+.check-update .notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}.check-update .notice p{margin:0;flex:1 1 220px}
+@keyframes nsb-spin{to{transform:rotate(360deg)}}.spin{animation:nsb-spin 1s linear infinite}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
