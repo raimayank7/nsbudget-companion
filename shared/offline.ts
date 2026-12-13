@@ -67,3 +67,31 @@ export function useUpdate(): void {
   reload = true;
   waiting?.postMessage('use-update');
 }
+
+/* "Check for updates" in About (owner 13 Dec 2026): ask the website now instead of waiting for the next visit. Only the
+   app's own sw.js is fetched; nothing about the budget is sent. */
+export type CheckResult = 'new' | 'none' | 'offline' | 'error';
+export async function checkForUpdate(): Promise<CheckResult> {
+  if (state.update) return 'new';
+  if (!navigator.onLine) return 'offline';
+  if (!('serviceWorker' in navigator)) return 'error';
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return 'error';
+    await reg.update();
+    const busy = reg.installing;
+    if (!busy) return state.update ? 'new' : 'none';
+    /* a new version is downloading: wait until it is ready (or gives up) */
+    return await new Promise<CheckResult>((ok) => {
+      const timer = setTimeout(() => ok(state.update ? 'new' : 'error'), 60000);
+      const look = (): void => {
+        if (busy.state === 'installed' || state.update) { clearTimeout(timer); ok('new'); }
+        else if (busy.state === 'redundant') { clearTimeout(timer); ok('error'); }
+      };
+      busy.addEventListener('statechange', look);
+      look();
+    });
+  } catch {
+    return navigator.onLine ? 'error' : 'offline';
+  }
+}
