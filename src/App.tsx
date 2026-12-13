@@ -97,7 +97,7 @@ function About({ show }: { show?: (id: string) => void }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
   return (
     <section aria-labelledby="about"><h2 id="about">About NSBudget Companion</h2>
-      <CheckUpdate version={VERSION} whatsNew="#/legal/whats-new" />
+      <CheckUpdate version={VERSION} />
       <p data-offline={offline.ready ? offline.version : ''} className="soft">{offline.problem || (offline.ready ? `Ready to use offline (build ${offline.version}).` : 'Saving the app files for offline use…')}</p>
       <p>The Companion has no ads, trackers or account. Your entries are not sent to us. GitHub hosts the app's files and can see visitors' IP addresses.</p>
       {framed() ? <p><button type="button" data-leave onClick={leaveToBudget}>Use a budget on this computer instead</button></p> : null}

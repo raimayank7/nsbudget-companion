@@ -10,7 +10,7 @@ const SAY: Record<Exclude<CheckResult, 'new'>, string> = {
   error: 'Could not check just now. Please try again in a little while.',
 };
 
-export function CheckUpdate({ version, whatsNew }: { version: string; whatsNew: string }) {
+export function CheckUpdate({ version, whatsNew = '' }: { version: string; whatsNew?: string }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState<CheckResult | null>(null);
@@ -26,7 +26,7 @@ export function CheckUpdate({ version, whatsNew }: { version: string; whatsNew: 
       </p>
       {ready ? (
         <div className="notice news" role="status" data-update-found>
-          <p><strong>A new version is ready.</strong> What you are typing is kept. <a href={whatsNew}>See what's new</a></p>
+          <p><strong>A new version is ready.</strong> What you are typing is kept.{whatsNew ? <> <a href={whatsNew}>See what's new</a></> : null}</p>
           <button type="button" className="main" data-use-update onClick={useUpdate}>Use it now</button>
         </div>
       ) : found ? <p role="status" data-check-result={found}>{SAY[found]}</p> : null}
