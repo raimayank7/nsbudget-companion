@@ -1,7 +1,7 @@
 /* The privacy policy, terms of use, disclaimer and open-source licences, shown inside the app instead of a browser tab.
    They are the same files as the website pages (scripts/make_legal.py), so there is only one text to keep true.
    NSBudget lives in /app/, so its pages are one folder up. The Companion keeps its own copies next to it. */
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HelpCentre, shotUrl, splitParts, type Part } from './HelpCentre';
 
@@ -18,7 +18,9 @@ export function LegalLinks({ show }: { show?: (id: string) => void }) {
   );
 }
 
-type Got = { html: string } | { text: string } | { parts: Part[] } | { failed: true };
+/* one part of the open-source licences page (written by scripts/offline.ts as licences.json) */
+type Lic = { name: string; kind: string; use: string; version: string; licence: string; url: string; text: string };
+type Got = { html: string } | { text: string } | { libs: Lic[] } | { parts: Part[] } | { failed: true };
 
 /* Each page is read once and kept while the app is open, so it opens at once the next time (owner, 12 Dec 2026: Help took a
    moment, and the list of pages showed first). Help is also read quietly soon after the app starts (preloadLegal). A page that
@@ -29,9 +31,9 @@ const reading = new Map<string, Promise<Got>>();
 function read(id: string): Promise<Got> {
   const busy = reading.get(id);
   if (busy) return busy;
-  const url = id === 'licences' ? './licences.txt' : `${base()}${id}/`;
+  const url = id === 'licences' ? './licences.json' : `${base()}${id}/`;
   const p = fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then((t): Got => {
-    if (id === 'licences') return { text: t };
+    if (id === 'licences') return { libs: JSON.parse(t) as Lic[] };
     /* the website's own <style> and <script> are taken out of the text before it is read: some browsers report the app's
        style rules refusing them even while the page is only being read (Office PC test, 11 Dec 2026) */
     const main = new DOMParser().parseFromString(t.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, ''), 'text/html').querySelector('main');
@@ -103,9 +105,44 @@ export function LegalPage({ id, back }: { id: string; back?: () => void }) {
       {!LEGAL[id] ? <p>This page does not exist.</p>
         : !got ? <div className="legal-wait" role="status" aria-label="Opening"><span /><span /><span /><span /></div>
         : 'failed' in got ? <p>This page could not be opened. It needs the internet the first time. Check your connection and try again.</p>
+        : 'libs' in got ? <Licences libs={got.libs} />
         : 'text' in got ? <pre className="licences">{got.text}</pre>
         : 'parts' in got ? <HelpCentre parts={got.parts} inPlace={!!back} onLink={onLink} />
         : <div className="legal-text" onClick={onLink} dangerouslySetInnerHTML={{ __html: got.html }} />}
+    </div>
+  );
+}
+
+/* The open-source licences page (owner 13 Dec 2026: "should be written properly"): what each part does, its licence and website;
+   the full licence text, which every one of them asks to be passed on, opens under each. */
+const GROUPS: [string, string][] = [['code', 'Code libraries'], ['font', 'Fonts'], ['data', 'Pictures and data']];
+function Licences({ libs }: { libs: Lic[] }) {
+  return (
+    <div className="lic">
+      <p className="lic-intro">NSBudget is built with free, open-source work by other people. Thank you to everyone who makes it. Each part below is used under its own licence; tap a part to read its full licence text.</p>
+      {GROUPS.map(([k, title]) => {
+        const list = libs.filter((l) => l.kind === k);
+        return list.length ? (
+          <section key={k}>
+            <h2>{title}</h2>
+            <ul className="lic-list">
+              {list.map((l) => (
+                <li key={l.name}>
+                  <details>
+                    <summary>
+                      <span className="lic-head"><b>{l.name}</b>{l.version ? <span className="lic-ver">{l.version}</span> : null}<span className="lic-tag">{l.licence}</span></span>
+                      {l.use ? <span className="lic-use">{l.use}</span> : null}
+                      <ChevronDown size={18} aria-hidden="true" className="go" />
+                    </summary>
+                    {l.url ? <a className="lic-link" href={l.url} target="_blank" rel="noreferrer">{l.url.replace(/^https?:\/\//, '')} <ExternalLink size={14} aria-hidden="true" /></a> : null}
+                    <pre className="licences">{l.text}</pre>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null;
+      })}
     </div>
   );
 }

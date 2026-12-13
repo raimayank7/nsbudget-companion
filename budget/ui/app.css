@@ -1462,3 +1462,18 @@ dialog.plus-menu[style*='--px'] .pm-list{right:calc(var(--px) - 29px);bottom:cal
 /* side panels on a computer end above the status bar (and below the window's title bar), so their pinned Save button is never
    hidden (owner 13 Dec 2026: "scroll required, button is below") */
 @media(min-width:960px) and (pointer:fine){:root{--dock:calc(28px + var(--title,0px))}}
+
+/* Open-source licences page (13 Dec 2026): one card per part, full licence text folded under it */
+.lic-intro{color:var(--muted);margin:0 0 6px}.lic section{background:none;border:0;box-shadow:none;padding:0;margin:0}.lic h2{font-size:1rem;margin:22px 0 8px}
+.lic-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lic-list details{background:var(--card);border:1px solid var(--thin);border-radius:12px}
+.lic-list summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;align-items:center}
+.lic-list summary::-webkit-details-marker{display:none}
+.lic-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;grid-column:1}.lic-head b{font-size:1rem}
+.lic-ver{color:var(--muted);font-size:.85rem}
+.lic-tag{font-size:.75rem;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--thin)}
+.lic-use{grid-column:1;color:var(--muted);font-size:.9rem}
+.lic-list summary .go{grid-column:2;grid-row:1/span 2;transition:transform .2s;color:var(--muted)}
+.lic-list details[open] summary .go{transform:rotate(180deg)}
+.lic-link{display:inline-flex;align-items:center;gap:4px;margin:0 14px 8px;font-size:.9rem;overflow-wrap:anywhere}
+.lic-list pre.licences{margin:0 14px 14px;max-height:360px;overflow:auto}
