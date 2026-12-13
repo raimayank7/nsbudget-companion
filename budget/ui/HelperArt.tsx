@@ -12,7 +12,7 @@ import VIDEOS from '../data/videos.json';
 import type { ReactNode } from 'react';
 
 type Arm = [number, number, number, number, number, number];
-import { attachStack, clipBox, clipVideo, stackVideo } from './stackPlayer';
+import { attachStack, clipBox, stackVideo } from './stackPlayer';
 import { ONCE_CLIPS, POSES, artUrl, firstPose, type Who } from './artPose';
 import { OUTFIT_POSES } from '../core/wardrobe';
 import { setOutfit } from './wardrobe';
@@ -43,20 +43,9 @@ export const slowNet = (): boolean => {
   const c = (navigator as unknown as { connection?: { effectiveType?: string; downlink?: number } }).connection;
   return !!c && (/(^|-)2g|3g/.test(c.effectiveType ?? '') || (typeof c.downlink === 'number' && c.downlink > 0 && c.downlink < 1.5));
 };
-/* the order people meet the clips in: talking and waving first, the rest after */
-const CLIP_ORDER = ['talk', 'wave', 'cheer', 'surprise', 'proud', 'thumbs', 'bless', 'yawn', 'think', 'worry', 'sleep'];
-/* give the action clips their files one at a time (each after the one before has loaded), unless the line is slow */
-const loadClips = (g: Element): void => {
-  if (slowNet()) return;
-  const waiting = [...g.querySelectorAll('[data-actvideo]')].map((f) => clipVideo(f)).filter((v): v is HTMLVideoElement => !!v && !v.getAttribute('src') && !!v.dataset.src)
-    .sort((x, y) => CLIP_ORDER.indexOf(clipBox(x)?.getAttribute('data-actvideo') ?? '') - CLIP_ORDER.indexOf(clipBox(y)?.getAttribute('data-actvideo') ?? ''));
-  const v = waiting[0];
-  if (!v) return;
-  const next = (): void => { window.setTimeout(() => loadClips(g), 250); };
-  v.addEventListener('loadeddata', next, { once: true });
-  v.addEventListener('error', next, { once: true });
-  v.src = v.dataset.src ?? '';
-};
+/* the clips kept as video (owner 13 Dec 2026); each loads only the first time it is needed (artPose.ts loadClip), the browser keeps
+   it for next time, so a phone downloads only what the helper really does */
+const KEEP_CLIPS = new Set(['talk', 'wave', 'cheer']);
 
 /* lively = a helper that moves (corner, Helper tab, wardrobe); a still one (choosers, empty pages, summary card) only ever shows
    its first picture, so it loads nothing more (owner 10 Dec 2026: smooth on slow connections) */
@@ -98,7 +87,9 @@ export function HelperArt({ who, mood, outfit = '', coin, video = false, lively 
   const vkey = outfit ? `${who}-${outfit}` : who;
   const vrec = (VIDEOS as unknown as Record<string, { box: number[]; v?: string; acts?: Record<string, { box: number[]; v?: string }> }>)[vkey];
   /* talking and waving as clips too (owner 10 Dec 2026: "action clips"): talk loops while she speaks, wave plays once */
-  const acts = Object.entries(vrec?.acts ?? {});
+  /* only the clips people see most (owner 13 Dec 2026: fewer players, lighter on phones): resting, talking, waving and cheering.
+     The rarer moods and moments (think, worry, sleep, surprise, proud, blessing, thumbs, yawn) show their still picture. */
+  const acts = Object.entries(vrec?.acts ?? {}).filter(([a]) => KEEP_CLIPS.has(a));
   const vbox = vrec?.box;
   const vid = video && all && vbox && !calm() && !!kind;
   const stack = kind === 'mp4' ? attachStack : undefined;
@@ -128,14 +119,13 @@ export function HelperArt({ who, mood, outfit = '', coin, video = false, lively 
         <foreignObject ref={stack} data-video={vkey} x={vbox[0]} y={vbox[1]} width={vbox[2]} height={vbox[3]} style={{ opacity: 0 }}>
           <video src={`./helpers/video/${who}-${name}idle.${kind}?v=${vrec?.v ?? ''}`} muted loop playsInline autoPlay preload="auto" aria-hidden="true" tabIndex={-1}
             style={vstyle}
-            onPlaying={(e) => { const f = clipBox(e.currentTarget) as HTMLElement | null; if (f) f.dataset.ok = '1'; const g = f?.parentElement; if (g) loadClips(g); setPoses(true); }}
+            onPlaying={(e) => { const f = clipBox(e.currentTarget) as HTMLElement | null; if (f) f.dataset.ok = '1'; setPoses(true); }}
             onError={(e) => { const f = clipBox(e.currentTarget) as HTMLElement | null; if (f) delete f.dataset.ok; }} />
         </foreignObject>
       ) : null}
       {vid ? acts.map(([a, r]) => (
         <foreignObject ref={stack} key={'act-' + a} data-actvideo={a} data-vkey={vkey} x={r.box[0]} y={r.box[1]} width={r.box[2]} height={r.box[3]} style={{ opacity: 0 }}>
-          {/* no src yet: the clips load one after another once the resting clip plays (loadClips), so on a slow line the clip
-              you see first is not fighting nine others for the same connection */}
+          {/* no file yet: it is given the first time the clip is needed (artPose.ts loadClip) */}
           <video data-src={`./helpers/video/${who}-${name}${a}.${kind}?v=${r.v ?? ''}`} muted loop={!ONCE_CLIPS.has(a)} playsInline preload="auto" aria-hidden="true" tabIndex={-1}
             style={vstyle}
             onLoadedData={(e) => { const f = clipBox(e.currentTarget) as HTMLElement | null; if (f) f.dataset.ok = '1'; }}

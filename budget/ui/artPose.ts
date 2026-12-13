@@ -173,7 +173,9 @@ export class Poser {
     /* blinks and syllables swap at once; poses fade in about a tenth of a second */
     const quick = want === 'blink' || want === 'talk' || this.prev === 'blink' || this.prev === 'talk';
     /* a pose change (wave, cheer...) cross-fades over about a quarter of a second, while the motion engine moves the figure */
-    this.mix = quick ? 1 : Math.min(1, this.mix + dt / 0.24);
+    /* owner 13 Dec 2026: poses switch at once (a fade showed two figures over each other for a moment); the motion engine's
+       movement makes the change feel smooth */
+    void quick; this.mix = 1;
     this.show();
   }
 
@@ -201,16 +203,15 @@ export class Poser {
     w.setAttribute('transform', `translate(${c.xy[i * 2]} ${c.xy[i * 2 + 1]}) scale(${c.k}) translate(${-c.at[0]!} ${-c.at[1]!})`);
   }
   private fadeVideo(el: SVGGraphicsElement, show: boolean, dt: number): void {
-    const was = this.vs.get(el) ?? 0, to = show ? 1 : 0;
-    /* the talking loop comes in quickly (speech starts at once); the others over 0.3 s */
-    const up = el.dataset.actvideo === 'talk' ? 0.12 : 0.3;
-    const v = to > was ? Math.min(1, was + dt / up) : to < was ? Math.max(0, was - dt / 0.3) : to;
+    /* owner 13 Dec 2026: a clip shows or hides at once, only when its frame is ready (data-ok), never half see-through over a picture */
+    void dt;
+    const v = show ? 1 : 0;
     this.vs.set(el, v);
     if (show) this.vShown = v;
     else if (!this.vidOn) this.vShown = 0;
     const s = v > 0.999 ? '1' : v < 0.001 ? '0' : v.toFixed(2); if (el.style.opacity !== s) el.style.opacity = s;
-    /* a looping action clip (talk, think, worry, sleep) plays only while it shows */
-    if (el.dataset.actvideo && !ONCE_CLIPS.has(el.dataset.actvideo)) { const vv = clipVideo(el); if (vv) { if (show && vv.paused) void vv.play().catch(() => undefined); else if (!show && v === 0 && !vv.paused) vv.pause(); } }
+    /* a looping clip (resting, talk) plays only while it shows, so one clip at most uses the phone at a time */
+    if (!el.dataset.actvideo || !ONCE_CLIPS.has(el.dataset.actvideo)) { const vv = clipVideo(el); if (vv && el.dataset.ok) { if (show && vv.paused) void vv.play().catch(() => undefined); else if (!show && v === 0 && !vv.paused) vv.pause(); } }
   }
 
   private fadeClip(to: number, dt: number): void {

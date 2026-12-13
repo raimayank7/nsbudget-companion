@@ -10,6 +10,8 @@ import { Loading, swap, useData, useRoute } from './kit';
 import { loadBudgets, monthName } from './Plans';
 import { reportCard, type Card } from '../core/reportcard';
 import { Gullu } from './Gullu';
+import { helper } from './helper';
+import { artUrl } from './artPose';
 import { getPref, helperName } from './motion';
 import { letterOf } from '../core/letter';
 
@@ -171,21 +173,22 @@ function YearSummary({ view, year }: { view: Overview; year: string }) {
 /* Gullu's report card for the month (7 Dec 2026), and the same card as a picture to share */
 function ReportCardBox({ card, name }: { card: Card; name: string }) {
   const sharePicture = async (): Promise<void> => {
-    const svg = document.querySelector<SVGSVGElement>('.report-card .helper');
     const c = document.createElement('canvas');
     c.width = 1080; c.height = 1080;
     const g = c.getContext('2d')!;
     g.fillStyle = '#0a4a43'; g.fillRect(0, 0, 1080, 1080);
     g.fillStyle = '#fffdf7'; g.beginPath(); g.roundRect(60, 60, 960, 960, 48); g.fill();
-    if (svg) {
+    /* the helper's own picture for the card's mood (owner 13 Dec 2026: the picture showed only a shadow and a gold patch, because a
+       copy of the on-screen drawing cannot carry its pictures into the canvas) */
+    const who = helper();
+    for (const src of [artUrl(who, card.mood), artUrl(who, 'happy')]) {
       const img = new Image();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-      await img.decode().catch(() => undefined);
-      g.drawImage(img, 90, 110, 300, 300);
+      img.src = src;
+      if (await img.decode().then(() => true, () => false)) { g.drawImage(img, 90, 110, 300, 300); break; }
     }
     g.fillStyle = '#0e7c6f'; g.font = '800 44px system-ui, sans-serif'; g.fillText(`${helperName()}'s report card`, 420, 190);
     g.fillStyle = '#59615d'; g.font = '500 34px system-ui, sans-serif'; g.fillText(name, 420, 245);
-    g.fillStyle = '#b9892b'; g.font = '900 170px system-ui, sans-serif'; g.fillText(card.grade, 420, 410);
+    if (card.grade !== '-') { g.fillStyle = '#b9892b'; g.font = '900 170px system-ui, sans-serif'; g.fillText(card.grade, 420, 410); }
     const wrap = (t: string, y: number, color: string, label: string): number => {
       g.fillStyle = '#1d2421'; g.font = '800 36px system-ui, sans-serif'; g.fillText(label, 110, y);
       g.fillStyle = color; g.font = '500 36px system-ui, sans-serif';
@@ -207,7 +210,8 @@ function ReportCardBox({ card, name }: { card: Card; name: string }) {
     <section className="report-card" aria-labelledby="rc-h" data-grade={card.grade}>
       <Gullu mood={card.mood} size={116} />
       <div><h2 id="rc-h"><GraduationCap className="hi" aria-hidden="true" />{helperName()}'s report card</h2>
-        <p className="rc-grade" aria-label={'Grade ' + card.grade}>{card.grade}</p>
+        {/* no grade before anything is recorded (owner 13 Dec 2026: an empty gold dash looked like a fault) */}
+        {card.grade !== '-' ? <p className="rc-grade" aria-label={'Grade ' + card.grade}>{card.grade}</p> : null}
         <p><strong>What went well:</strong> {card.well}</p>
         <p><strong>{helperName()}'s tip:</strong> {card.tip}</p>
         <p className="noprint"><button type="button" data-card-share onClick={() => void sharePicture()}>Share as a picture</button></p></div>
