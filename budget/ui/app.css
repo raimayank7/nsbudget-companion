@@ -1450,3 +1450,10 @@ dialog.plus-menu[style*='--px'] .pm-list{right:calc(var(--px) - 29px);bottom:cal
 .check-update-line{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 6px}.check-update-line button{min-height:40px}
 .check-update .notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}.check-update .notice p{margin:0;flex:1 1 220px}
 @keyframes nsb-spin{to{transform:rotate(360deg)}}.spin{animation:nsb-spin 1s linear infinite}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* the helper's tab: the NS emblem (owner 13 Dec 2026) */
+.tab-emblem{display:block;line-height:0}.tab-emblem img{width:34px;height:24px;object-fit:contain}
+.bottom a[aria-current] .tab-emblem{filter:drop-shadow(0 0 4px var(--ac-soft))}
+.tab-emblem .on-dark{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tab-emblem .on-light{display:none}:root:not([data-theme=light]) .tab-emblem .on-dark{display:block}}
+:root[data-theme=dark] .tab-emblem .on-light{display:none}:root[data-theme=dark] .tab-emblem .on-dark{display:block}
