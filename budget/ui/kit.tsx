@@ -479,7 +479,7 @@ function AddChoice({ add, start, done }: { add: { type: AccountType; currency: s
 }
 
 /* Asks before doing something important. The question appears in place of the button. */
-export function Ask({ button, question, yes, act, danger, disabled, main }: { button: ReactNode; question: string; yes: string; act: () => void; danger?: boolean; disabled?: boolean; main?: boolean }) {
+export function Ask({ button, question, yes, act, danger, disabled, main, link }: { button: ReactNode; question: string; yes: string; act: () => void; danger?: boolean; disabled?: boolean; main?: boolean; link?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLButtonElement>(null);
@@ -489,7 +489,7 @@ export function Ask({ button, question, yes, act, danger, disabled, main }: { bu
     else if (was.current) first.current?.focus();
     was.current = open;
   }, [open]);
-  if (!open) return <button type="button" ref={first} className={main ? 'main' : danger ? 'danger' : ''} disabled={disabled} onClick={() => setOpen(true)}>{button}</button>;
+  if (!open) return <button type="button" ref={first} className={link ? 'link' : main ? 'main' : danger ? 'danger' : ''} disabled={disabled} onClick={() => setOpen(true)}>{button}</button>;
   return (
     <div className="ask" role="group" aria-label={question} tabIndex={-1} ref={box} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); } }}>
       <p>{question}</p>

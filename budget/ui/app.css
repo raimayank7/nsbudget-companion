@@ -1441,3 +1441,6 @@ dialog.plus-menu[style*='--px'] .pm-list{right:calc(var(--px) - 29px);bottom:cal
 .follow .si:hover,.follow .si:focus-visible{color:#fff;border-color:transparent;transform:translateY(-1px)}
 .follow .si-facebook:hover,.follow .si-facebook:focus-visible{background:#1877f2}.follow .si-instagram:hover,.follow .si-instagram:focus-visible{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)}
 .follow .si-linkedin:hover,.follow .si-linkedin:focus-visible{background:#0a66c2}.follow .si-x:hover,.follow .si-x:focus-visible{background:#000}.follow .si-youtube:hover,.follow .si-youtube:focus-visible{background:#ff0000}
+
+/* Back up online: two actions side by side (stacked when too narrow), Stop as a quiet link (owner 13 Dec 2026) */
+.row.pair>button{flex:1 1 170px;justify-content:center}.row.drive-off{margin-top:6px}.row.drive-off>button.link{color:var(--soft);font-size:.92rem}
