@@ -1482,3 +1482,4 @@ dialog.plus-menu[style*='--px'] .pm-list{right:calc(var(--px) - 29px);bottom:cal
 .demo-bar{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:#fff4d6;color:#5a3b00;border-bottom:1px solid #e7c56d;font-size:.95rem;line-height:1.4}
 .demo-bar span{flex:1 1 240px}.demo-bar .button{min-height:40px;padding:8px 14px;white-space:nowrap}.demo-bar button{min-width:44px;min-height:44px;color:#5a3b00}
 .gate-try{margin:14px 0 0}.gate-try a{font-weight:650}
+.help-langs{margin:-4px 0 14px;color:var(--soft)}.help-langs a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:650}

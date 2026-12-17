@@ -130,6 +130,8 @@ export function HelpCentre({ parts, inPlace, onLink }: { parts: Part[]; inPlace:
   return (
     <div className="help-home">
       <p className="lead">Short answers to everyday questions, with the steps and the names of the buttons you will see.</p>
+      {/* the same Help in Hindi and Punjabi on the website (owner 17 Dec 2026); the app's screens stay in English */}
+      <p className="help-langs" data-help-langs>Help in your language: <a href="https://budget.niveshsahayak.in/hi/help/" lang="hi" hrefLang="hi" target="_blank" rel="noopener noreferrer">हिन्दी</a> · <a href="https://budget.niveshsahayak.in/pa/help/" lang="pa" hrefLang="pa" target="_blank" rel="noopener noreferrer">ਪੰਜਾਬੀ</a></p>
       <label className="help-search"><Search size={18} aria-hidden="true" /><span className="sr">Search help</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search help, such as backup or EMI" enterKeyHint="search" data-help-search /></label>
       {q.trim() ? <div className="help-found" aria-live="polite">
