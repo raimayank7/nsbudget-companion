@@ -8,67 +8,68 @@ import { details, thingLine } from '../budget/ui/Records';
 import { CopyText, QrCode, ReadCode } from '../shared/qr';
 import { client, type State } from './client';
 import { addsCopy, behind, canUseMine, idOf, isClash, type Job } from './jobs';
+import { english, type T } from './startLang';
 
 export const useClient = (): State => useSyncExternalStore(client.subscribe, client.snapshot);
 
-function Other() {
-  return <details className="more"><summary>Other ways to connect</summary>
-    <p>Two codes do not use the pairing helper, so the computer needs no internet once this page has opened. You scan or copy one code on each device.</p>
-    <button type="button" onClick={() => void client.twoCodes()}>Use two codes</button>
+function Other({ t }: { t: T }) {
+  return <details className="more"><summary>{t('Other ways to connect')}</summary>
+    <p>{t('Two codes do not use the pairing helper, so the computer needs no internet once this page has opened. You scan or copy one code on each device.')}</p>
+    <button type="button" onClick={() => void client.twoCodes()}>{t('Use two codes')}</button>
   </details>;
 }
 
-function Connecting({ s }: { s: State }) {
+function Connecting({ s, t }: { s: State; t: T }) {
   const c = s.connect;
-  const stop = <button type="button" onClick={() => client.cancel()}>Stop</button>;
-  if (c.at === 'working' || (c.at === 'pair' && !c.digits)) return <><Busy text="Making a code…" /><div className="row">{stop}</div></>;
-  if (c.at === 'pair' && c.joined) return <><p role="status">Connecting to your phone… Keep both screens open.</p><div className="row">{stop}</div></>;
+  const stop = <button type="button" onClick={() => client.cancel()}>{t('Stop')}</button>;
+  if (c.at === 'working' || (c.at === 'pair' && !c.digits)) return <><Busy text={t('Making a code…')} /><div className="row">{stop}</div></>;
+  if (c.at === 'pair' && c.joined) return <><p role="status">{t('Connecting to your phone… Keep both screens open.')}</p><div className="row">{stop}</div></>;
   if (c.at === 'pair') return <>
     <div className="pair">
-      <div><h2>Scan this with your phone</h2>
-        <p>On your phone, open <strong>NSBudget</strong>, then <strong>More</strong> and <strong>Companion</strong>.</p>
-        <QrCode text={c.scan} label="Code to scan with NSBudget" /></div>
-      <div><h2>Or type these six digits</h2>
+      <div><h2>{t('Scan this with your phone')}</h2>
+        <p>{t('On your phone, open NSBudget, then More and Companion.')}</p>
+        <QrCode text={c.scan} label={t('Code to scan with NSBudget')} /></div>
+      <div><h2>{t('Or type these six digits')}</h2>
         <p className="check-code" data-digits={c.digits}>{c.digits.slice(0, 3)} {c.digits.slice(3)}</p>
-        <p className="soft">You do not need to scan or type anything here. The code works once and changes every 2 minutes.</p></div>
+        <p className="soft">{t('You do not need to scan or type anything here. The code works once and changes every 2 minutes.')}</p></div>
     </div>
     <div className="row">{stop}</div>
-    <Other />
+    <Other t={t} />
   </>;
   if (c.at === 'one') return <>
-    {c.back ? <><h2>Waiting for {c.name} to come back</h2>
-      <p role="status">The phone stopped answering, usually because its screen turned off. Open NSBudget on it: it reconnects by itself within a few seconds. Your waiting changes stay here.</p>
-      <p className="soft">If it does not, scan this code with it:</p></>
-    : <><h2>Scan this with {c.name}</h2>
-      <p>On your phone, open NSBudget, then More and Companion. Scan this code. You do not need to scan anything here.</p></>}
-    <QrCode text={c.code} label="Code to scan with NSBudget" />
-    <CopyText text={c.code} label="Or copy this code to your phone" />
-    <p className="soft">The code changes about every 45 seconds. If it does not work, connect as a new device.</p>
-    <div className="row"><button type="button" onClick={() => void client.pair()}>Connect as a new device</button>{stop}</div>
+    {c.back ? <><h2>{t('Waiting for {name} to come back', { name: c.name })}</h2>
+      <p role="status">{t('The phone stopped answering, usually because its screen turned off. Open NSBudget on it: it reconnects by itself within a few seconds. Your waiting changes stay here.')}</p>
+      <p className="soft">{t('If it does not, scan this code with it:')}</p></>
+    : <><h2>{t('Scan this with {name}', { name: c.name })}</h2>
+      <p>{t('On your phone, open NSBudget, then More and Companion. Scan this code. You do not need to scan anything here.')}</p></>}
+    <QrCode text={c.code} label={t('Code to scan with NSBudget')} />
+    <CopyText text={c.code} label={t('Or copy this code to your phone')} />
+    <p className="soft">{t('The code changes about every 45 seconds. If it does not work, connect as a new device.')}</p>
+    <div className="row"><button type="button" onClick={() => void client.pair()}>{t('Connect as a new device')}</button>{stop}</div>
   </>;
   if (c.at === 'two') return <>
-    <h2>1. Scan this with your phone</h2>
-    <p>On your phone, open NSBudget, then More and Companion. Scan this code.</p>
-    <QrCode text={c.code} label="Code to scan with NSBudget" />
-    <CopyText text={c.code} label="Or copy this code to your phone. Send it only to yourself." />
-    <h2>2. Scan your phone's code here</h2>
-    {c.sent ? <p role="status">Connecting… Keep both screens open. If nothing happens, check that both devices use the same Wi-Fi.</p>
-      : <ReadCode scan="Scan your phone's code" paste="No camera? Paste your phone's code" onText={(t) => void client.useAnswer(t)} problem={s.problem} />}
+    <h2>{t('1. Scan this with your phone')}</h2>
+    <p>{t('On your phone, open NSBudget, then More and Companion. Scan this code.')}</p>
+    <QrCode text={c.code} label={t('Code to scan with NSBudget')} />
+    <CopyText text={c.code} label={t('Or copy this code to your phone. Send it only to yourself.')} />
+    <h2>{t("2. Scan your phone's code here")}</h2>
+    {c.sent ? <p role="status">{t('Connecting… Keep both screens open. If nothing happens, check that both devices use the same Wi-Fi.')}</p>
+      : <ReadCode scan={t("Scan your phone's code")} paste={t("No camera? Paste your phone's code")} onText={(x) => void client.useAnswer(x)} problem={t(s.problem)} />}
     <div className="row">{stop}</div>
   </>;
   if (c.at === 'check') return <>
-    <h2>Do both screens show this number?</h2>
+    <h2>{t('Do both screens show this number?')}</h2>
     <p className="check-code" data-check>{c.code}</p>
-    <p><strong>If the numbers are different, choose Stop.</strong></p>
-    {c.phoneOnly ? <p role="status">If they are the same, choose They match on your phone.</p> : c.confirmed ? <p role="status">Now confirm it on your phone.</p> : null}
-    <div className="row">{c.confirmed ? null : <button type="button" className="main" onClick={() => client.confirm()}>They match</button>}{stop}</div>
+    <p><strong>{t('If the numbers are different, choose Stop.')}</strong></p>
+    {c.phoneOnly ? <p role="status">{t('If they are the same, choose They match on your phone.')}</p> : c.confirmed ? <p role="status">{t('Now confirm it on your phone.')}</p> : null}
+    <div className="row">{c.confirmed ? null : <button type="button" className="main" onClick={() => client.confirm()}>{t('They match')}</button>}{stop}</div>
   </>;
   return <>
-    <Problem text={s.problem} />
-    {s.trusts.map((t) => <p key={t.pairId}><button type="button" className="main" onClick={() => void client.oneScan(t)}>Connect with one scan</button></p>)}
-    <p><button type="button" className={s.trusts.length ? '' : 'main'} onClick={() => void client.pair()}>{s.trusts.length ? 'Connect as a new device' : 'Connect to my phone'}</button></p>
-    <p className="soft">Both devices must use the same Wi-Fi. Use this only on your own computer.</p>
-    <Other />
+    <Problem text={t(s.problem)} />
+    {s.trusts.map((x) => <p key={x.pairId}><button type="button" className="main" onClick={() => void client.oneScan(x)}>{t('Connect with one scan')}</button></p>)}
+    <p><button type="button" className={s.trusts.length ? '' : 'main'} onClick={() => void client.pair()}>{s.trusts.length ? t('Connect as a new device') : t('Connect to my phone')}</button></p>
+    <p className="soft">{t('Both devices must use the same Wi-Fi. Use this only on your own computer.')}</p>
+    <Other t={t} />
   </>;
 }
 
@@ -144,7 +145,8 @@ export function Progress({ s }: { s: State }) {
   return <><progress aria-label="Loading the budget" value={Math.min(done, total)} max={Math.max(1, total)} /><p className="soft">Loading {done.toLocaleString('en-IN')} of about {total.toLocaleString('en-IN')} items…</p></>;
 }
 
-export function Connection({ view }: { view: Overview | null }) {
+/* t: the start screen's language (startLang.ts); everywhere else English */
+export function Connection({ view, t = english }: { view: Overview | null; t?: T }) {
   const s = useClient();
   const [busy, setBusy] = useState('');
   const lose = s.jobs.length ? ` ${count(s.jobs.length, 'waiting change')} will also be deleted. Your phone has not saved ${s.jobs.length === 1 ? 'it' : 'them'}.` : '';
@@ -157,8 +159,8 @@ export function Connection({ view }: { view: Overview | null }) {
       <Problem text={s.storeProblem} />
       <section aria-label="Connection" data-link={s.link} data-load={s.loadMs || undefined}>
         {s.link === 'off' ? <>
-          {s.full && s.connect.at === 'none' ? <p><strong>Not connected.</strong> You are using the temporary copy. Your phone was last connected on {showTime(new Date(s.lastOn).toISOString())}.</p> : null}
-          <Connecting s={s} />
+          {s.full && s.connect.at === 'none' ? <p><strong>{t('Not connected.')}</strong> {t('You are using the temporary copy. Your phone was last connected on {date}.', { date: showTime(new Date(s.lastOn).toISOString()) })}</p> : null}
+          <Connecting s={s} t={t} />
         </> : <>
           <Linked s={s} />
           {s.trust === 'yes' ? <p>This phone is trusted. Next time, you need only one scan.</p>
@@ -171,24 +173,24 @@ export function Connection({ view }: { view: Overview | null }) {
       </section>
       <Waiting s={s} view={view} />
       {s.connect.at === 'none' && (s.budget || s.trusts.length || s.storeProblem) ? (
-        <section aria-labelledby="clear"><h2 id="clear">On this computer</h2>
+        <section aria-labelledby="clear"><h2 id="clear">{t('On this computer')}</h2>
           <Busy text={busy} />
-          {s.trusts.length ? <ul className="plain">{s.trusts.map((t) => <li key={t.pairId} className="row">
-            <span>Trusted phone, last connected {showTime(new Date(t.used).toISOString())}</span>
-            <Ask button="Remove" question="Remove this phone? To use it again, connect it as a new phone. The copy saved on this computer is deleted, but waiting changes are kept." yes="Remove" act={() => run('Removing…', () => client.removeTrust(t.pairId))} /></li>)}</ul> : null}
+          {s.trusts.length ? <ul className="plain">{s.trusts.map((x) => <li key={x.pairId} className="row">
+            <span>{t('Trusted phone, last connected {date}', { date: showTime(new Date(x.used).toISOString()) })}</span>
+            <Ask button={t('Remove')} question={t('Remove this phone? To use it again, connect it as a new phone. The copy saved on this computer is deleted, but waiting changes are kept.')} yes={t('Remove')} act={() => run(t('Removing…'), () => client.removeTrust(x.pairId))} /></li>)}</ul> : null}
           <div className="row">
-            {s.budget ? <Ask button="Clear this budget" question={`Disconnect and delete the temporary copy from this computer?${lose} Your phone's budget will not change.`} yes="Clear it" act={() => run('Clearing…', () => client.disconnect())} /> : null}
-            <Ask button="Clear this PC" question={`Delete the temporary copy and trusted phones from this computer?${lose} Your phone's budget will not change.`} yes="Clear everything" act={() => run('Clearing…', () => client.clearPc())} />
+            {s.budget ? <Ask button={t('Clear this budget')} question={`${t('Disconnect and delete the temporary copy from this computer?')}${lose} ${t("Your phone's budget will not change.")}`} yes={t('Clear it')} act={() => run(t('Clearing…'), () => client.disconnect())} /> : null}
+            <Ask button={t('Clear this PC')} question={`${t('Delete the temporary copy and trusted phones from this computer?')}${lose} ${t("Your phone's budget will not change.")}`} yes={t('Clear everything')} act={() => run(t('Clearing…'), () => client.clearPc())} />
           </div>
         </section>
       ) : null}
-      <Info>
-        <p>Your budget is always on your phone. This computer works from a temporary copy. Your phone checks every change before saving it.</p>
-        <p>The devices connect directly, and WebRTC encrypts what is sent. <strong>Your budget does not go to us or over the internet.</strong></p>
-        <p>When you connect a new phone, a small online helper passes connection details between the two devices. These include their addresses on your Wi-Fi and one-time connection codes, but nothing from your budget. Our helper does not save or log them. It runs on Cloudflare, which receives each device's internet address and may keep its own records. Trusted phones and two codes do not use the helper.</p>
-        <p>If your phone stops, you can keep working. Changes wait here until you reconnect.</p>
-        <p>Settings, backups, restores and deleting things forever are only on your phone.</p>
-        <p>It may not work on guest, office or hotel Wi-Fi, or with a VPN or some firewalls.</p>
+      <Info title={t('How this works')}>
+        <p>{t('Your budget is always on your phone. This computer works from a temporary copy. Your phone checks every change before saving it.')}</p>
+        <p>{t('The devices connect directly, and WebRTC encrypts what is sent.')} <strong>{t('Your budget does not go to us or over the internet.')}</strong></p>
+        <p>{t("When you connect a new phone, a small online helper passes connection details between the two devices. These include their addresses on your Wi-Fi and one-time connection codes, but nothing from your budget. Our helper does not save or log them. It runs on Cloudflare, which receives each device's internet address and may keep its own records. Trusted phones and two codes do not use the helper.")}</p>
+        <p>{t('If your phone stops, you can keep working. Changes wait here until you reconnect.')}</p>
+        <p>{t('Settings, backups, restores and deleting things forever are only on your phone.')}</p>
+        <p>{t('It may not work on guest, office or hotel Wi-Fi, or with a VPN or some firewalls.')}</p>
       </Info>
     </>
   );

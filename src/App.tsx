@@ -22,6 +22,7 @@ import { offlineState, onOffline, useUpdate as startUpdate } from '../shared/off
 import { client, type State } from './client';
 import { Connection, Progress, stuckOf, useClient } from './Connection';
 import { canInstall, framed, install, isInstalled, leaveToBudget, onInstall } from './install';
+import { english, setStartLang, translator, useStartLang, type StartLang, type T } from './startLang';
 
 client.onCopy = refresh;
 
@@ -81,26 +82,26 @@ function Bar() {
 }
 
 /* Shown until the Companion is installed. The browser offers the button only when it allows installing. */
-function Install() {
+function Install({ t = english }: { t?: T }) {
   const ready = useSyncExternalStore(onInstall, canInstall);
   if (isInstalled() || framed()) return null;
   return (
-    <section className="notice install" aria-labelledby="inst"><h2 id="inst">Install the Companion on this computer</h2>
-      <p>It then opens from its own icon on the desktop and taskbar, in its own window, like other programs.</p>
-      {ready ? <button type="button" className="main" onClick={() => void install()}>Install the Companion</button>
-        : <p>In Chrome or Edge, click the install icon at the end of the address bar, or choose Install in the browser menu.</p>}
+    <section className="notice install" aria-labelledby="inst"><h2 id="inst">{t('Install the Companion on this computer')}</h2>
+      <p>{t('It then opens from its own icon on the desktop and taskbar, in its own window, like other programs.')}</p>
+      {ready ? <button type="button" className="main" onClick={() => void install()}>{t('Install the Companion')}</button>
+        : <p>{t('In Chrome or Edge, click the install icon at the end of the address bar, or choose Install in the browser menu.')}</p>}
     </section>
   );
 }
 
-function About({ show }: { show?: (id: string) => void }) {
+function About({ show, t = english }: { show?: (id: string) => void; t?: T }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
   return (
-    <section aria-labelledby="about"><h2 id="about">About NSBudget Companion</h2>
+    <section aria-labelledby="about"><h2 id="about">{t('About NSBudget Companion')}</h2>
       <CheckUpdate version={VERSION} />
-      <p data-offline={offline.ready ? offline.version : ''} className="soft">{offline.problem || (offline.ready ? `Ready to use offline (build ${offline.version}).` : 'Saving the app files for offline use…')}</p>
-      <p>The Companion has no ads, trackers or account. Your entries are not sent to us. GitHub hosts the app's files and can see visitors' IP addresses.</p>
-      {framed() ? <p><button type="button" data-leave onClick={leaveToBudget}>Use a budget on this computer instead</button></p> : null}
+      <p data-offline={offline.ready ? offline.version : ''} className="soft">{t(offline.problem) || (offline.ready ? t('Ready to use offline (build {build}).', { build: offline.version }) : t('Saving the app files for offline use…'))}</p>
+      <p>{t("The Companion has no ads, trackers or account. Your entries stay on your phone and are never sent to us. The app's files come from GitHub, which, like any website host, sees your device's internet address when they load.")}</p>
+      {framed() ? <p><button type="button" data-leave onClick={leaveToBudget}>{t('Use a budget on this computer instead')}</button></p> : null}
       <LegalLinks show={show} />
       <p>Designed &amp; Developed by: <a href="https://www.niveshsahayak.in/" target="_blank" rel="noreferrer">Nivesh Sahayak</a></p>
     </section>
@@ -159,6 +160,13 @@ const site = (s: State): Site => ({
 
 function Start({ s }: { s: State }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
+  /* the start screen alone can be read in Hindi or Punjabi (owner 17 Dec 2026); once connected, everything is English */
+  const lang = useStartLang();
+  const t = translator(lang);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    return () => { document.documentElement.lang = 'en'; };
+  }, [lang]);
   /* Before connecting there are no app screens, so the legal pages open here, with a Back button. */
   const [legal, setLegal] = useState('');
   useEffect(() => {
@@ -174,13 +182,16 @@ function Start({ s }: { s: State }) {
   return (
     <main className="gate" id="main">
       <Logo height={72} />
+      <div className="start-langs" role="group" aria-label="Language of this screen">{([['en', 'English'], ['hi', 'हिन्दी'], ['pa', 'ਪੰਜਾਬੀ']] as [StartLang, string][]).map(([c, name]) =>
+        <button key={c} type="button" lang={c} aria-pressed={lang === c} data-start-lang={c} onClick={() => setStartLang(c)}>{name}</button>)}</div>
       <h1 tabIndex={-1}>NSBudget Companion</h1>
-      <p>Use your phone's budget on this computer, or on a family member's phone. The budget always stays on the phone it belongs to.</p>
-      {offline.update ? <p className="notice news"><span>An update is ready.</span><button type="button" onClick={startUpdate}>Use the update</button></p> : null}
-      {s.loading && s.link !== 'off' ? <section aria-label="Loading"><h2>Opening {s.budget?.name}</h2><Progress s={s} /></section> : null}
-      <Connection view={null} />
-      <Install />
-      <About show={setLegal} />
+      <p>{t("Use your phone's budget on this computer, or on a family member's phone. The budget always stays on the phone it belongs to.")}</p>
+      {lang !== 'en' ? <p className="soft">{t('Once connected, the Companion is in English, like NSBudget.')}</p> : null}
+      {offline.update ? <p className="notice news"><span>{t('An update is ready.')}</span><button type="button" onClick={startUpdate}>{t('Use the update')}</button></p> : null}
+      {s.loading && s.link !== 'off' ? <section aria-label="Loading"><h2>{t('Opening {name}', { name: s.budget?.name ?? '' })}</h2><Progress s={s} /></section> : null}
+      <Connection view={null} t={t} />
+      <Install t={t} />
+      <About show={setLegal} t={t} />
     </main>
   );
 }

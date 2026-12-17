@@ -5,6 +5,7 @@ import '../budget/polyfills';
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../budget/ui/app.css';
+import './companion.css';
 import { noFiles } from '../budget/core/files';
 import { hooks } from '../budget/core/hooks';
 import { startTheme } from '../budget/theme';

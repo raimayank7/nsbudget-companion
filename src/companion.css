@@ -1,0 +1,4 @@
+/* The Companion's own few styles; everything else comes from NSBudget's app.css (copied into budget/). */
+.start-langs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.start-langs button{min-height:44px;padding:6px 14px;border-radius:999px;font-weight:600}
+.start-langs button[aria-pressed=true]{background:var(--deep,#05302b);color:#fff;border-color:transparent}
