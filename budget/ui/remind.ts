@@ -8,6 +8,7 @@ import { hidden, showMoney, today } from '../core/money';
 import { getDevice } from '../core/db';
 import { listBills, type Overview } from '../core/read';
 import { getPref, setPref } from './motion';
+import { isDemo } from '../demoFlag';
 
 type SyncReg = ServiceWorkerRegistration & { periodicSync?: { register: (tag: string, o: { minInterval: number }) => Promise<void>; unregister: (tag: string) => Promise<void> } };
 const LIST = 'remind-nsbudget-app';
@@ -23,6 +24,7 @@ export async function turnRemind(on: boolean): Promise<string> {
     await caches.delete(LIST).catch(() => false);
     return 'Reminders are off.';
   }
+  if (isDemo()) return 'Reminders are not part of the demo. Install NSBudget to get reminders for your own bills.';
   if (!canRemind() || !reg?.periodicSync) return 'This browser cannot remind you while NSBudget is closed. Install NSBudget with Chrome on an Android phone for this.';
   if ((await Notification.requestPermission()) !== 'granted') return 'Notifications are not allowed for NSBudget. Allow them in the phone settings, then try again.';
   try {

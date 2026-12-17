@@ -11,6 +11,29 @@ function set(next: Partial<OfflineState>): void {
   listeners.forEach((f) => f());
 }
 
+/* Why the app files could not be saved, in plain words, with the next step and what still works (review 17 Dec 2026: the old
+   message only said "check the internet"). The likely causes, checked in order: no internet, the phone or computer is out of
+   space, a private window (it gets very little room, or none), then anything else. */
+const STILL = 'NSBudget still works while this page stays open.';
+const NO_WORKER = `This browser cannot keep NSBudget for use without the internet. A private window is the usual reason: open NSBudget in a normal window. ${STILL}`;
+export async function whyNot(err?: unknown): Promise<string> {
+  const name = (err as { name?: string } | undefined)?.name ?? '';
+  if (!navigator.onLine) return `The app files could not be saved because there is no internet connection. Connect to the internet and open NSBudget again. ${STILL}`;
+  let quota = 0;
+  let used = 0;
+  try {
+    const est = await navigator.storage?.estimate?.();
+    quota = est?.quota ?? 0;
+    used = est?.usage ?? 0;
+  } catch { /* some browsers do not tell */ }
+  const free = quota - used;
+  if (name === 'QuotaExceededError' || (quota > 0 && free < 80 * 1024 * 1024 && quota >= 400 * 1024 * 1024))
+    return `The app files could not be saved because this device is almost out of space. Free some space (delete old photos, videos or apps), then open NSBudget again. ${STILL}`;
+  if (name === 'SecurityError' || (quota > 0 && quota < 400 * 1024 * 1024))
+    return `The app files could not be saved: the browser gives NSBudget very little room. This happens in a private window, or when the device is low on space. Open NSBudget in a normal window, or free some space, then open it again. ${STILL}`;
+  return `The app files could not be saved for use without the internet. Check that the internet works, then open NSBudget again. ${STILL}`;
+}
+
 export const offlineState = (): OfflineState => state;
 export function onOffline(f: () => void): () => void {
   listeners.add(f);
@@ -31,7 +54,7 @@ function check(worker: ServiceWorker): Promise<{ ready: boolean; version: string
 }
 
 export async function startOffline(): Promise<void> {
-  if (!('serviceWorker' in navigator)) return set({ problem: 'This browser cannot save the app for offline use.' });
+  if (!('serviceWorker' in navigator)) return set({ problem: NO_WORKER });
   if (import.meta.env.DEV) return;
   try {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -46,7 +69,7 @@ export async function startOffline(): Promise<void> {
           set({ update: true });
         }
         if (w.state === 'activated') void check(w).then((r) => set(r));
-        if (w.state === 'redundant' && !reg.active) set({ problem: 'The app files could not be saved for offline use. Check the internet and open the app again.' });
+        if (w.state === 'redundant' && !reg.active) void whyNot().then((problem) => set({ problem }));
       };
       w.addEventListener('statechange', look);
       look();
@@ -58,8 +81,8 @@ export async function startOffline(): Promise<void> {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void reg.update().catch(() => undefined);
     });
-  } catch {
-    set({ problem: 'The app files could not be saved for offline use. Check the internet and open the app again.' });
+  } catch (e) {
+    set({ problem: await whyNot(e) });
   }
 }
 

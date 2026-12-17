@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Dependen
 import { apply, newId, onChange, undo, type Result } from '../core/db';
 import { PlainError, RuleError, type Account, type AccountType } from '../core/model';
 import { isSum, sumText } from '../core/calc';
+import { everyday } from '../core/hinglish';
 import { showMoney, symbol } from '../core/money';
 import { CalculatorButton } from './Calculator';
 import { whichPlace } from '../install';
@@ -377,7 +378,9 @@ export function Choose({ label, help, name, value, set, options, empty = 'Choose
   }, [open]);
   const now = options.find((a) => a.id === value);
   const words = find.trim().toLowerCase();
-  const found = words ? options.filter((a) => `${a.name} ${typeName(a.type)}`.toLowerCase().includes(words)) : options;
+  /* everyday Hindi and Hinglish words find the category too: doodh or kirana finds Groceries, bijli finds Electricity (review 17 Dec 2026) */
+  const alts = words ? everyday(words).split(' ').filter((w) => w.length > 3 && !words.includes(w)) : [];
+  const found = words ? options.filter((a) => { const n = `${a.name} ${typeName(a.type)}`.toLowerCase(); return n.includes(words) || alts.some((w) => n.includes(w)); }) : options;
   const types = [...new Set(found.map((a) => a.type))];
   const choose = (v: string): void => {
     buzz();

@@ -12,7 +12,7 @@ try { console.log('Copying from nsbudget-work at ' + execFileSync('git', ['-C', 
 
 /* Left out: NSBudget's own start, lock, backups, Companion link, PIN and budget settings (they belong to the phone). Every other screen
    is in the Companion too (owner 9 Dec 2026: "Companion should support every feature once connected"). */
-const LEFT_OUT = /^(main\.tsx|lock\.ts|backup|companion|core[\\/](pin|starter|bio)\.ts|ui[\\/](App|Backup|Pin|Settings|Setup)\.tsx)/;
+const LEFT_OUT = /^(main\.tsx|start\.ts|demo(Boot|Data|Mem)?\.tsx?|lock\.ts|backup|companion|core[\\/](pin|starter|bio)\.ts|ui[\\/](App|Backup|Pin|Settings|Setup)\.tsx)/;
 
 function files(dir: string, skip?: RegExp): Map<string, string> {
   const out = new Map<string, string>();
