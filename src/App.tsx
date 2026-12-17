@@ -105,7 +105,7 @@ function About({ show, t = english, lang = 'en' }: { show?: (id: string) => void
       {lang === 'en' ? <LegalLinks show={show} /> : <>
         {/* the start screen in Hindi or Punjabi: the reading pages open in that language on budget.niveshsahayak.in (owner 17 Dec 2026); the licences stay English, inside the app */}
         <ul className="rows menu legal" data-about-langs>{([['help', t('Help')], ['whats-new', t("What's new")], ['keyboard-shortcuts', t('Keyboard shortcuts')], ['privacy-policy', t('Privacy policy')], ['terms-of-use', t('Terms of use')], ['disclaimer', t('Disclaimer')]] as [string, string][]).map(([id, name]) =>
-          <li key={id}><a className="item" href={`https://budget.niveshsahayak.in/${lang}/${id}/`} lang={lang} target="_blank" rel="noopener noreferrer"><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>)}
+          <li key={id}><a className="item" href={id === 'help' ? `https://help.niveshsahayak.in/${lang}/nsbudget/help/` : `https://budget.niveshsahayak.in/${lang}/${id}/`} lang={lang} target="_blank" rel="noopener noreferrer"><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>)}
           <li><a className="item" href="#/legal/licences" onClick={show ? (e) => { e.preventDefault(); show('licences'); } : undefined}><span className="text"><strong>{t('Open-source licences')}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li></ul>
         <p className="soft">{t('These pages open on our website.')}</p></>}
       <p>Designed &amp; Developed by: <a href="https://www.niveshsahayak.in/" target="_blank" rel="noreferrer">Nivesh Sahayak</a></p>
