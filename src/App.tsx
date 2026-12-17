@@ -1,4 +1,4 @@
-import { Shirt, CalendarRange, FileText, FileUp, Flame, MonitorSmartphone, Plane, QrCode, Repeat2, Settings as Gear, ShoppingCart, Trash2, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Shirt, CalendarRange, FileText, FileUp, Flame, MonitorSmartphone, Plane, QrCode, Repeat2, Settings as Gear, ShoppingCart, Trash2, type LucideIcon } from 'lucide-react';
 import { AutoPage } from '../budget/ui/Auto';
 import { Buddy } from '../budget/ui/Buddy';
 import { HelperFace } from '../budget/ui/HelperFace';
@@ -94,7 +94,7 @@ function Install({ t = english }: { t?: T }) {
   );
 }
 
-function About({ show, t = english }: { show?: (id: string) => void; t?: T }) {
+function About({ show, t = english, lang = 'en' }: { show?: (id: string) => void; t?: T; lang?: StartLang }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
   return (
     <section aria-labelledby="about"><h2 id="about">{t('About NSBudget Companion')}</h2>
@@ -102,7 +102,12 @@ function About({ show, t = english }: { show?: (id: string) => void; t?: T }) {
       <p data-offline={offline.ready ? offline.version : ''} className="soft">{t(offline.problem) || (offline.ready ? t('Ready to use offline (build {build}).', { build: offline.version }) : t('Saving the app files for offline use…'))}</p>
       <p>{t("The Companion has no ads, trackers or account. Your entries stay on your phone and are never sent to us. The app's files come from GitHub, which, like any website host, sees your device's internet address when they load.")}</p>
       {framed() ? <p><button type="button" data-leave onClick={leaveToBudget}>{t('Use a budget on this computer instead')}</button></p> : null}
-      <LegalLinks show={show} />
+      {lang === 'en' ? <LegalLinks show={show} /> : <>
+        {/* the start screen in Hindi or Punjabi: the reading pages open in that language on budget.niveshsahayak.in (owner 17 Dec 2026); the licences stay English, inside the app */}
+        <ul className="rows menu legal" data-about-langs>{([['help', t('Help')], ['whats-new', t("What's new")], ['keyboard-shortcuts', t('Keyboard shortcuts')], ['privacy-policy', t('Privacy policy')], ['terms-of-use', t('Terms of use')], ['disclaimer', t('Disclaimer')]] as [string, string][]).map(([id, name]) =>
+          <li key={id}><a className="item" href={`https://budget.niveshsahayak.in/${lang}/${id}/`} lang={lang} target="_blank" rel="noopener noreferrer"><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>)}
+          <li><a className="item" href="#/legal/licences" onClick={show ? (e) => { e.preventDefault(); show('licences'); } : undefined}><span className="text"><strong>{t('Open-source licences')}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li></ul>
+        <p className="soft">{t('These pages open on our website.')}</p></>}
       <p>Designed &amp; Developed by: <a href="https://www.niveshsahayak.in/" target="_blank" rel="noreferrer">Nivesh Sahayak</a></p>
     </section>
   );
@@ -191,7 +196,7 @@ function Start({ s }: { s: State }) {
       {s.loading && s.link !== 'off' ? <section aria-label="Loading"><h2>{t('Opening {name}', { name: s.budget?.name ?? '' })}</h2><Progress s={s} /></section> : null}
       <Connection view={null} t={t} />
       <Install t={t} />
-      <About show={setLegal} t={t} />
+      <About show={setLegal} t={t} lang={lang} />
     </main>
   );
 }

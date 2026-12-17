@@ -118,7 +118,15 @@
   "No camera was found. Paste the code below.": "कोई कैमरा नहीं मिला। नीचे कोड पेस्ट करें।",
   "Another app may be using the camera. Close it and try again, or paste the code below.": "शायद कोई दूसरा ऐप कैमरा इस्तेमाल कर रहा है। उसे बंद करके फिर कोशिश करें, या नीचे कोड पेस्ट करें।",
   "The camera did not start. Paste the code below.": "कैमरा शुरू नहीं हो पाया। नीचे कोड पेस्ट करें।",
-  "NSBudget still works while this page stays open.": "यह पेज खुला रहने तक NSBudget फिर भी काम करता है।"
+  "NSBudget still works while this page stays open.": "यह पेज खुला रहने तक NSBudget फिर भी काम करता है।",
+  "Help": "मदद",
+  "What's new": "नया क्या है",
+  "Keyboard shortcuts": "कीबोर्ड शॉर्टकट्स",
+  "Privacy policy": "प्राइवेसी पॉलिसी",
+  "Terms of use": "इस्तेमाल की शर्तें",
+  "Disclaimer": "डिस्क्लेमर",
+  "Open-source licences": "ओपन-सोर्स लाइसेंस",
+  "These pages open on our website.": "ये पेज हमारी वेबसाइट पर खुलते हैं।"
  },
  "pa": {
   "Install the Companion on this computer": "ਇਸ ਕੰਪਿਊਟਰ 'ਤੇ Companion ਇੰਸਟਾਲ ਕਰੋ",
@@ -239,6 +247,14 @@
   "No camera was found. Paste the code below.": "ਕੋਈ ਕੈਮਰਾ ਨਹੀਂ ਮਿਲਿਆ। ਹੇਠਾਂ ਕੋਡ ਪੇਸਟ ਕਰੋ।",
   "Another app may be using the camera. Close it and try again, or paste the code below.": "ਹੋ ਸਕਦਾ ਹੈ ਕੋਈ ਹੋਰ ਐਪ ਕੈਮਰਾ ਵਰਤ ਰਹੀ ਹੋਵੇ। ਉਸਨੂੰ ਬੰਦ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਜਾਂ ਹੇਠਾਂ ਕੋਡ ਪੇਸਟ ਕਰੋ।",
   "The camera did not start. Paste the code below.": "ਕੈਮਰਾ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ। ਹੇਠਾਂ ਕੋਡ ਪੇਸਟ ਕਰੋ।",
-  "NSBudget still works while this page stays open.": "ਜਦੋਂ ਤੱਕ ਇਹ ਪੇਜ ਖੁੱਲ੍ਹਾ ਰਹਿੰਦਾ ਹੈ, NSBudget ਕੰਮ ਕਰਦਾ ਰਹਿੰਦਾ ਹੈ।"
+  "NSBudget still works while this page stays open.": "ਜਦੋਂ ਤੱਕ ਇਹ ਪੇਜ ਖੁੱਲ੍ਹਾ ਰਹਿੰਦਾ ਹੈ, NSBudget ਕੰਮ ਕਰਦਾ ਰਹਿੰਦਾ ਹੈ।",
+  "Help": "ਮਦਦ",
+  "What's new": "ਨਵਾਂ ਕੀ ਹੈ",
+  "Keyboard shortcuts": "ਕੀਬੋਰਡ ਸ਼ਾਰਟਕੱਟ",
+  "Privacy policy": "ਪ੍ਰਾਈਵੇਸੀ ਪਾਲਿਸੀ",
+  "Terms of use": "ਵਰਤਣ ਦੀਆਂ ਸ਼ਰਤਾਂ",
+  "Disclaimer": "ਡਿਸਕਲੇਮਰ",
+  "Open-source licences": "ਓਪਨ-ਸੋਰਸ ਲਾਇਸੈਂਸ",
+  "These pages open on our website.": "ਇਹ ਪੇਜ ਸਾਡੀ ਵੈੱਬਸਾਈਟ 'ਤੇ ਖੁੱਲ੍ਹਦੇ ਹਨ।"
  }
 }
