@@ -1464,17 +1464,23 @@ dialog.plus-menu[style*='--px'] .pm-list{right:calc(var(--px) - 29px);bottom:cal
 @media(min-width:960px) and (pointer:fine){:root{--dock:calc(28px + var(--title,0px))}}
 
 /* Open-source licences page (13 Dec 2026): one card per part, full licence text folded under it */
-.lic-intro{color:var(--muted);margin:0 0 6px}.lic section{background:none;border:0;box-shadow:none;padding:0;margin:0}.lic h2{font-size:1rem;margin:22px 0 8px}
-.lic-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.lic-list details{background:var(--card);border:1px solid var(--thin);border-radius:12px}
-.lic-list summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;align-items:center}
+.lic{max-width:780px}.lic-intro{color:var(--muted);margin:0 0 6px}.lic-sum{margin:0 0 10px}.lic section{background:none;border:0;box-shadow:none;padding:0;margin:0}
+.lic h2{font-size:1rem;margin:22px 0 8px;display:flex;align-items:center;gap:8px}.lic-n{font-size:.78rem;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--thin);border-radius:999px;padding:0 8px}
+.lic-means{background:var(--card);border:1px solid var(--thin);border-radius:12px;margin:4px 0 6px}
+.lic-means>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 14px;font-weight:600}.lic-means>summary::-webkit-details-marker{display:none}
+.lic-means[open]>summary .go{transform:rotate(180deg)}.lic-means dl{margin:0;padding:0 14px;display:grid;gap:8px}.lic-means dl>div{display:grid;grid-template-columns:minmax(0,9.5em) 1fr;gap:10px;align-items:baseline}
+.lic-means dt,.lic-means dd{margin:0}.lic-means dd{color:var(--muted);font-size:.9rem}.lic-means>.soft{margin:10px 14px 12px;font-size:.85rem}
+.lic-list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--thin);border-radius:12px;overflow:hidden}
+.lic-list>li+li{border-top:1px solid var(--thin)}
+.lic-list summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;padding:11px 14px;align-items:center;min-height:44px}
 .lic-list summary::-webkit-details-marker{display:none}
-.lic-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;grid-column:1}.lic-head b{font-size:1rem}
+.lic-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;grid-column:1;min-width:0}.lic-head b{font-size:1rem;overflow-wrap:anywhere}
 .lic-ver{color:var(--muted);font-size:.85rem}
-.lic-tag{font-size:.75rem;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--thin)}
-.lic-use{grid-column:1;color:var(--muted);font-size:.9rem}
-.lic-list summary .go{grid-column:2;grid-row:1/span 2;transition:transform .2s;color:var(--muted)}
-.lic-list details[open] summary .go{transform:rotate(180deg)}
+.lic-tag{font-size:.72rem;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--thin);white-space:nowrap}
+.lic-list summary>.lic-tag{grid-column:2;grid-row:1}
+.lic-use{grid-column:1/span 2;color:var(--muted);font-size:.9rem}
+.lic-list summary .go{grid-column:3;grid-row:1/span 2;transition:transform .2s;color:var(--muted)}
+.lic-list details[open] summary .go{transform:rotate(180deg)}.lic-list details[open]{background:var(--bg)}
 .lic-link{display:inline-flex;align-items:center;gap:4px;margin:0 14px 8px;font-size:.9rem;overflow-wrap:anywhere}
 .lic-list pre.licences{margin:0 14px 14px;max-height:360px;overflow:auto}
 

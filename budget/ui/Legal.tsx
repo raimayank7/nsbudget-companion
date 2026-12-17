@@ -115,22 +115,47 @@ export function LegalPage({ id, back }: { id: string; back?: () => void }) {
 
 /* The open-source licences page (owner 13 Dec 2026: "should be written properly"): what each part does, its licence and website;
    the full licence text, which every one of them asks to be passed on, opens under each. */
-const GROUPS: [string, string][] = [['code', 'Code libraries'], ['font', 'Fonts'], ['data', 'Pictures and data']];
+/* Organised by what each part does for the person, not by kind of file (owner 17 Dec 2026: "Organize the License page"); A to Z
+   inside each group. A part not listed here goes by its kind. */
+const GROUPS: [string, string][] = [['app', 'How the app works'], ['files', 'Reading files, photos and QR codes'], ['look', 'Fonts'], ['logos', 'Logos']];
+const GROUP_OF: Record<string, string> = {
+  react: 'app', 'react-dom': 'app', scheduler: 'app', dexie: 'app', 'fake-indexeddb': 'app', 'lucide-react': 'app',
+  qr: 'files', hucre: 'files', 'pdfjs-dist': 'files', 'tesseract.js': 'files', 'tesseract.js-core': 'files', 'Tesseract English data': 'files',
+  'FinAssets logos': 'logos', 'Simple Icons': 'logos',
+};
+const groupOf = (l: Lic): string => GROUP_OF[l.name] ?? (l.kind === 'font' ? 'look' : l.kind === 'data' ? 'logos' : 'app');
+/* what the licence names mean, in plain words (only those on the page are shown) */
+const MEANS: [RegExp, string, string][] = [
+  [/^MIT$/, 'MIT', 'Free to use and share. We keep the makers’ copyright notice with it.'],
+  [/^ISC$/, 'ISC', 'The same as MIT, in shorter words.'],
+  [/^Apache-2\.0$/, 'Apache-2.0', 'Free to use and share. We keep the makers’ notices with it, and the makers also promise not to make patent claims against users.'],
+  [/^MIT OR Apache-2\.0$/, 'MIT OR Apache-2.0', 'The makers let us choose either of the two licences above.'],
+  [/^OFL-1\.1$/, 'OFL-1.1', 'The font licence: free to use in apps and to share, but the font may not be sold on its own.'],
+  [/^CC0$/, 'CC0', 'No rights kept: anyone may use it for anything.'],
+];
 function Licences({ libs }: { libs: Lic[] }) {
+  const sorted = [...libs].sort((x, y) => x.name.localeCompare(y.name, 'en', { sensitivity: 'base' }));
+  const names = [...new Set(libs.map((l) => l.licence))];
+  const means = MEANS.filter(([re]) => names.some((n) => re.test(n)));
   return (
     <div className="lic">
-      <p className="lic-intro">NSBudget is built with free, open-source work by other people. Thank you to everyone who makes it. Each part below is used under its own licence; tap a part to read its full licence text.</p>
+      <p className="lic-intro">NSBudget is built with free, open-source work by other people. Thank you to everyone who makes it.</p>
+      <p className="lic-sum" data-lic-count={libs.length}><strong>{libs.length} parts by other people</strong>, all free to use. Their licences ask that we name them and pass on the licence text: tap a part to read it.</p>
+      {means.length ? <details className="lic-means"><summary>What the licence names mean <ChevronDown size={16} aria-hidden="true" className="go" /></summary>
+        <dl>{means.map(([, n, say]) => <div key={n}><dt><span className="lic-tag">{n}</span></dt><dd>{say}</dd></div>)}</dl>
+        <p className="soft">The full licence text under each part is what counts.</p></details> : null}
       {GROUPS.map(([k, title]) => {
-        const list = libs.filter((l) => l.kind === k);
+        const list = sorted.filter((l) => groupOf(l) === k);
         return list.length ? (
-          <section key={k}>
-            <h2>{title}</h2>
+          <section key={k} aria-labelledby={'lic-' + k} data-lic-group={k}>
+            <h2 id={'lic-' + k}>{title} <span className="lic-n">{list.length}</span></h2>
             <ul className="lic-list">
               {list.map((l) => (
                 <li key={l.name}>
                   <details>
                     <summary>
-                      <span className="lic-head"><b>{l.name}</b>{l.version ? <span className="lic-ver">{l.version}</span> : null}<span className="lic-tag">{l.licence}</span></span>
+                      <span className="lic-head"><b>{l.name}</b>{l.version ? <span className="lic-ver">{l.version}</span> : null}</span>
+                      <span className="lic-tag">{l.licence}</span>
                       {l.use ? <span className="lic-use">{l.use}</span> : null}
                       <ChevronDown size={18} aria-hidden="true" className="go" />
                     </summary>
