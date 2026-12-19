@@ -144,6 +144,7 @@ export function details(r: Pick<Change['rows'][number], 'item' | 'what' | 'befor
     note('Locked', yes(x.locked), yes(y.locked));
     note('Counted in totals', yes(!x.apart), yes(!y.apart));
     note('Hidden', yes(x.hidden), yes(y.hidden));
+    if (x.look !== y.look) out.push('The logo or icon changed.');
     note('Note', x.note, y.note);
   } else if (r.item === 'extra') return extraDetails(a as Extra, b as Extra, view);
   else if (r.item === 'value') {

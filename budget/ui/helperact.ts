@@ -12,7 +12,7 @@ import { saved } from './kit';
 
 export type Act = Plan | { kind: 'entry'; form: Partial<Form>; said: string };
 
-const fieldsOf = (a: Account): AccountFields => ({ name: a.name, type: a.type, currency: a.currency, from: a.from, locked: a.locked, hidden: a.hidden, note: a.note, ...(a.apart ? { apart: a.apart } : {}) });
+const fieldsOf = (a: Account): AccountFields => ({ name: a.name, type: a.type, currency: a.currency, from: a.from, locked: a.locked, hidden: a.hidden, note: a.note, ...(a.apart ? { apart: a.apart } : {}), ...(a.look ? { look: a.look } : {}) });
 
 /* the card's question, in plain words */
 export function question(a: Act, view: Overview): string {

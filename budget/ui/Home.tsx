@@ -86,7 +86,7 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
               {top.length ? <>
                 <h3>Most spending</h3>
                 <ul className="bars marked">{top.slice(0, 5).map((x) => (
-                  <li key={x.a.id}><Mark name={x.a.name} from={x.a.from} type={x.a.type} /><div><a href={'#/account/' + x.a.id}><span>{x.a.name}</span><Amount n={x.n} currency={currency} /></a>
+                  <li key={x.a.id}><Mark name={x.a.name} from={x.a.from} type={x.a.type} look={x.a.look} /><div><a href={'#/account/' + x.a.id}><span>{x.a.name}</span><Amount n={x.n} currency={currency} /></a>
                     <progress max={top[0]!.n} value={x.n} aria-hidden="true" /></div></li>))}</ul>
               </> : <p className="soft">No spending this month.</p>}
             </> : <Loading />}

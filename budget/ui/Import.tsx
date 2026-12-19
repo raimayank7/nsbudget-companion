@@ -220,7 +220,7 @@ function StatementImport({ view, pick }: { view: Overview; pick: ReactNode }) {
           return (
             <li key={p.key} className={(p.take ? '' : 'off ') + (p.dup ? 'dup' : '')} data-line={i}>
               <label className="imp-tick"><input type="checkbox" checked={p.take} onChange={(e) => setPlans(plans.map((x, j) => (j === i ? { ...x, take: e.target.checked } : x)))} /><span className="sr">Add this line</span></label>
-              <span className="imp-who">{BrandLogo({ name: p.payee }) ?? (o ? <Mark name={o.name} from={o.from} type={o.type} /> : <span className="badge c8"><FileUp size={18} aria-hidden="true" /></span>)}</span>
+              <span className="imp-who">{BrandLogo({ name: p.payee }) ?? (o ? <Mark name={o.name} from={o.from} type={o.type} look={o.look} /> : <span className="badge c8"><FileUp size={18} aria-hidden="true" /></span>)}</span>
               <span className="imp-text"><strong>{p.payee || 'No name'}</strong><small>{showDate(p.line.date)} · {p.line.desc}</small>{p.dup ? <small className="warn">May already be in NSBudget</small> : null}</span>
               <span className={'amount ' + (p.dir === 'in' ? 'in' : '')}>{p.dir === 'in' ? '+' : '−'}{showMoney(p.amount, currency)}</span>
               <select aria-label={`Category for ${p.payee || p.line.desc}`} value={p.other} onChange={(e) => set(i, e.target.value)}>{optionsFor(p)}</select>

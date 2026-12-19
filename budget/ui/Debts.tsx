@@ -23,7 +23,7 @@ export function DebtsPage({ view }: { view: Overview }) {
     return (
       <section className="list" aria-label={title}><h2><span>{title}</span><Amount n={all.reduce((n, a) => n + left(a), 0)} currency={currency} /></h2>
         {all.length ? <ul className="rows">{all.map((a) => (
-          <li key={a.id}><a className="item" href={'#/debt/' + a.id} data-debt={a.name}><Mark name={a.name} from={a.from} type={a.type} /><span className="text"><strong>{a.name}</strong><small>{a.name === typeName(a.type) ? '' : typeName(a.type)}</small></span>
+          <li key={a.id}><a className="item" href={'#/debt/' + a.id} data-debt={a.name}><Mark name={a.name} from={a.from} type={a.type} look={a.look} /><span className="text"><strong>{a.name}</strong><small>{a.name === typeName(a.type) ? '' : typeName(a.type)}</small></span>
             <Amount n={left(a)} currency={currency} /><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>))}</ul> : <p className="empty">Nothing here.</p>}
       </section>
     );

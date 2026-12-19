@@ -9,6 +9,7 @@ import { openingBalance } from '../core/rules';
 import { choices, isMoney, shown, TYPES, typeName, hasThread } from './entry';
 import { EntryList } from './Entries';
 import { Mark } from './icons';
+import { LookField } from './Look';
 import { Holdings } from './Holdings';
 import { PayCard, PAY_TYPES } from './Pay';
 import { ACCOUNT_BRANDS, brandOf, findBrands, type Brand } from '../data/brands';
@@ -53,7 +54,7 @@ export function AccountsPage({ view, categories, open = '' }: { view: Overview; 
           <section key={s.name} className="list" aria-label={s.name}>
             <h2><span>{s.name}</span><Amount n={total} currency={currency} /></h2>
             <ul className="rows">{all.map((a) => (
-              <li key={a.id}><a className="item" href={'#/account/' + a.id} data-account={a.id} data-name={a.name} aria-current={a.id === open ? 'page' : undefined}><Mark name={a.name} from={a.from} type={a.type} />
+              <li key={a.id}><a className="item" href={'#/account/' + a.id} data-account={a.id} data-name={a.name} aria-current={a.id === open ? 'page' : undefined}><Mark name={a.name} from={a.from} type={a.type} look={a.look} />
                 <span className="text"><strong>{a.name}</strong><small>{s.types.length === 1 || a.name === typeName(a.type) ? '' : typeName(a.type)}
                   {a.locked ? <span className="mark"><Lock size={13} aria-hidden="true" /> Locked</span> : null}{a.hidden ? <span className="mark"><EyeOff size={13} aria-hidden="true" /> Hidden</span> : null}{a.apart ? <span className="mark" data-not-counted>Not counted</span> : null}</small></span>
                 <Amount n={size(a)} currency={currency} /><ChevronRight size={18} aria-hidden="true" className="go" />
@@ -261,7 +262,7 @@ function KindPicks({ kind, text, pick }: { kind: Kind; text: string; pick: (name
       <div>{list.map((n) => {
         const b = brandOf(n);
         return <button key={n} type="button" className="brand-pick" data-pick={n} onClick={() => pick(n)}>
-          {b ? <span className={'badge logo' + (b.wide ? ' wide' : '')}><img src={b.file} alt="" width="24" height="24" /></span>
+          {b ? <span className={'badge logo'}><img src={b.file} alt="" width="24" height="24" /></span>
             : <span className={'badge initials ' + kind.colour} aria-hidden="true">{n.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0]).join('').slice(0, 3).toUpperCase()}</span>}{n}</button>;
       })}</div>
     </div>
@@ -309,7 +310,7 @@ function TheForm({ view, account, opening, used, type, kind }: { view: Overview;
     const line = opening?.lines.find((l) => l.account === account!.id);
     const owe = account ? groupOf(account.type) === 'owe' : false;
     return {
-      fields: account ? { name: account.name, type: account.type, currency: account.currency, from: account.from, locked: account.locked, hidden: account.hidden, note: account.note, ...(account.apart && { apart: true as const }) }
+      fields: account ? { name: account.name, type: account.type, currency: account.currency, from: account.from, locked: account.locked, hidden: account.hidden, note: account.note, ...(account.apart && { apart: true as const }), ...(account.look && { look: account.look }) }
         : { name: '', type, currency, from: '', locked: kind?.locked ?? false, hidden: false, note: '' },
       opening: line ? plainMoney(Math.abs(line.value), currency) : '', other: line ? (owe ? line.value > 0 : line.value < 0) : false, from: opening?.date ?? today(),
       rev: account?.rev ?? '', openRev: opening?.rev ?? '', saveId: newId(), id: account?.id ?? newId(), openId: opening?.id ?? newId(),
@@ -368,6 +369,10 @@ function TheForm({ view, account, opening, used, type, kind }: { view: Overview;
         {money ? <div className="big-money"><Money label={amountLabel(f.type, d.from)} name="opening" currency={currency} value={d.opening} set={(x) => draft.set({ opening: x })}
           help={kind?.valueHelp ?? 'Leave it empty if it is 0. Add only entries after this, so the balance matches.'} /></div> : null}
         {kind ? <p className="help kind-tip" data-kind-tip>{kind.tip}</p> : null}
+        <LookField name={f.name} from={f.from} type={f.type} value={f.look} set={(look) => {
+          const { look: _, ...rest } = f;
+          draft.set({ fields: look ? { ...rest, look } : rest });
+        }} />
         <More name="account" open={!!account || d.other || f.locked || !!f.note || !!f.apart || f.hidden || (money && d.from !== today())}>
           <Field label="Type" help={used ? 'The type cannot change because this has already been used.' : TYPES.find((x) => x.type === f.type)?.help}>{(x, h) => (
             <select id={x} name="type" aria-describedby={h} value={f.type} disabled={used} onChange={(e) => {

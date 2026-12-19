@@ -390,7 +390,7 @@ export function Choose({ label, help, name, value, set, options, empty = 'Choose
   const tiles = quick && quick.length > 2 ? (now && !quick.slice(0, 7).includes(now) ? [...quick.slice(0, 6), now] : quick.slice(0, 7)) : null;
   const row = (a: Account) => (
     <li key={a.id}><button type="button" className="option" data-option={a.name} aria-current={a.id === value || undefined} onClick={() => choose(a.id)}>
-      <Mark name={a.name} from={a.from} type={a.type} /><span>{a.name}</span>{a.id === value ? <Check size={20} aria-hidden="true" /> : null}</button></li>
+      <Mark name={a.name} from={a.from} type={a.type} look={a.look} /><span>{a.name}</span>{a.id === value ? <Check size={20} aria-hidden="true" /> : null}</button></li>
   );
   const open_ = { type: 'button', name, value, ref: field, 'aria-haspopup': 'dialog', onClick: () => setOpen(true) } as const;
   return (
@@ -401,12 +401,12 @@ export function Choose({ label, help, name, value, set, options, empty = 'Choose
           {tiles.map((a) => <button key={a.id} type="button" className="tile" data-tile={a.name} aria-pressed={a.id === value} onClick={() => {
             buzz();
             set(a.id);
-          }}><Mark name={a.name} from={a.from} type={a.type} /><span>{a.name}</span></button>)}
+          }}><Mark name={a.name} from={a.from} type={a.type} look={a.look} /><span>{a.name}</span></button>)}
           <button {...open_} className="tile" aria-label={`More choices: ${label}`}><span className="badge"><Ellipsis size={20} aria-hidden="true" /></span><span aria-hidden="true">More</span></button>
         </div>
       ) : (
         <button {...open_} className={'picker' + (now ? '' : ' blank')} aria-labelledby={`${id}l ${id}v`} aria-describedby={help ? id + 'h' : undefined}>
-          {now ? <Mark name={now.name} from={now.from} type={now.type} /> : null}<span id={id + 'v'}>{now?.name ?? empty}</span><ChevronDown size={18} aria-hidden="true" />
+          {now ? <Mark name={now.name} from={now.from} type={now.type} look={now.look} /> : null}<span id={id + 'v'}>{now?.name ?? empty}</span><ChevronDown size={18} aria-hidden="true" />
         </button>
       )}
       {help ? <p className="help" id={id + 'h'}>{help}</p> : null}

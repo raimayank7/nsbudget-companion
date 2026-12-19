@@ -172,7 +172,7 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
             {rows.length ? <ul className="share">{rows.slice(0, 60).map((r) => {
               const a = view.byId.get(r.key);
               const name = r.name || (group === 'payee' ? 'No name' : group === 'who' ? 'Not marked' : group === 'tag' ? 'No tag' : 'Other');
-              const body = <>{a ? <Mark name={a.name} from={a.from} type={a.type} /> : BrandLogo({ name }) ?? <span className="badge c8"><Store size={20} aria-hidden="true" /></span>}
+              const body = <>{a ? <Mark name={a.name} from={a.from} type={a.type} look={a.look} /> : BrandLogo({ name }) ?? <span className="badge c8"><Store size={20} aria-hidden="true" /></span>}
                 <span className="share-text"><span><strong>{name}</strong><Amount n={r.n} currency={currency} /></span>
                   <span className="track"><span className={side} style={{ width: `${Math.max(0, top > 0 ? (r.n / top) * 100 : 0)}%` }} /></span></span>
                 <small>{r.n > 0 && positive ? `${hidden() ? '••' : r.n / positive < 0.01 ? '<1' : Math.round((r.n / positive) * 100)}%` : '–'}</small></>;

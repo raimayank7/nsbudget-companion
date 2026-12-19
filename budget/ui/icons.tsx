@@ -1,4 +1,6 @@
 /* A neutral icon for every group and account type. */
+import { readLook } from '../core/look';
+import { lookIcon } from './lookIcons';
 import { brandOf } from '../data/brands';
 import {
   ArrowRightLeft, Award, Baby, Banknote, Bike, Bitcoin, BookOpen, Briefcase, Building2, Bus, Car, ChartLine, ChartPie, CircleHelp, Clapperboard, Coins, CreditCard, Droplets, Dumbbell,
@@ -68,6 +70,7 @@ export const iconFor = (from: string, type?: AccountType): LucideIcon => GROUPS[
 
 /* A bank or payment app named in an account's name shows its logo, on a white tile beside the full name (src/data/brands.ts).
    Only money accounts: categories and people keep their own icons. */
+const ACCT = new Set<AccountType>(['cash', 'bank', 'wallet', 'savings', 'investment', 'thing', 'lent', 'waiting', 'card', 'loan', 'borrowed', 'advance']);
 const BRANDED: AccountType[] = ['bank', 'wallet', 'savings', 'investment', 'card', 'loan'];
 
 /* Each kind of thing has its own colour, so it is easier to find in a list. Names are always shown too. */
@@ -77,20 +80,33 @@ const OF: Partial<Record<AccountType, number>> = { cash: 5, bank: 1, wallet: 2, 
 export const colourFor = (from: string, type?: AccountType): string => `c${type === 'income' ? 5 : SPENDING[from] ?? (type && type !== 'expense' ? OF[type] : undefined) ?? COLOURS[from[0] ?? ''] ?? 8}`;
 
 /* The logo of a company named in a shop's or account's name, or nothing. */
-export function BrandLogo({ name }: { name: string }) {
+export function BrandLogo({ name, box = '' }: { name: string; box?: string }) {
   const brand = brandOf(name);
-  return brand ? <span className={'badge logo' + (brand.wide ? ' wide' : '')} title={brand.name}><img src={brand.file} alt="" width="26" height="26" loading="lazy" decoding="async" /></span> : null;
+  return brand ? <span className={'badge logo' + box} title={brand.name}><img src={brand.file} alt="" width="26" height="26" loading="lazy" decoding="async" /></span> : null;
 }
 
 /* payee: a shop, company or person you pay, so a company's logo can show. */
-export function Mark({ name = '', from, type, tone = 'plain', payee = false }: { name?: string; from: string; type?: AccountType; tone?: string; payee?: boolean }) {
+/* The logo, photo or icon the person chose, or nothing if it cannot be shown. */
+export function OwnLook({ look, box = '' }: { look?: string | undefined; box?: string }) {
+  const l = readLook(look);
+  if (!l) return null;
+  if ('src' in l) return <span className={'badge logo photo' + box} data-own><img src={l.src} alt="" width="26" height="26" decoding="async" /></span>;
+  const Icon = lookIcon(l.icon);
+  return Icon ? <span className={'badge c' + l.colour + box} data-own><Icon size={20} aria-hidden="true" /></span> : null;
+}
+
+export function Mark({ name = '', from, type, tone = 'plain', payee = false, look }: { name?: string; from: string; type?: AccountType; tone?: string; payee?: boolean; look?: string | undefined }) {
+  /* Every account has a box of one fixed size, whatever is in it, so names line up (owner, 19 Dec 2026). */
+  const box = type && ACCT.has(type) ? ' acct' : '';
+  const own = OwnLook({ look, box });
+  if (own) return own;
   if (payee || (type && BRANDED.includes(type))) {
-    const logo = BrandLogo({ name });
+    const logo = BrandLogo({ name, box });
     if (logo) return logo;
   }
   const g = drawn(from, type, name);
   const Icon = iconFor(g, type);
-  return <span className={'badge ' + (tone === 'plain' ? colourFor(g, type) : tone)}><Icon size={20} aria-hidden="true" /></span>;
+  return <span className={'badge ' + (tone === 'plain' ? colourFor(g, type) : tone) + box}><Icon size={20} aria-hidden="true" /></span>;
 }
 
 /* The WhatsApp mark on buttons that open WhatsApp (owner 9 Dec 2026: "Chat icon instead of WhatsApp icon, why?"). The same

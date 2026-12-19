@@ -12,7 +12,7 @@ import { entriesBetween, listEntries, usedWords, type Filter, type Overview } fr
 import { readSearch } from '../core/query';
 import { totalOf } from '../core/reports';
 import { choices, describe, isMoney, KIND_NAMES, shown } from './entry';
-import { colourFor, guessFrom, iconFor } from './icons';
+import { colourFor, guessFrom, iconFor, OwnLook } from './icons';
 import { Amount, Choose, count, Field, go, isNew, Loading, Money, say, Tick, useData, useKept, useWide, When } from './kit';
 import { buzz, closeRow } from './motion';
 import { moveMonth } from './Plans';
@@ -127,6 +127,17 @@ function iconOf(e: Entry, view: Overview, tone: string): [LucideIcon, string] {
   return [ICONS[tone]!, tone === 'in' ? 'c5' : tone === 'move' ? 'c1' : 'c8'];
 }
 
+/* A category with the person's own logo or icon shows that. */
+function EntryBadge({ e, view, tone }: { e: Entry; view: Overview; tone: string }) {
+  if (e.kind !== 'sort' && e.kind !== 'opening') for (const l of e.lines) {
+    const a = view.byId.get(l.account);
+    const own = a?.look && ['expense', 'income'].includes(groupOf(a.type)) ? OwnLook({ look: a.look }) : null;
+    if (own) return own;
+  }
+  const [Icon, colour] = iconOf(e, view, tone);
+  return <span className={'badge ' + colour}><Icon size={20} aria-hidden="true" /></span>;
+}
+
 /* With totals, each day also shows its income and spending. The last day is left out if more of it may follow. */
 export function Rows({ entries, view, account = '', totals = false, more = false }: { entries: Entry[]; view: Overview; account?: string; totals?: boolean; more?: boolean }) {
   const days: { date: string; items: Entry[] }[] = [];
@@ -148,11 +159,10 @@ export function Rows({ entries, view, account = '', totals = false, more = false
       <ul className="rows">
         {d.items.map((e) => {
           const s = describe(e, view.byId, account);
-          const [Icon, colour] = iconOf(e, view, s.tone);
           return (
             <Swipe key={e.id + e.rev} entry={e} name={s.title}>
               <a className="item" href={e.kind === 'opening' && e.lines.length === 2 ? `#/account/${e.accounts.find((x) => x !== OPENING)}/edit` : `#/entry/${e.id}`} data-entry={e.id}>
-                <span className={'badge ' + colour}><Icon size={20} aria-hidden="true" /></span>
+                <EntryBadge e={e} view={view} tone={s.tone} />
                 <span className="text"><strong>{s.title}{clips?.get(e.id) ? <span className="clip" title={`${clips.get(e.id)} file${clips.get(e.id) === 1 ? '' : 's'} attached`}><Paperclip size={14} aria-hidden="true" /><span className="sr">, {clips.get(e.id)} file{clips.get(e.id) === 1 ? '' : 's'} attached</span></span> : null}</strong><small>{s.sub}{e.note ? ` · ${e.note}` : ''}{e.who ? ` · ${e.who}` : ''}</small>
                   {s.tag || e.tags.length ? <span className="tags">{s.tag ? <em className="tag">{s.tag}</em> : null}{e.tags.map((t) => <em key={t} className="tag quiet">{t}</em>)}</span> : null}</span>
                 <Amount n={s.amount} currency={view.settings.currency} tone={account ? '' : s.tone} sign={account ? false : s.tone === 'in'} />
@@ -192,7 +202,6 @@ function EntryTable({ entries, view, account, open, balances }: { entries: Entry
       <thead><tr><th scope="col">Date</th><th scope="col">Details</th><th scope="col" className="col-cat">Category</th><th scope="col" className="col-acc">{account ? 'Other account' : 'Account'}</th><th scope="col" className="num">Amount</th>{all ? <th scope="col" className="num">Balance</th> : null}</tr></thead>
       <tbody onKeyDown={moveRow}>{entries.map((e) => {
         const s = describe(e, view.byId, account);
-        const [Icon, colour] = iconOf(e, view, s.tone);
         const href = e.kind === 'opening' && e.lines.length === 2 ? `#/account/${e.accounts.find((x) => x !== OPENING)}/edit` : `#/entry/${e.id}`;
         const part = (money: boolean, sign: number): string => e.lines.filter((l) => {
           const x = view.byId.get(l.account);
@@ -205,7 +214,7 @@ function EntryTable({ entries, view, account, open, balances }: { entries: Entry
         return (
           <tr key={e.id} className={isNew(e.id) ? 'fresh' : ''} data-entry={e.id} aria-current={e.id === open || undefined} onClick={(x) => (x.target as Element).closest('a') || go(href.slice(1))}>
             <td className="nowrap">{showDate(e.date)}{e.date > now ? <small>Later date</small> : null}</td>
-            <td><div className="cell"><span className={'badge ' + colour}><Icon size={18} aria-hidden="true" /></span><span className="text"><a href={href}>{s.title}</a>{clips?.get(e.id) ? <span className="clip" title={`${clips.get(e.id)} file${clips.get(e.id) === 1 ? '' : 's'} attached`}><Paperclip size={14} aria-hidden="true" /><span className="sr">, {clips.get(e.id)} file{clips.get(e.id) === 1 ? '' : 's'} attached</span></span> : null}{e.note || e.who ? <small>{[e.note, e.who].filter(Boolean).join(' · ')}</small> : null}
+            <td><div className="cell"><EntryBadge e={e} view={view} tone={s.tone} /><span className="text"><a href={href}>{s.title}</a>{clips?.get(e.id) ? <span className="clip" title={`${clips.get(e.id)} file${clips.get(e.id) === 1 ? '' : 's'} attached`}><Paperclip size={14} aria-hidden="true" /><span className="sr">, {clips.get(e.id)} file{clips.get(e.id) === 1 ? '' : 's'} attached</span></span> : null}{e.note || e.who ? <small>{[e.note, e.who].filter(Boolean).join(' · ')}</small> : null}
               {s.tag || e.tags.length ? <span className="tags">{s.tag ? <em className="tag">{s.tag}</em> : null}{e.tags.map((t) => <em key={t} className="tag quiet">{t}</em>)}</span> : null}</span></div></td>
             <td className="col-cat">{part(false, 0) || KIND_NAMES[e.kind]}</td>
             <td className="col-acc">{from && to ? `${from} → ${to}` : from || to || '–'}</td>

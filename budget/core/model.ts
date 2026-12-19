@@ -3,6 +3,8 @@
    Every entry has lines that add up to zero. A plus line raises what the person owns or spends, or lowers what they owe.
    A minus line lowers what they own, or raises what they owe or earn. Money is always a whole number of the smallest unit. */
 
+import { isLook } from './look';
+
 export const ACCOUNT_TYPES = {
   cash: 'own', bank: 'own', wallet: 'own', savings: 'own', investment: 'own', thing: 'own', lent: 'own', waiting: 'own',
   card: 'owe', loan: 'owe', borrowed: 'owe', advance: 'owe',
@@ -28,6 +30,8 @@ export type AccountFields = {
   locked: boolean; hidden: boolean; note: string;
   /* Not counted in what the person owns, owes or has ready to spend. */
   apart?: true;
+  /* The person's own logo, photo or icon (look.ts). Without it, the app chooses one from the name. */
+  look?: string;
 };
 
 export const KINDS = [
@@ -113,7 +117,7 @@ const entryParts = { date: isDate as Check, kind: (v: unknown) => KINDS.includes
 const valueParts = { account: isId, date: isDate as Check, value: isWhole(0, MAX_AMOUNT) };
 const settingsParts = { name: text(80, 1), currency: isCurrency };
 const settingsMore = { monthStart: isWhole(1, 28), weekStart: isWhole(0, 6) };
-const accountMore = { apart: (v: unknown) => v === true };
+const accountMore = { apart: (v: unknown) => v === true, look: isLook };
 const itemParts = {
   id: isId, rev: isRev, state: (v: unknown) => v === 'live' || v === 'trash', trashedAt: (v: unknown) => v === null || isTime(v),
 };

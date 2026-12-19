@@ -2,13 +2,13 @@
    from jothachil/FinAssets (MIT, commit 5aced4fb27); everyday companies (si-*) from Simple Icons 16.39.0 (CC0). All were checked for hidden
    pictures and code. Owner's decision (30 Nov 2026): logos are shown only beside the right name, to help people
    recognise their own accounts. A logo is never changed or used for another company. The names belong to their owners. */
-export type Brand = { name: string; file: string; also: string[]; wide?: boolean };
+export type Brand = { name: string; file: string; also: string[] };
 
 const b = (name: string, file: string, ...also: string[]): Brand => ({ name, file: `./logos/${file}.svg`, also });
 /* Insurers, fund houses, brokers and India Post (owner 18 Dec 2026: "without logo it's looking odd"): the logo from each company's
    own website, shown only beside that company's name (owner's fair-use decision of 30 Nov 2026). Made into plain PNG pictures
-   (no code inside), with any anniversary badge cut off so the company's usual logo shows. Wide logos get a wider white tile. */
-const w = (name: string, file: string, ...also: string[]): Brand => ({ name, file: `./logos/co-${file}.png`, also, wide: true });
+   (no code inside), cut down to the company's symbol only, because its name is already beside it (owner, 19 Dec 2026). */
+const w = (name: string, file: string, ...also: string[]): Brand => ({ name, file: `./logos/co-${file}.png`, also });
 
 export const BRANDS: Brand[] = [
   w('LIC', 'lic', 'Life Insurance Corporation', 'Life Insurance Corporation of India'),
@@ -28,6 +28,15 @@ export const BRANDS: Brand[] = [
   w('Upstox', 'upstox'),
   w('Kotak Neo', 'kotak-neo', 'Kotak Securities'),
   w('Motilal Oswal', 'motilal-oswal'),
+  w('ICICI Life', 'icici-life', 'ICICI Prudential Life', 'ICICI Life Insurance', 'ICICI Prudential Life Insurance'),
+  w('Bajaj Life', 'bajaj-life', 'Bajaj Allianz Life', 'Bajaj Life Insurance'),
+  w('Kotak Life', 'kotak-life', 'Kotak Life Insurance', 'Kotak Mahindra Life'),
+  w('SBI Mutual Fund', 'sbi-mf', 'SBI MF'),
+  w('HDFC Mutual Fund', 'hdfc-mf', 'HDFC MF'),
+  w('Axis Mutual Fund', 'axis-mf', 'Axis MF'),
+  w('Aditya Birla Sun Life Mutual Fund', 'aditya-birla-mf', 'Aditya Birla Sun Life MF', 'ABSL Mutual Fund', 'ABSL MF'),
+  w('ICICI Direct', 'icici-direct', 'ICICI Securities'),
+  w('HDFC Securities', 'hdfc-securities'),
   w('India Post', 'india-post', 'Post office', 'Post Office'),
   b('State Bank of India', 'bank-sbin', 'SBI'),
   b('HDFC Bank', 'bank-hdfc', 'HDFC'),
