@@ -79,7 +79,7 @@ export const colourFor = (from: string, type?: AccountType): string => `c${type 
 /* The logo of a company named in a shop's or account's name, or nothing. */
 export function BrandLogo({ name }: { name: string }) {
   const brand = brandOf(name);
-  return brand ? <span className="badge logo" title={brand.name}><img src={brand.file} alt="" width="26" height="26" loading="lazy" decoding="async" /></span> : null;
+  return brand ? <span className={'badge logo' + (brand.wide ? ' wide' : '')} title={brand.name}><img src={brand.file} alt="" width="26" height="26" loading="lazy" decoding="async" /></span> : null;
 }
 
 /* payee: a shop, company or person you pay, so a company's logo can show. */

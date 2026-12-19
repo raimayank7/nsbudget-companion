@@ -1,6 +1,6 @@
 /* Adding accounts and categories from the ready-made lists. */
-import { CirclePlus, Search, X } from 'lucide-react';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { Check, ChevronRight, Plus, Search, X } from 'lucide-react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { apply, newId, type Command } from '../core/db';
 import { groupOf, RuleError, type AccountType } from '../core/model';
 import { readMoney, today } from '../core/money';
@@ -35,6 +35,9 @@ export function ListsPage({ view, list }: { view: Overview; list: string }) {
   const words = useDeferredValue(text);
   const found = useMemo(() => searchReady(words, chosen), [words, chosen]);
   const d = draft.value;
+  const tabs = useRef<HTMLFieldSetElement>(null);
+  /* The chosen list stays in view in the row of tabs, which slides sideways on a phone. */
+  useEffect(() => { tabs.current?.querySelector(':checked')?.closest('label')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [chosen, !!d.rows]);
   if (d.rows) return <Review view={view} draft={draft} rows={d.rows} />;
 
   const toggle = (id: string): void => draft.set({ picked: d.picked.includes(id) ? d.picked.filter((x) => x !== id) : [...d.picked, id] });
@@ -47,8 +50,9 @@ export function ListsPage({ view, list }: { view: Overview; list: string }) {
     return (
       <li key={r.id}><label className={'choice' + (on ? ' on' : '')}>
         <input type="checkbox" checked={on} disabled={!on && d.picked.length >= MOST} onChange={() => toggle(r.id)} />
-        <Mark from={r.group} type={r.type} tone={on ? 'in' : 'plain'} />
+        <Mark from={r.group} type={r.type} />
         <span className="text"><strong>{r.name}</strong><small>{showGroup ? `${r.groupName} · ` : ''}{chosen ? typeName(r.type) : LISTS[r.list]}</small></span>
+        <span className="tick-round" aria-hidden="true">{on ? <Check size={16} strokeWidth={3} /> : null}</span>
       </label></li>
     );
   };
@@ -56,14 +60,14 @@ export function ListsPage({ view, list }: { view: Overview; list: string }) {
   const groups = searching ? [] : [...new Set(found.map((r) => r.group))];
   return (
     <>
-      <h1 tabIndex={-1}>Add from the lists</h1>
-      <p className="lead">Choose one or more. You can change the names and add a bank, company or person before saving. This does not open a real account.</p>
+      <h1 tabIndex={-1}>Add from the list</h1>
+      <p className="sr">Tick one or more. You can change the names next. This does not open a real account.</p>
       <label className="search"><Search size={20} aria-hidden="true" /><span className="sr">Search the lists</span>
-        <input type="search" name="find" placeholder="Search, such as fixed deposit" value={text} onChange={(e) => {
+        <input type="search" name="find" placeholder="Search, such as LIC or PPF" value={text} onChange={(e) => {
           setText(e.target.value);
           setLimit(PAGE);
         }} /></label>
-      <fieldset className="chips"><legend className="sr">Which list?</legend>
+      <fieldset className="chips list-tabs scroll-x" ref={tabs}><legend className="sr">Which list?</legend>
         {(['', ...Object.keys(LISTS)] as (ListId | '')[]).map((l) => (
           <label key={l}><input type="radio" name="list" value={l} checked={chosen === l} onChange={() => {
             setChosen(l);
@@ -72,12 +76,6 @@ export function ListsPage({ view, list }: { view: Overview; list: string }) {
           }} /><span>{l ? LISTS[l] : 'All'}</span></label>))}
       </fieldset>
 
-      {d.picked.length ? (
-        <div className="picked" data-picked={d.picked.length}>
-          <p><strong>{count(d.picked.length, 'item')} chosen</strong>{d.picked.length >= MOST ? `. Add these first, then choose more.` : ''}</p>
-          <div className="row tight"><button type="button" className="main" onClick={next}>Next</button><button type="button" onClick={() => draft.clear()}>Clear</button></div>
-        </div>
-      ) : null}
 
       <h2 className="sr">Choices</h2>
       {searching ? <>
@@ -104,10 +102,15 @@ export function ListsPage({ view, list }: { view: Overview; list: string }) {
         ) : null;
       })}
 
-      <section aria-labelledby="own"><h2 id="own"><CirclePlus className="hi" aria-hidden="true" />Not in the lists?</h2>
-        <p>You can add anything with your own name.</p>
-        <div className="row"><a className="button" href="#/add-account?type=bank">Add my own account</a><a className="button" href="#/add-account?type=expense">Add my own category</a></div>
-      </section>
+      <p className="own-line"><a href="#/add-account" data-own><Plus size={20} aria-hidden="true" />Not here? Add your own</a></p>
+
+      {d.picked.length ? (
+        <div className="picked go-bar" data-picked={d.picked.length}>
+          {d.picked.length >= MOST ? <p>Add these first, then choose more.</p> : null}
+          <button type="button" className="link-button" onClick={() => draft.clear()}>Clear</button>
+          <button type="button" className="main" onClick={next}>Continue<span className="count">{count(d.picked.length, 'chosen', 'chosen')}<ChevronRight size={18} aria-hidden="true" /></span></button>
+        </div>
+      ) : null}
     </>
   );
 }

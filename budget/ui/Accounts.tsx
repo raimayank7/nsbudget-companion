@@ -12,6 +12,7 @@ import { Mark } from './icons';
 import { Holdings } from './Holdings';
 import { PayCard, PAY_TYPES } from './Pay';
 import { ACCOUNT_BRANDS, brandOf, findBrands, type Brand } from '../data/brands';
+import { hasKinds, KIND_GROUPS, kindOf, KINDS, OTHER_ICON, pickedName, type Kind } from './kinds';
 import { CategoryTrend } from './Reports';
 import { Amount, back, Busy, Field, Loading, Money, More, Problem, saved, say, Text, Tick, useData, useDraft, useJob, When } from './kit';
 
@@ -168,14 +169,16 @@ function Values({ view, account }: { view: Overview; account: Account }) {
 
 type Draft = { fields: AccountFields; opening: string; other: boolean; from: string; rev: string; openRev: string; saveId: string; id: string; openId: string };
 
-export function AccountForm({ view, id, type }: { view: Overview; id: string; type: string }) {
+export function AccountForm({ view, id, type, kind = '' }: { view: Overview; id: string; type: string; kind?: string }) {
   const a = id ? view.byId.get(id) : undefined;
   const found = useData(async () => (id ? { opening: (await openingOf(id)) ?? null, used: await isUsed(id) } : { opening: null, used: false }), [id]);
   if (id && (!a || a.state === 'trash' || groupOf(a.type) === 'system')) return missing;
   if (!found) return <Loading />;
   if (!id && !TYPES.some((x) => x.type === type)) return <AddChooser />;
   const t = TYPES.find((x) => x.type === type)?.type ?? a?.type ?? 'bank';
-  return <TheForm view={view} account={a ?? null} opening={found.opening} used={found.used} type={t} />;
+  if (!id && hasKinds(t) && !kind) return <KindChooser type={t} />;
+  const k = id ? undefined : kindOf(kind, t);
+  return <TheForm key={kind} view={view} account={a ?? null} opening={found.opening} used={found.used} type={t} kind={k} />;
 }
 
 /* Step 1 of adding (owner 11 Dec 2026: adding an account was too complicated): say what it is in everyday words, then a short
@@ -188,7 +191,7 @@ const PICKS: { group: string; items: Pick[] }[] = [
     { type: 'wallet', name: 'Wallet or prepaid card', sub: 'Money kept in a payment app or on a card', icon: Smartphone, colour: 'c7' }] },
   { group: 'Savings and investments', items: [
     { type: 'savings', name: 'Savings', sub: 'FD, RD, PPF, EPF and similar', icon: PiggyBank, colour: 'c4' },
-    { type: 'investment', name: 'Investment', sub: 'Mutual funds, shares, NPS', icon: TrendingUp, colour: 'c3' },
+    { type: 'investment', name: 'Investment', sub: 'Mutual funds, shares, NPS, LIC and other policies', icon: TrendingUp, colour: 'c3' },
     { type: 'thing', name: 'Something you own', sub: 'Home, vehicle, jewellery', icon: House, colour: 'c8' }] },
   { group: 'Money you owe', items: [
     { type: 'card', name: 'Credit card or pay later', sub: 'Buying with it raises what you owe', icon: CreditCard, colour: 'c2' },
@@ -199,7 +202,7 @@ const PICKS: { group: string; items: Pick[] }[] = [
     { type: 'lent', name: 'Money you lent', sub: 'One for each person', icon: HandCoins, colour: 'c5' },
     { type: 'waiting', name: 'Money due to you', sub: 'Such as a deposit to get back', icon: Hourglass, colour: 'c1' }] },
 ];
-const A_OR_AN = (t: AccountType): string => { const n = (PICKS.flatMap((g) => g.items).find((x) => x.type === t)?.name ?? typeName(t)).toLowerCase(); return (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n; };
+const A_OR_AN = (t: AccountType): string => { if (t === 'savings') return 'savings'; const n = (PICKS.flatMap((g) => g.items).find((x) => x.type === t)?.name ?? typeName(t)).toLowerCase(); return (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n; };
 
 function AddChooser() {
   return (
@@ -217,6 +220,63 @@ function AddChooser() {
       <p className="help">Adding many at once? <a href="#/lists?list=S">Choose from the ready-made list</a>. Spending and income categories are under <a href="#/categories">Categories</a>.</p>
     </div>
   );
+}
+
+/* Step 1b (owner 18 Dec 2026): Savings and Investment ask what kind it is, so a policy, a fund or a PPF is easy to find. */
+function KindChooser({ type }: { type: 'savings' | 'investment' }) {
+  const what = type === 'savings' ? 'savings' : 'investment';
+  return (
+    <div className="add-chooser" data-kinds={type}>
+      <p className="crumb"><a href="#/add-account">‹ Back to What are you adding?</a></p>
+      <h1 tabIndex={-1}>What kind of {what}?</h1>
+      {KIND_GROUPS[type].map((g) => (
+        <div key={g.group} role="group" aria-labelledby={'kg-' + g.group.replace(/\W+/g, '')}>
+          <h2 className="list-head" id={'kg-' + g.group.replace(/\W+/g, '')}>{g.group}</h2>
+          <ul className="rows menu">{g.ids.map((id) => KINDS.find((k) => k.id === id && k.type === type)!).map(({ id, name, sub, icon: Icon, colour }) => (
+            <li key={id}><a className="item" href={`#/add-account?type=${type}&kind=${id}`} data-kind={id}>
+              <span className={'badge ' + colour}><Icon size={20} aria-hidden="true" /></span>
+              <span className="text"><strong>{name}</strong><small>{sub}</small></span>
+              <ChevronRight size={18} className="go" aria-hidden="true" /></a></li>))}</ul>
+        </div>))}
+      <ul className="rows menu"><li><a className="item" href={`#/add-account?type=${type}&kind=other`} data-kind="other">
+        <span className="badge c4"><OTHER_ICON size={20} aria-hidden="true" /></span>
+        <span className="text"><strong>Something else</strong><small>Type any name yourself</small></span>
+        <ChevronRight size={18} className="go" aria-hidden="true" /></a></li></ul>
+      <p className="help">Not here? <a href={type === 'savings' ? '#/lists?list=S' : '#/lists?list=V'}>Search over 100 kinds in the ready-made list</a>.</p>
+    </div>
+  );
+}
+
+/* Quick picks for a kind: insurers, fund houses, brokers or scheme names. A company with a logo in the app shows it. */
+function KindPicks({ kind, text, pick }: { kind: Kind; text: string; pick: (name: string) => void }) {
+  const names = [...(kind.post ? ['Post office'] : []), ...(kind.names ?? [])];
+  if (!names.length) return null;
+  const typed = text.trim().toLowerCase();
+  const found = typed && !kind.whole ? names.filter((n) => n.toLowerCase().includes(typed) || typed.includes(n.toLowerCase())) : names;
+  const list = found.length ? found : names;
+  const label = kind.picksLabel ?? (kind.names?.length ? 'Or tap one:' : 'Or at a post office:');
+  return (
+    <div className="brands" role="group" aria-label="Quick picks">
+      <p className="soft">{label}</p>
+      <div>{list.map((n) => {
+        const b = brandOf(n);
+        return <button key={n} type="button" className="brand-pick" data-pick={n} onClick={() => pick(n)}>
+          {b ? <span className={'badge logo' + (b.wide ? ' wide' : '')}><img src={b.file} alt="" width="24" height="24" /></span>
+            : <span className={'badge initials ' + kind.colour} aria-hidden="true">{n.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0]).join('').slice(0, 3).toUpperCase()}</span>}{n}</button>;
+      })}</div>
+    </div>
+  );
+}
+
+/* After adding, go back past the "What are you adding?" and "What kind?" steps, to where adding started. */
+const isChooser = (h: string): boolean => h === '#/add-account' || /^#\/add-account\?type=(savings|investment)$/.test(h);
+function leave(otherwise: string): void {
+  const again = (): void => {
+    window.removeEventListener('hashchange', again);
+    if (isChooser(location.hash)) leave(otherwise);
+  };
+  window.addEventListener('hashchange', again);
+  back(otherwise);
 }
 
 const NAME_HINT: Partial<Record<AccountType, string>> = { bank: 'Such as SBI or HDFC Bank', cash: 'Such as Cash or Shop cash', wallet: 'Such as Paytm wallet', savings: 'Such as PPF or SBI FD',
@@ -243,19 +303,19 @@ function Brands({ text, pick }: { text: string; pick: (x: Brand) => void }) {
   );
 }
 
-function TheForm({ view, account, opening, used, type }: { view: Overview; account: Account | null; opening: Entry | null; used: boolean; type: AccountType }) {
+function TheForm({ view, account, opening, used, type, kind }: { view: Overview; account: Account | null; opening: Entry | null; used: boolean; type: AccountType; kind?: Kind }) {
   const { currency } = view.settings;
   const start = (): Draft => {
     const line = opening?.lines.find((l) => l.account === account!.id);
     const owe = account ? groupOf(account.type) === 'owe' : false;
     return {
       fields: account ? { name: account.name, type: account.type, currency: account.currency, from: account.from, locked: account.locked, hidden: account.hidden, note: account.note, ...(account.apart && { apart: true as const }) }
-        : { name: '', type, currency, from: '', locked: false, hidden: false, note: '' },
+        : { name: '', type, currency, from: '', locked: kind?.locked ?? false, hidden: false, note: '' },
       opening: line ? plainMoney(Math.abs(line.value), currency) : '', other: line ? (owe ? line.value > 0 : line.value < 0) : false, from: opening?.date ?? today(),
       rev: account?.rev ?? '', openRev: opening?.rev ?? '', saveId: newId(), id: account?.id ?? newId(), openId: opening?.id ?? newId(),
     };
   };
-  const draft = useDraft<Draft>(account ? 'account ' + account.id : 'new account ' + type, start);
+  const draft = useDraft<Draft>(account ? 'account ' + account.id : 'new account ' + type + (kind ? ' ' + kind.id : ''), start);
   const d = draft.value;
   const f = d.fields;
   const set = (p: Partial<AccountFields>): void => draft.set({ fields: { ...f, ...p } });
@@ -286,23 +346,28 @@ function TheForm({ view, account, opening, used, type }: { view: Overview; accou
     setDone(true);
     draft.clear();
     say(account ? 'Changes saved.' : money ? 'Account added.' : 'Category added.');
-    back(money ? '/accounts' : '/categories');
+    leave(money ? '/accounts' : '/categories');
   });
 
   return (
     <>
-      <h1 tabIndex={-1}>{account ? `Change ${what}` : money ? `Add ${A_OR_AN(f.type)}` : `Add ${what}`}</h1>
-      {!account && money ? <p className="crumb"><a href="#/add-account">Something else? Choose again</a></p> : null}
+      <h1 tabIndex={-1}>{account ? `Change ${what}` : kind ? `Add ${kind.title}` : money ? `Add ${A_OR_AN(f.type)}` : `Add ${what}`}</h1>
+      {!account && money ? <p className="crumb">{hasKinds(type) ? <a href={'#/add-account?type=' + type}>‹ Other kinds of {type === 'savings' ? 'savings' : 'investment'}</a>
+        : <a href="#/add-account">Something else? Choose again</a>}</p> : null}
       {draft.changed && !job.busy ? <p className="soft">Not saved yet. What you typed is kept while the app is open.</p> : null}
       {old ? <div className="notice"><p>This {what} has changed since you started editing it.</p><button type="button" onClick={() => draft.clear()}>Use the newest version</button></div> : null}
       <form onSubmit={(e) => {
         e.preventDefault();
         save();
       }}>
-        <Text label="Name" name="name" placeholder={NAME_HINT[f.type] ?? ''} value={f.name} set={(name) => set({ name })} />
-        {['bank', 'wallet', 'savings', 'investment', 'card', 'loan'].includes(f.type) && !brandOf(f.name) ? <Brands text={f.name} pick={(x) => set({ name: x.name + (f.name.trim() && !x.name.toLowerCase().startsWith(f.name.trim().toLowerCase()) ? ' ' + f.name.trim() : '') })} /> : null}
+        <Text label="Name" name="name" placeholder={kind?.hint ?? NAME_HINT[f.type] ?? ''} value={f.name} set={(name) => set({ name })} />
+        {kind && !kind.banks ? <KindPicks kind={kind} text={f.name} pick={(n) => set({ name: pickedName(kind, n, f.name) })} />
+          : kind?.banks && !brandOf(f.name) && !/post office/i.test(f.name) ? <><Brands text={f.name} pick={(x) => set({ name: pickedName(kind, x.name, f.name) })} />
+            <KindPicks kind={{ ...kind, names: [] }} text={f.name} pick={(n) => set({ name: pickedName(kind, n, f.name) })} /></>
+          : !kind && ['bank', 'wallet', 'savings', 'investment', 'card', 'loan'].includes(f.type) && !brandOf(f.name) ? <Brands text={f.name} pick={(x) => set({ name: x.name + (f.name.trim() && !x.name.toLowerCase().startsWith(f.name.trim().toLowerCase()) ? ' ' + f.name.trim() : '') })} /> : null}
         {money ? <div className="big-money"><Money label={amountLabel(f.type, d.from)} name="opening" currency={currency} value={d.opening} set={(x) => draft.set({ opening: x })}
-          help="Leave it empty if it is 0. Add only entries after this, so the balance matches." /></div> : null}
+          help={kind?.valueHelp ?? 'Leave it empty if it is 0. Add only entries after this, so the balance matches.'} /></div> : null}
+        {kind ? <p className="help kind-tip" data-kind-tip>{kind.tip}</p> : null}
         <More name="account" open={!!account || d.other || f.locked || !!f.note || !!f.apart || f.hidden || (money && d.from !== today())}>
           <Field label="Type" help={used ? 'The type cannot change because this has already been used.' : TYPES.find((x) => x.type === f.type)?.help}>{(x, h) => (
             <select id={x} name="type" aria-describedby={h} value={f.type} disabled={used} onChange={(e) => {

@@ -240,7 +240,7 @@ function PayFields({ view, f, set, first }: Parts<Pay>) {
           set({ cuts: [...f.cuts, { account: pf?.id ?? '', amount }] });
         }}>Work out and add</button>
         <p>Not in your EPF passbook yet? Use an account of the type "Money due to you", such as "EPF waiting for passbook". When it appears in the passbook, transfer it to EPF. It is counted only once.</p>
-        <p>{addLink('waiting', 'Add a waiting account')} · {addLink('savings', 'Add an EPF account')}</p>
+        <p>{addLink('waiting', 'Add a waiting account')} · {addLink('savings&kind=epf', 'Add an EPF account')}</p>
       </details>
       <p className="notice" data-home={home ?? ''}>{home === null ? 'Take-home pay will appear here.' : <>Take-home pay: <strong>{showMoney(home, currency)}</strong></>}</p>
     </>

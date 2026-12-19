@@ -409,6 +409,8 @@ button.link,button.icon.plain,.plot button,.bottom a,.side-nav a{box-shadow:none
 :root[data-theme=dark] :is(button,.button):not(.main){box-shadow:0 1px 2px #0006}
 .brands{margin:-4px 0 14px}.brands p{margin:0 0 6px;font-size:.9rem}.brands>div{display:flex;flex-wrap:wrap;gap:8px}
 .brand-pick{min-height:44px;padding:6px 12px 6px 6px;gap:8px;font-size:.9rem}.brand-pick .badge{width:32px;height:32px;border-radius:9px}
+.brand-pick .badge.initials{font-weight:700;font-size:.72rem;letter-spacing:.02em;display:inline-grid;place-items:center}
+.kind-tip{border-left:3px solid var(--gold,#c9a227);padding-left:10px;margin:4px 0 16px}
 .badge.logo{background:#fff!important;border:1px solid #e3ddd0}.badge.logo img{width:72%;height:72%;object-fit:contain}
 .legal-page{max-width:760px}.legal-page .back{margin:0 0 8px;padding-left:4px}.legal-text h2{font-size:1.25rem;margin:26px 0 6px}.legal-text .date{color:var(--soft)}.legal-text .lead{font-size:1.05rem}
 .legal-text .key{background:var(--card);border:1px solid var(--thin);border-left:4px solid var(--gold);border-radius:12px;padding:2px 16px;margin:14px 0}.legal-text li{margin:5px 0}
@@ -1489,3 +1491,56 @@ dialog.plus-menu[style*='--px'] .pm-list{right:calc(var(--px) - 29px);bottom:cal
 .demo-bar span{flex:1 1 240px}.demo-bar .button{min-height:40px;padding:8px 14px;white-space:nowrap}.demo-bar button{min-width:44px;min-height:44px;color:#5a3b00}
 .gate-try{margin:14px 0 0}.gate-try a{font-weight:650}
 .help-langs{margin:-4px 0 14px;color:var(--soft)}.help-langs a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:650}
+
+/* "Add from the list" laid out like a phone app's picker (owner 18 Dec 2026, design A): tabs with an underline that slide
+   sideways, plain full-width rows with a round tick on the right, and a gold Continue button above the menu. */
+.on-lists fieldset.list-tabs.chips{display:flex;flex-wrap:nowrap;gap:22px;width:auto;overflow-x:auto;margin:0 -16px 6px;padding:0 18px;border-bottom:1px solid var(--thin);scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 28px),transparent)}
+.on-lists fieldset.list-tabs.chips::-webkit-scrollbar{display:none}
+.on-lists .list-tabs.chips>label{flex:0 0 auto;width:auto}
+.on-lists .list-tabs.chips>label>span{min-height:46px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--soft);font-weight:550;white-space:nowrap}
+.on-lists .list-tabs.chips input:checked+span{background:none;color:var(--ink);border-color:var(--ac);font-weight:700}
+.on-lists .list-tabs.chips input:focus-visible+span{outline-offset:-3px}
+.on-lists .rows.choices{background:none;border:0;border-radius:0;box-shadow:none;margin:0 -16px}
+.on-lists .choices>li+li{border-top:0}
+.on-lists .choices>li+li .choice::before{content:"";position:absolute;top:0;left:72px;right:0;height:1px;background:var(--thin)}
+.on-lists .choice{position:relative;gap:14px;min-height:64px;padding:10px 18px}
+.on-lists .choice>input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.on-lists .choice:has(input:focus-visible){outline:3px solid var(--ac);outline-offset:-3px}
+.on-lists .choice:has(input:disabled){opacity:.5}
+.on-lists .choice .text{flex:1;min-width:0}
+.tick-round{margin-left:auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:var(--on,#fff)}
+.choice.on .tick-round{background:var(--ac);border-color:var(--ac)}
+.on-lists section.list h3{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:18px 0 6px}
+.own-line{margin:6px 0 0}.own-line a{display:flex;align-items:center;gap:12px;min-height:52px;color:var(--ac);font-weight:600;text-decoration:none}
+.on-lists{padding-bottom:84px}
+.on-lists .picked.go-bar{position:fixed;z-index:6;top:auto;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--bar) + 10px + env(safe-area-inset-bottom));
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0;padding:0;border:0;background:none;box-shadow:none}
+.go-bar>p{flex-basis:100%;margin:0;padding:6px 12px;border-radius:10px;background:var(--card);font-size:.88rem}
+.go-bar>button{min-height:52px;border-radius:26px;box-shadow:0 6px 18px #0006}
+.go-bar>button:not(.main){padding:0 18px;background:var(--card);border-color:var(--thin)}
+.go-bar>.main{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 22px;font-size:1rem}
+.go-bar .count{display:flex;align-items:center;gap:4px;font-size:.88rem;background:#0000001f;border-radius:18px;padding:7px 8px 7px 12px}
+@media(min-width:960px){.on-lists .picked.go-bar{position:sticky;left:auto;right:auto;bottom:16px;margin-top:16px}.on-lists fieldset.list-tabs.chips{margin:0 0 6px;padding:0 4px}.on-lists .rows.choices{margin:0}}
+.on-lists .choice .badge{width:40px;height:40px;border-radius:50%}
+.on-lists .own-line a,.on-lists .own-line a:hover{text-decoration:none}
+.on-lists .own-line a{text-decoration:none!important}
+.on-lists .fold{margin:0}
+.on-lists .fold>button{min-height:56px;padding:8px 4px;gap:14px;border:0;border-bottom:1px solid var(--thin);border-radius:0;background:none;box-shadow:none;font-weight:600;color:var(--ink)}
+.on-lists .fold>button::after{content:"";width:9px;height:9px;flex:none;margin:0 6px 0 4px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s}
+.on-lists .fold>button[aria-expanded=true]{color:var(--ac);border-color:var(--thin);background:none}
+.on-lists .fold>button[aria-expanded=true]::after{transform:rotate(45deg)}
+.on-lists .fold>button small{color:var(--soft);font-weight:500}
+/* On a computer the Continue bar is two normal buttons at the right, like other desktop software (owner 18 Dec 2026). */
+@media(min-width:960px){
+  .on-lists .picked.go-bar{justify-content:flex-end;gap:8px;padding:10px 0 4px;background:linear-gradient(180deg,transparent,var(--bg) 40%)}
+  .go-bar>button{min-height:38px;border-radius:var(--r);box-shadow:none}
+  .go-bar>.main{flex:0 0 auto;gap:10px;padding:0 10px 0 16px;font-size:.95rem}
+  .go-bar .count{padding:3px 6px 3px 10px;font-size:.82rem;border-radius:10px}
+  .go-bar>button:not(.main){padding:0 14px}
+  .go-bar>p{flex-basis:auto;margin-right:auto;background:none;padding:0}
+}
+
+/* Wide company logos (insurers, fund houses, brokers) get a wider white tile so the name in the logo can be read. */
+.badge.logo.wide{width:64px;border-radius:9px}.badge.logo.wide img{width:90%;height:76%}
+.brand-pick .badge.logo.wide{width:58px;height:32px}
