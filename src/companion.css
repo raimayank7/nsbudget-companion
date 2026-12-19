@@ -2,3 +2,6 @@
 .start-langs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .start-langs button{min-height:44px;padding:6px 14px;border-radius:999px;font-weight:600}
 .start-langs button[aria-pressed=true]{background:var(--deep,#05302b);color:#fff;border-color:transparent}
+
+/* Check for updates: a full finger-size button on phones and tablets (computers keep the smaller one) */
+@media (max-width:959px),(pointer:coarse){.check-update .check-update-line button{min-height:44px}}
