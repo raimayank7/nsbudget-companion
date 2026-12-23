@@ -391,7 +391,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
     [SIDE[1]![0], [...SIDE[1]![1], ...planOf(site.manage).map(([to, name, Icon]) => [to, name, Icon] as Item)]] as (typeof SIDE)[number],
     ...SIDE.slice(2), ['Manage', manageOf([...MANAGE, ...site.manage])] as (typeof SIDE)[number]];
   return (
-    <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '') + (route.page === 'add-account' || route.page === 'lists' || route.more === 'edit' || (route.page === 'bill' && route.id === 'new') ? ' form-page' : '')}>
+    <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '') + (route.page === 'add-account' || route.page === 'lists' || route.more === 'edit' || (['bill', 'register', 'policy'].includes(route.page) && route.id === 'new') || route.page === 'note' ? ' form-page' : '')}>
       <div className="titlebar" aria-hidden="true"><img src="./brand/mark-dark.webp" alt="" width="28" height="20" /><span>{site.name}</span><span className="tb-page">{(route.page === 'legal' && (route as { id?: string }).id && LEGAL[(route as { id?: string }).id as string]) || site.pages[route.page]?.title || TITLES[route.page] || ''}</span></div>
       <a className="skip" href="#main" onClick={(e) => {
         e.preventDefault();
