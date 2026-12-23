@@ -4,11 +4,11 @@
 import { useState, type ReactNode } from 'react';
 import { Baby, Car, Check, ChevronLeft, ChevronRight, Gift, House, Minus, Pencil, Plus, Search, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { apply, newId } from '../core/db';
-import { addMonths, isQty, VEHICLE_KINDS, type ExtraOf, type Pocket, type Shagun, type Staff, type Tenant, type Vehicle, type VehicleLog, type Warranty } from '../core/extras';
+import { addDays, addMonths, isQty, sizeOf, VEHICLE_KINDS, type ExtraOf, type Pocket, type Shagun, type Staff, type Tenant, type Vehicle, type VehicleLog, type Warranty } from '../core/extras';
 import { groupOf, RuleError } from '../core/model';
 import { plainMoney, readMoney, showDate, showMoney, today } from '../core/money';
-import type { Overview } from '../core/read';
-import { Amount, back, Busy, Choose, Field, Money, Problem, saved, say, swap, Text, Tick, useDraft, useJob, When } from './kit';
+import { listEntries, type Overview } from '../core/read';
+import { Amount, back, Busy, Choose, Field, Money, Problem, saved, say, swap, Text, Tick, useData, useDraft, useJob, When } from './kit';
 import {
   daysBetween, daysIn, Empty, incomeLink, live, mileage, monthName, monthOf, Off, pocketBalance, pocketDue, POCKET_NOTE, rentDue, serviceDue, spendLink, staffDue,
   staffMonth, warrantyLeft,
@@ -131,7 +131,7 @@ export function WarrantiesPage({ view }: { view: Overview }) {
   );
 }
 
-type WarDraft = { name: string; bought: string; until: string; shop: string; price: string; serial: string; service: string; note: string; saveId: string };
+type WarDraft = { name: string; bought: string; until: string; shop: string; price: string; serial: string; service: string; note: string; entry: string; saveId: string };
 export function WarrantyPage({ view, id }: { view: Overview; id: string }) {
   const item = id === 'new' ? null : live(view, 'warranty').find((x) => x.id === id);
   if (item === undefined) return <NotFound to="/warranty" name="Warranty register" />;
@@ -142,7 +142,7 @@ function WarrantyForm({ view, item }: { view: Overview; item: ExtraOf<'warranty'
   const w = item?.data;
   const draft = useDraft<WarDraft>(item ? 'warranty ' + item.id : 'new warranty', () => ({
     name: w?.name ?? '', bought: w?.bought ?? today(), until: w?.until ?? '', shop: w?.shop ?? '', price: w?.price ? plainMoney(w.price, currency) : '',
-    serial: w?.serial ?? '', service: w?.service ?? '', note: w?.note ?? '', saveId: newId(),
+    serial: w?.serial ?? '', service: w?.service ?? '', note: w?.note ?? '', entry: w?.entry ?? '', saveId: newId(),
   }));
   const d = draft.value;
   const job = useJob();
@@ -150,7 +150,7 @@ function WarrantyForm({ view, item }: { view: Overview; item: ExtraOf<'warranty'
     if (!d.name.trim()) throw new RuleError('Type what it is, such as Fridge.');
     if (d.until && d.until < d.bought) throw new RuleError('The warranty cannot end before the date you bought it.');
     const price = d.price.trim() ? need(readMoney(d.price, currency, true), 'Type the price as a number, or leave it empty.') : 0;
-    const data: Warranty = { name: d.name.trim(), bought: d.bought || today(), until: d.until, shop: d.shop.trim(), price, serial: d.serial.trim(), service: d.service.trim(), note: d.note.trim(), entry: w?.entry ?? '' };
+    const data: Warranty = { name: d.name.trim(), bought: d.bought || today(), until: d.until, shop: d.shop.trim(), price, serial: d.serial.trim(), service: d.service.trim(), note: d.note.trim(), entry: d.entry };
     const fields = { kind: 'warranty' as const, data };
     saved(await apply(d.saveId, [item ? { do: 'extra.edit', id: item.id, rev: item.rev, fields } : { do: 'extra.add', id: newId(), fields }]));
     draft.clear();
@@ -158,6 +158,10 @@ function WarrantyForm({ view, item }: { view: Overview; item: ExtraOf<'warranty'
     back('/warranty');
   });
   const n = w ? warrantyLeft(w) : null;
+  /* the purchase entry, linked by choosing it here (the bill photo can be attached to that entry); the entry form is not changed */
+  const near = useData(() => (d.bought ? listEntries(40, '', '', view.byId, { from: addDays(d.bought, -30), to: addDays(d.bought, 30), kinds: ['expense'] }) : Promise.resolve(null)), [d.bought]);
+  const picks = near?.entries ?? [];
+  const label = (e: (typeof picks)[number]): string => `${showDate(e.date)} · ${e.payee || e.note || e.accounts.map((a) => view.byId.get(a)?.name).filter(Boolean).slice(0, 1).join('') || 'Spending'} · ${showMoney(sizeOf(e), currency)}`;
   return (
     <div className="tool-page">
       <p className="crumb"><a href="#/warranty">Warranty register</a></p>
@@ -177,6 +181,12 @@ function WarrantyForm({ view, item }: { view: Overview; item: ExtraOf<'warranty'
           <Text label="Serial number (optional)" name="warserial" maxLength={60} value={d.serial} set={(serial) => draft.set({ serial })} />
           <Text label="Service number or contact (optional)" name="warservice" maxLength={120} value={d.service} set={(service) => draft.set({ service })} />
         </div>
+        <Field label="Purchase entry (optional)">{(fid) => <select id={fid} name="warentry" value={d.entry} onChange={(e) => draft.set({ entry: e.target.value })}>
+          <option value="">None</option>
+          {d.entry && !picks.some((e) => e.id === d.entry) ? <option value={d.entry}>The linked entry</option> : null}
+          {picks.map((e) => <option key={e.id} value={e.id}>{label(e)}</option>)}</select>}</Field>
+        {d.entry ? <p className="soft"><a href={'#/entry/' + d.entry} data-war-entry>Open the purchase entry</a>. Add the bill photo to that entry to keep it with the warranty.</p>
+          : <p className="soft">Spending from a month around the date bought is listed. Linking it keeps the bill photo of that entry one tap away.</p>}
         <Text label="Note (optional)" name="warnote" maxLength={300} placeholder="Where the bill and warranty card are kept" value={d.note} set={(note) => draft.set({ note })} />
         <Busy text={job.busy} /><Problem text={job.problem} />
         <Save busy={job.busy} cancel={() => { draft.clear(); back('/warranty'); }} />
