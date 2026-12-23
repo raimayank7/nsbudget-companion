@@ -1,7 +1,7 @@
 /* The only messages NSBudget and the Companion can send each other. Both apps hold the same copy of this folder.
    Raise PROTOCOL when a message changes: the apps then ask for an update and do not guess. */
 
-export const PROTOCOL = 5;   // 4 (1.23): settings.tools and the note, register, policy and wish extras; 5 (1.24): shagun, warranty, staff, tenant, vehicle, pocket
+export const PROTOCOL = 6;   // 4 (1.23): settings.tools and the note, register, policy and wish extras; 5 (1.24): shagun, warranty, staff, tenant, vehicle, pocket; 6 (1.25): committee, cylinder, meter, lent, event, medicine
 export const MAX_MESSAGE = 200_000;
 /* One save can hold this many changes, and this many letters. */
 export const MAX_CHANGES = 1000;

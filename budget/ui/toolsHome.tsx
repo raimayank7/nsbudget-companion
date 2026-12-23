@@ -3,8 +3,8 @@
    Rule for Home: a tool shows a line only when something needs doing (a bill ready, a premium or salary due, a warranty ending).
    Nothing here changes the budget. */
 import type { ReactNode } from 'react';
-import { Baby, Banknote, CalendarClock, Car, ChevronRight, Heart, House, Milk, Plus, ShieldCheck, UserRound } from 'lucide-react';
-import { addDays, addMonths, type ExtraOf, type ExtraKind, type Pocket, type Register, type Staff, type Tenant, type Vehicle, type Warranty, type Wish, type Policy } from '../core/extras';
+import { Baby, Banknote, CalendarClock, Car, ChevronRight, Flame, Gauge, Handshake, Heart, House, Milk, PartyPopper, Pill, Plus, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { addDays, addMonths, type Committee, type Cylinder, type ExtraOf, type ExtraKind, type FunctionPlan, type Lent, type Medicine, type Meter, type Pocket, type Register, type Staff, type Tenant, type Vehicle, type Warranty, type Wish, type Policy } from '../core/extras';
 import { plainMoney, showDate, showMoney, today } from '../core/money';
 import type { Overview } from '../core/read';
 import { toolOn } from './optional';
@@ -134,6 +134,81 @@ export function pocketDue(p: Pocket, day = today()): string | null {
   return p.moves.some((m) => m.amt > 0 && m.note === POCKET_NOTE && m.d >= d) ? null : d;
 }
 
+/* ---- Committee (BC / kitty) ---- */
+/* The months it runs: one a member, from the start month. */
+export const committeeMonths = (c: Committee): string[] => Array.from({ length: c.members }, (_, i) => addMonths(c.start + '-01', i).slice(0, 7));
+export const committeePot = (c: Committee): number => c.share * c.members;
+/* This month's share, when the committee is running this month and it is not marked paid yet. */
+export function committeeDue(c: Committee, day = today()): string | null {
+  const m = monthOf(day);
+  return committeeMonths(c).includes(m) && !c.paid.includes(m) ? m : null;
+}
+/* This month is my turn and the pot is not marked received yet. */
+export const committeeMyTurn = (c: Committee, day = today()): boolean => !!c.mine && c.mine === monthOf(day) && c.got !== c.mine;
+
+/* ---- Gas cylinder ---- */
+const byDate = <T extends { d: string }>(a: T[]): T[] => [...a].sort((x, y) => x.d.localeCompare(y.d));
+/* Days one cylinder lasts: the average of the last five gaps between deliveries. Needs two deliveries. */
+export function cylinderDays(c: Cylinder): number | null {
+  const ds = byDate(c.deliveries).map((x) => x.d).slice(-6);
+  if (ds.length < 2) return null;
+  const gaps = ds.slice(1).map((d, i) => daysBetween(ds[i]!, d)).filter((g) => g > 0);
+  return gaps.length ? Math.round(gaps.reduce((t, g) => t + g, 0) / gaps.length) : null;
+}
+/* When it is expected to run out, and the day to book by (lead days before). Null until two deliveries, or while a booking waits. */
+export function cylinderNext(c: Cylinder): { empty: string; bookBy: string; booked: boolean } | null {
+  const last = byDate(c.deliveries).pop();
+  const days = cylinderDays(c);
+  if (!last || !days) return null;
+  const empty = addDays(last.d, days);
+  return { empty, bookBy: addDays(empty, -c.lead), booked: !!c.booked && c.booked >= last.d };
+}
+export const cylinderBookNow = (c: Cylinder, day = today()): boolean => { const n = cylinderNext(c); return !!n && !n.booked && n.bookBy <= day; };
+
+/* ---- Meter readings ---- */
+export type MeterUse = { from: string; to: string; units: number; perDay: number };
+/* Units used between each pair of readings (a reading lower than the one before, such as a new meter, starts afresh). */
+export function meterUse(m: Meter): MeterUse[] {
+  const r = byDate(m.readings);
+  const out: MeterUse[] = [];
+  for (let i = 1; i < r.length; i++) {
+    const days = daysBetween(r[i - 1]!.d, r[i]!.d), units = r[i]!.r - r[i - 1]!.r;
+    if (days > 0 && units >= 0) out.push({ from: r[i - 1]!.d, to: r[i]!.d, units, perDay: units / days });
+  }
+  return out;
+}
+/* The last period used a quarter more a day than the ones before it (at least two before). */
+export function meterHigh(m: Meter): number | null {
+  const u = meterUse(m);
+  if (u.length < 3) return null;
+  const last = u[u.length - 1]!, before = u.slice(-7, -1);
+  const avg = before.reduce((t, x) => t + x.perDay, 0) / before.length;
+  return avg > 0 && last.perDay > avg * 1.25 ? Math.round((last.perDay / avg - 1) * 100) : null;
+}
+/* Reading day: on or after the reading day this month, with no reading since. */
+export function meterDue(m: Meter, day = today()): boolean {
+  const month = monthOf(day);
+  const want = `${month}-${String(Math.min(m.day, daysIn(month))).padStart(2, '0')}`;
+  return want <= day && !m.readings.some((r) => r.d >= addDays(want, -3));
+}
+
+/* ---- Lent things ---- */
+/* Days until it should come back (negative = late); null when it has come back or has no date. */
+export const lentLeft = (l: Lent, day = today()): number | null => (!l.back && l.by ? daysBetween(day, l.by) : null);
+
+/* ---- Function planner ---- */
+export function eventTotals(e: FunctionPlan): { cost: number; paid: number; left: number } {
+  const cost = e.vendors.reduce((t, v) => t + v.cost, 0), paid = e.vendors.reduce((t, v) => t + v.paid, 0);
+  return { cost, paid, left: Math.max(0, cost - paid) };
+}
+/* Vendors with money left to pay and a due date within a week (or past). */
+export const eventDue = (e: FunctionPlan, day = today()) => e.vendors.filter((v) => v.cost > v.paid && v.due && daysBetween(day, v.due) <= 7);
+
+/* ---- Medicine refills ---- */
+/* Tablets left today, counting perDay from the day they were counted. */
+export const medicineLeft = (m: Medicine, day = today()): number => Math.max(0, m.left - Number(m.perDay) * Math.max(0, daysBetween(m.counted, day)));
+export const medicineDays = (m: Medicine, day = today()): number => Math.floor(medicineLeft(m, day) / Number(m.perDay));
+
 /* ================= Home ================= */
 function Row({ href, data, badge, icon, title, small }: { href: string; data: string; badge: string; icon: ReactNode; title: string; small: string }) {
   return <li><a className="item" href={href} {...{ [data]: '' }}><span className={'badge ' + badge}>{icon}</span><span className="text"><strong>{title}</strong><small>{small}</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>;
@@ -180,6 +255,36 @@ export function ToolsCard({ view }: { view: Overview }) {
   if (on('pocket')) for (const x of live(view, 'pocket').filter((p) => pocketDue(p.data, day))) {
     rows.push(<Row key={x.id} href={'#/pocket/' + x.id} data="data-home-pocket" badge="c8" icon={<Baby size={20} aria-hidden="true" />} title={`${x.data.name}'s pocket money day`} small={showMoney(x.data.allowance, currency)} />);
   }
+  if (on('committee')) for (const x of live(view, 'committee')) {
+    if (committeeMyTurn(x.data, day)) rows.push(<Row key={x.id + 't'} href={'#/committee/' + x.id} data="data-home-committee-turn" badge="c3" icon={<Users size={20} aria-hidden="true" />}
+      title={`Your turn for the ${x.data.name} pot`} small={showMoney(committeePot(x.data), currency)} />);
+    else if (committeeDue(x.data, day)) rows.push(<Row key={x.id} href={'#/committee/' + x.id} data="data-home-committee" badge="c3" icon={<Users size={20} aria-hidden="true" />}
+      title={`${x.data.name}: pay this month's share`} small={showMoney(x.data.share, currency)} />);
+  }
+  if (on('gas')) for (const x of live(view, 'cylinder').filter((c) => cylinderBookNow(c.data, day))) {
+    rows.push(<Row key={x.id} href={'#/gas/' + x.id} data="data-home-gas" badge="warn" icon={<Flame size={20} aria-hidden="true" />}
+      title={`Book ${x.data.name}`} small={`Expected to run out around ${showDate(cylinderNext(x.data)!.empty)}`} />);
+  }
+  if (on('meter')) for (const x of live(view, 'meter').filter((m) => meterDue(m.data, day))) {
+    rows.push(<Row key={x.id} href={'#/meter/' + x.id} data="data-home-meter" badge="c6" icon={<Gauge size={20} aria-hidden="true" />} title={`Read the ${x.data.name.toLowerCase()} meter`} small="Reading day" />);
+  }
+  if (on('lent')) for (const x of live(view, 'lent')) {
+    const n = lentLeft(x.data, day);
+    if (n === null || n > 2) continue;
+    const late = n < 0 ? `${plural(-n, 'day')} late` : n === 0 ? 'due today' : `due in ${plural(n, 'day')}`;
+    rows.push(<Row key={x.id} href={'#/lent/' + x.id} data="data-home-lent" badge={n < 0 ? 'warn' : 'c2'} icon={<Handshake size={20} aria-hidden="true" />}
+      title={x.data.dir === 'lent' ? `${x.data.thing} with ${x.data.person}` : `Return ${x.data.thing} to ${x.data.person}`} small={late} />);
+  }
+  if (on('event')) for (const x of live(view, 'event')) {
+    const due = eventDue(x.data, day);
+    if (due.length) rows.push(<Row key={x.id} href={'#/event/' + x.id} data="data-home-event" badge="c8" icon={<PartyPopper size={20} aria-hidden="true" />}
+      title={`${x.data.name}: pay ${due.length === 1 ? due[0]!.name : plural(due.length, 'vendor')}`} small={showMoney(due.reduce((t, v) => t + v.cost - v.paid, 0), currency) + ' due'} />);
+  }
+  if (on('medicine')) for (const x of live(view, 'medicine').filter((m) => medicineDays(m.data, day) <= m.data.warn)) {
+    const n = medicineDays(x.data, day);
+    rows.push(<Row key={x.id} href={'#/medicine/' + x.id} data="data-home-medicine" badge={n <= 2 ? 'warn' : 'c1'} icon={<Pill size={20} aria-hidden="true" />}
+      title={`Buy ${x.data.name}${x.data.forWho ? ' for ' + x.data.forWho : ''}`} small={n <= 0 ? 'Finished' : `${plural(n, 'day')} left`} />);
+  }
   if (!rows.length) return null;
   return <section aria-labelledby="h-mytools" data-tools-card><h2 id="h-mytools"><Banknote className="hi" aria-hidden="true" />My tools</h2><ul className="plain">{rows}</ul></section>;
 }
@@ -217,6 +322,22 @@ export function toolNotices(view: Overview): { key: string; text: string; go: [s
   if (on('vehicle')) {
     const v = live(view, 'vehicle').find((x) => serviceSoon(x.data, day));
     if (v) out.push({ key: 'service:' + v.id + v.data.logs.length, text: `${v.data.name} is due for a service soon.`, go: ['#/vehicle/' + v.id, 'Open'] });
+  }
+  if (on('medicine')) {
+    const m = live(view, 'medicine').find((x) => medicineDays(x.data, day) <= Math.min(3, x.data.warn));
+    if (m) out.push({ key: 'medicine:' + m.id + m.data.counted, text: `${m.data.name}${m.data.forWho ? ' for ' + m.data.forWho : ''} is running out. Buy it before it finishes.`, go: ['#/medicine/' + m.id, 'Open'] });
+  }
+  if (on('gas')) {
+    const c = live(view, 'cylinder').find((x) => cylinderBookNow(x.data, day));
+    if (c) out.push({ key: 'gas:' + c.id + cylinderNext(c.data)!.empty, text: `Time to book ${c.data.name}. It usually runs out around ${showDate(cylinderNext(c.data)!.empty)}.`, go: ['#/gas/' + c.id, 'Open'] });
+  }
+  if (on('committee')) {
+    const c = live(view, 'committee').find((x) => committeeMyTurn(x.data, day));
+    if (c) out.push({ key: 'bcturn:' + c.id + c.data.mine, text: `This month is your turn for the ${c.data.name} pot: ${showMoney(committeePot(c.data), currency)}.`, go: ['#/committee/' + c.id, 'Open'] });
+  }
+  if (on('meter')) {
+    const m = live(view, 'meter').map((x) => ({ x, p: meterHigh(x.data) })).find((y) => y.p !== null);
+    if (m) out.push({ key: 'meterhigh:' + m.x.id + m.x.data.readings.length, text: `${m.x.data.name} use went up by ${m.p}% a day since the last reading. A tap or appliance may need a look.`, go: ['#/meter/' + m.x.id, 'Open'] });
   }
   return out;
 }

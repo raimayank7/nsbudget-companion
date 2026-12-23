@@ -171,7 +171,7 @@
 "page": "help",
 "id": "optional",
 "title": "Optional features",
-"text": "Extra tools that only some people need. They stay out of the way until you turn them on.\n• Open Settings › Optional features.\n• Turn on the tools you want: Notes, Daily register, Cash counter, Insurance register, Wishlist, Shagun register, Warranty register, House help, Rent register, Vehicle log or Pocket money.\n• They then show under More › My tools. Home shows one My tools card only when something needs doing, such as a bill ready to pay, a salary or rent due, or a warranty ending.\nTurning a tool off only hides it. What you saved in it stays and comes back when you turn it on again. A tool never adds an entry by itself: its buttons only open a new entry already filled in, for you to check and save."
+"text": "Extra tools that only some people need. They stay out of the way until you turn them on.\n• Open Settings › Optional features.\n• Turn on the tools you want: Notes, Daily register, Cash counter, Insurance register, Wishlist, Shagun register, Warranty register, House help, Rent register, Vehicle log, Pocket money, Committee, Gas cylinder, Meter readings, Lent things, Function planner or Medicine refills.\n• They then show under More › My tools. Home shows one My tools card only when something needs doing, such as a bill ready to pay, a salary or rent due, a warranty ending, gas to book or a medicine running out.\nTurning a tool off only hides it. What you saved in it stays and comes back when you turn it on again. A tool never adds an entry by itself: its buttons only open a new entry already filled in, for you to check and save."
 },
 {
 "page": "help",
@@ -238,6 +238,42 @@
 "id": "pocket",
 "title": "Pocket money",
 "text": "• Open More › Pocket money and tap Add a child. Type the pocket money and how often it is given.\n• On pocket money day, tap Give pocket money.\n• When they spend some, choose Spent, type the amount and what it was on, and tap Save.\nPocket money is a little account kept only inside this tool. It never changes your own accounts."
+},
+{
+"page": "help",
+"id": "committee",
+"title": "Committee",
+"text": "• Open More › Committee and tap Add.\n• Type a name, the number of members, the share each month and the first month. It runs for one month a member. If your turn is already fixed, choose it under Your turn. Tap Save.\n• Each month, tap Pay: add as spending beside the month, or Already paid if you added it yourself.\n• Under Who took the pot, write down who got it each month.\n• In your month, tap Got the pot: add as income, or Already added.\nHome shows this month's share until it is marked paid, and tells you when it is your turn for the pot."
+},
+{
+"page": "help",
+"id": "gas",
+"title": "Gas cylinder",
+"text": "• Open More › Gas cylinder and tap Add. Type the price of a cylinder and the days a delivery usually takes. Tap Save.\n• Each time a cylinder comes, choose the date under Cylinder delivered and tap Save.\n• When you book the next one, tap Booked today.\nAfter two deliveries it knows how long one lasts. Home then tells you to book a few days before it is expected to run out."
+},
+{
+"page": "help",
+"id": "meter",
+"title": "Meter readings",
+"text": "• Open More › Meter readings and tap Add. Tap Electricity, Water or Piped gas, and choose the day of the month you will read it. Tap Save.\n• On that day, type the number on the meter and tap Save.\nFrom two readings you see the units used and the units a day. If the last month used a lot more than the months before, it says so, so a leak or a faulty appliance can be found before the bill comes."
+},
+{
+"page": "help",
+"id": "lent",
+"title": "Lent things",
+"text": "• Open More › Lent things and tap Add.\n• Choose I lent it or I borrowed it, type what it is and the person, and if you like a date it should come back by. Tap Save.\n• When it comes back, tap Came back (or Returned).\nHome shows it when it is due back. Money you lend or borrow goes in Loans and lending, not here."
+},
+{
+"page": "help",
+"id": "event",
+"title": "Function planner",
+"text": "• Open More › Function planner and tap Add. Type the name, the date, your budget and the guests. Tap Save.\n• Under Add a vendor, type each vendor with the total cost, the advance paid and when the rest is due, and tap Add.\n• When you pay the rest, tap Pay the rest, or Already paid if you added it yourself.\nIt shows the total cost against your budget, what is still to pay and the cost a guest. Home shows payments due within a week."
+},
+{
+"page": "help",
+"id": "medicine",
+"title": "Medicine refills",
+"text": "• Open More › Medicine refills and tap Add.\n• Type the medicine, who it is for, the tablets left now and how many are taken a day. Tap Save.\n• When you buy more, type the tablets bought under Bought more and tap Save.\nHome tells you a few days before it runs out. It is only a reminder to buy: follow your doctor for how to take a medicine."
 },
 {
 "page": "help",

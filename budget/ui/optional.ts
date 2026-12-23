@@ -2,7 +2,7 @@
    shows under More › My tools, can show a card on Home when it has something to show, and its own links in other screens.
    Turning one off only hides it: nothing it saved is removed. Which tools are on is part of the budget (settings.tools), so it
    travels with backups and to the Companion. */
-import { Baby, Banknote, Car, Gift, Heart, House, Milk, NotebookPen, ShieldCheck, Umbrella, UserRound, type LucideIcon } from 'lucide-react';
+import { Baby, Banknote, Car, Flame, Gauge, Gift, Handshake, Heart, House, Milk, NotebookPen, PartyPopper, Pill, ShieldCheck, Umbrella, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { SettingsFields } from '../core/model';
 
 export type OptionalTool = { id: string; name: string; line: string; about: string[]; Icon: LucideIcon; to: string; colour: string };
@@ -86,6 +86,50 @@ export const OPTIONAL: OptionalTool[] = [
     about: [
       'A little account for each child inside this tool, with their weekly or monthly pocket money.',
       'Write what they spent and saved. It never changes your own accounts.',
+    ],
+  },
+  {
+    id: 'committee', name: 'Committee', line: 'BC or kitty: shares, turns and your pot', Icon: Users, to: '/committee', colour: 'c3',
+    about: [
+      'Add a committee with friends or family: how many members, the monthly share and the first month.',
+      'Mark your share paid each month, and who took the pot.',
+      'Home tells you when this month\'s share is due, and when it is your turn for the pot.',
+    ],
+  },
+  {
+    id: 'gas', name: 'Gas cylinder', line: 'When to book the next cylinder', Icon: Flame, to: '/gas', colour: 'c7',
+    about: [
+      'Write down each cylinder delivery.',
+      'After two deliveries it knows how long one lasts, and Home tells you when to book the next one.',
+    ],
+  },
+  {
+    id: 'meter', name: 'Meter readings', line: 'Electricity and water units from your own readings', Icon: Gauge, to: '/meter', colour: 'c6',
+    about: [
+      'Type the meter reading once a month, on a day you choose.',
+      'See the units used each month, and a warning when use goes up a lot.',
+    ],
+  },
+  {
+    id: 'lent', name: 'Lent things', line: 'Books, tools and utensils lent or borrowed', Icon: Handshake, to: '/lent', colour: 'c2',
+    about: [
+      'Write down what you lent, or borrowed, to whom and by when it should come back.',
+      'Home shows it when it is due back. Money stays in Loans and lending.',
+    ],
+  },
+  {
+    id: 'event', name: 'Function planner', line: 'Wedding, puja or birthday: vendors, advances and balance', Icon: PartyPopper, to: '/event', colour: 'c8',
+    about: [
+      'Plan a function with its budget, guest count and vendors.',
+      'Write down each vendor\'s cost, the advance paid and when the rest is due.',
+      'Home shows payments due this week.',
+    ],
+  },
+  {
+    id: 'medicine', name: 'Medicine refills', line: 'Regular medicines: buy before they run out', Icon: Pill, to: '/medicine', colour: 'c1',
+    about: [
+      'Add a regular medicine with how many tablets are left and how many are taken a day.',
+      'Home tells you a few days before it runs out. It stays only on your device and in your backups.',
     ],
   },
 ];

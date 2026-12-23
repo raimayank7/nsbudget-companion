@@ -73,8 +73,28 @@ export type Vehicle = { name: string; kind: typeof VEHICLE_KINDS[number]; number
 export type PocketMove = { d: string; amt: number; note: string };
 export type Pocket = { name: string; allowance: number; every: 'week' | 'month'; start: string; moves: PocketMove[] };
 
+/* Third set of optional tools (owner 23 Dec 2026), same rules: none of them holds money. */
+/* Committee (BC / kitty): members each pay share every month from start; one member takes the whole pot each month.
+   turns lists who took it in which month; paid lists the months I paid my share; got is the month I took the pot. */
+export type CommitteeTurn = { m: string; who: string };
+export type Committee = { name: string; members: number; share: number; start: string; turns: CommitteeTurn[]; paid: string[]; mine: string; got: string; note: string };
+/* Gas cylinder: deliveries tell how long one lasts; booked is the day the next one was booked; lead is the days a delivery takes. */
+export type CylinderDelivery = { d: string; amt: number };
+export type Cylinder = { name: string; price: number; deliveries: CylinderDelivery[]; booked: string; lead: number };
+/* Meter readings: one reading per date (r is the meter number). day is the usual reading day of the month. */
+export type MeterReading = { d: string; r: number };
+export type Meter = { name: string; unit: string; day: number; readings: MeterReading[] };
+/* Lent things: something lent to or borrowed from someone. back is the day it came back. */
+export type Lent = { thing: string; person: string; dir: 'lent' | 'borrowed'; on: string; by: string; back: string; note: string };
+/* Function planner: a wedding, puja or birthday with its vendors. plan is the budget for it. */
+export type EventVendor = { name: string; what: string; cost: number; paid: number; due: string };
+export type FunctionPlan = { name: string; date: string; plan: number; guests: number; vendors: EventVendor[] };
+/* Medicine refills: left tablets were counted on the date counted; perDay is how many are taken a day (text, such as 0.5). */
+export type Medicine = { name: string; forWho: string; left: number; perDay: string; counted: string; warn: number; price: number; note: string };
+
 export type ExtraMap = { plan: Plan; repeat: Repeat; due: Due; goal: Goal; payee: Payee; past: Past; holding: Holding; auto: Auto; payinfo: PayInfo; note: Note;
-  register: Register; policy: Policy; wish: Wish; shagun: Shagun; warranty: Warranty; staff: Staff; tenant: Tenant; vehicle: Vehicle; pocket: Pocket };
+  register: Register; policy: Policy; wish: Wish; shagun: Shagun; warranty: Warranty; staff: Staff; tenant: Tenant; vehicle: Vehicle; pocket: Pocket;
+  committee: Committee; cylinder: Cylinder; meter: Meter; lent: Lent; event: FunctionPlan; medicine: Medicine };
 export type ExtraKind = keyof ExtraMap;
 export type ExtraFields = { [K in ExtraKind]: { kind: K; data: ExtraMap[K] } }[ExtraKind];
 /* key stops two of the same thing. accounts lists every account it uses. Both are worked out from the data. */
@@ -125,6 +145,14 @@ const PARTS: Record<ExtraKind, Check> = {
     logs: listOf(2000, exact('amt,d,km,litres,note,what', { d: isDate, what: one('fuel', 'service', 'other'), km: isWhole(0, 9_999_999), litres: (v) => v === '' || isQty(v), amt: money, note: text(80) })),
     account: linkOrNone }),
   pocket: shape({ name: text(40, 1), allowance: money, every: one('week', 'month'), start: isDate, moves: listOf(2000, exact('amt,d,note', { d: isDate, amt: signed, note: text(80) })) }),
+  committee: shape({ name: text(60, 1), members: isWhole(2, 100), share: isWhole(1, MAX_AMOUNT), start: isMonth,
+    turns: listOf(240, exact('m,who', { m: isMonth, who: text(60, 1) }), 'm'), paid: isPaidMonths, mine: (v) => v === '' || isMonth(v), got: (v) => v === '' || isMonth(v), note: text(300) }),
+  cylinder: shape({ name: text(40, 1), price: money, deliveries: listOf(500, exact('amt,d', { d: isDate, amt: money }), 'd'), booked: dateOrNone, lead: isWhole(0, 30) }),
+  meter: shape({ name: text(40, 1), unit: text(12, 1), day: isWhole(1, 31), readings: listOf(1000, exact('d,r', { d: isDate, r: isWhole(0, 99_999_999) }), 'd') }),
+  lent: shape({ thing: text(80, 1), person: text(80, 1), dir: one('lent', 'borrowed'), on: isDate, by: dateOrNone, back: dateOrNone, note: text(300) }),
+  event: shape({ name: text(80, 1), date: dateOrNone, plan: money, guests: isWhole(0, 100_000),
+    vendors: listOf(100, exact('cost,due,name,paid,what', { name: text(60, 1), what: text(60), cost: money, paid: money, due: dateOrNone })) }),
+  medicine: shape({ name: text(60, 1), forWho: text(40), left: isWhole(0, 100_000), perDay: (v) => isQty(v) && Number(v) > 0, counted: isDate, warn: isWhole(1, 60), price: money, note: text(300) }),
   wish: shape({ name: text(80, 1), price: money, wait: isWhole(0, 365), added: isDate, state: one('waiting', 'bought', 'dropped'), decided: dateOrNone, note: text(300) }),
   note: shape({ title: text(NOTE_MAX.title), body: text(NOTE_MAX.body), items: isNoteItems, colour: one(...NOTE_COLOURS), pinned: bool,
     account: (v) => v === '' || isId(v), entry: (v) => v === '' || isId(v), remind: dateOrNone, made: isDate }),
@@ -156,6 +184,8 @@ export function isExtraFields(v: unknown): v is ExtraFields {
   if (x.kind === 'note') return !!(x.data.title.trim() || x.data.body.trim() || x.data.items.length);
   if (x.kind === 'shagun') return x.data.amount > 0 || !!x.data.gift.trim();
   if (x.kind === 'warranty') return !x.data.until || x.data.until >= x.data.bought;
+  if (x.kind === 'lent') return x.data.thing.trim().length > 0 && (!x.data.by || x.data.by >= x.data.on) && (!x.data.back || x.data.back >= x.data.on);
+  if (x.kind === 'event') return x.data.vendors.every((v) => v.paid <= v.cost || v.cost === 0);
   if (x.kind === 'staff' || x.kind === 'tenant') return !(x.kind === 'staff' ? x.data.left : x.data.end) || (x.kind === 'staff' ? x.data.left : x.data.end) >= x.data.start;
   return true;
 }
@@ -171,7 +201,8 @@ export function keyOf(x: ExtraFields): string {
 export function usesOf(x: ExtraFields): string[] {
   /* a note never stops an account from going to Trash, so its link is not listed */
   if (x.kind === 'note' || x.kind === 'register' || x.kind === 'policy' || x.kind === 'wish' || x.kind === 'shagun' || x.kind === 'warranty' || x.kind === 'staff'
-    || x.kind === 'tenant' || x.kind === 'vehicle' || x.kind === 'pocket') return [];
+    || x.kind === 'tenant' || x.kind === 'vehicle' || x.kind === 'pocket' || x.kind === 'committee' || x.kind === 'cylinder' || x.kind === 'meter'
+    || x.kind === 'lent' || x.kind === 'event' || x.kind === 'medicine') return [];
   const list = x.kind === 'plan' ? (x.data.account === 'all' ? [] : [x.data.account])
     : x.kind === 'repeat' ? x.data.entry.lines.map((l) => l.account)
       : x.kind === 'goal' ? x.data.links.map((l) => l.account)
@@ -231,7 +262,8 @@ export function checkExtra(x: ExtraFields, find: (id: string) => Account | undef
     if (!['bank', 'wallet', 'savings'].includes(live(x.data.account).type)) throw new RuleError('Payment details can be kept only on a bank, wallet or savings account.');
   } else if (x.kind === 'note' || x.kind === 'register' || x.kind === 'policy' || x.kind === 'staff' || x.kind === 'tenant' || x.kind === 'vehicle') {
     if (x.data.account && !find(x.data.account)) throw new RuleError('The linked account or category is not in this budget. Choose another or remove the link.');
-  } else if (x.kind === 'wish' || x.kind === 'shagun' || x.kind === 'warranty' || x.kind === 'pocket') {
+  } else if (x.kind === 'wish' || x.kind === 'shagun' || x.kind === 'warranty' || x.kind === 'pocket' || x.kind === 'committee' || x.kind === 'cylinder'
+    || x.kind === 'meter' || x.kind === 'lent' || x.kind === 'event' || x.kind === 'medicine') {
     return;
   } else if (x.kind === 'past') {
     if (!['loan', 'borrowed', 'card', 'lent'].includes(live(x.data.account).type)) throw new RuleError('Earlier payments can be added only to money owed or lent.');

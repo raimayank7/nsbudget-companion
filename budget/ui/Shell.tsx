@@ -52,6 +52,19 @@ const VehiclesPage = later<V>(() => tools2().then((m) => m.VehiclesPage), false)
 const VehiclePage = later<VIA>(() => tools2().then((m) => m.VehiclePage), false);
 const PocketListPage = later<V>(() => tools2().then((m) => m.PocketListPage), false);
 const PocketPage = later<VIA>(() => tools2().then((m) => m.PocketPage), false);
+const tools3 = () => import('./Tools3');
+const CommitteeListPage = later<V>(() => tools3().then((m) => m.CommitteeListPage), false);
+const CommitteePage = later<VIA>(() => tools3().then((m) => m.CommitteePage), false);
+const GasListPage = later<V>(() => tools3().then((m) => m.GasListPage), false);
+const GasPage = later<VIA>(() => tools3().then((m) => m.GasPage), false);
+const MeterListPage = later<V>(() => tools3().then((m) => m.MeterListPage), false);
+const MeterPage = later<VIA>(() => tools3().then((m) => m.MeterPage), false);
+const LentListPage = later<V>(() => tools3().then((m) => m.LentListPage), false);
+const LentPage = later<VI>(() => tools3().then((m) => m.LentPage), false);
+const EventListPage = later<V>(() => tools3().then((m) => m.EventListPage), false);
+const EventPage = later<VIA>(() => tools3().then((m) => m.EventPage), false);
+const MedicineListPage = later<V>(() => tools3().then((m) => m.MedicineListPage), false);
+const MedicinePage = later<VIA>(() => tools3().then((m) => m.MedicinePage), false);
 
 const CalendarPage = later(async () => (await import('./Calendar')).CalendarPage);
 const DebtsPage = later(async () => (await import('./Debts')).DebtsPage);
@@ -159,13 +172,15 @@ const TITLES: Record<string, string> = {
   lists: 'Add from the lists', budgets: 'Budgets', budget: 'Budget', reports: 'Reports', bills: 'Bills', bill: 'Bill', calendar: 'Calendar', goals: 'Goals', goal: 'Goal', debts: 'Loans and lending', debt: 'Debt thread', names: 'Shops and people',
   more: 'More', legal: 'Help and legal pages', trash: 'Trash', settings: 'Settings', home: 'What Home shows', notes: 'Notes', note: 'Note', register: 'Daily register', 'cash-count': 'Cash counter', insurance: 'Insurance', policy: 'Policy', wishlist: 'Wishlist',
   shagun: 'Shagun register', warranty: 'Warranty register', staff: 'House help', rent: 'Rent register', vehicle: 'Vehicle log', pocket: 'Pocket money',
+  committee: 'Committee', gas: 'Gas cylinder', meter: 'Meter readings', lent: 'Lent things', event: 'Function planner', medicine: 'Medicine refills',
 };
 
 type PageProps = { route: Route; view: Overview; hide: (on: boolean) => void; site: Site };
 
 /* With View only, forms show their details but cannot be changed. */
 const isForm = (r: Route): boolean => ['new', 'entry', 'add-account', 'lists', 'bill', 'budget', 'goal', 'note', 'policy'].includes(r.page) || (r.page === 'account' && r.more === 'edit')
-  || (r.page === 'warranty' && !!r.id) || (['staff', 'rent', 'vehicle', 'pocket', 'register'].includes(r.page) && (r.id === 'new' || !!r.ask.get('edit')));
+  || (r.page === 'warranty' && !!r.id) || (r.page === 'lent' && !!r.id) || (TOOL_FORMS.includes(r.page) && (r.id === 'new' || !!r.ask.get('edit')));
+const TOOL_FORMS = ['staff', 'rent', 'vehicle', 'pocket', 'register', 'committee', 'gas', 'meter', 'event', 'medicine'];
 function Page(p: PageProps) {
   const { route: r, site } = p;
   if (!site.viewOnly || !isForm(r)) return <Content {...p} />;
@@ -213,6 +228,12 @@ function Content({ route: r, view, hide, site }: PageProps) {
     case 'rent': return r.id ? <RentPage view={view} id={r.id} ask={r.ask} /> : <RentListPage view={view} />;
     case 'vehicle': return r.id ? <VehiclePage view={view} id={r.id} ask={r.ask} /> : <VehiclesPage view={view} />;
     case 'pocket': return r.id ? <PocketPage view={view} id={r.id} ask={r.ask} /> : <PocketListPage view={view} />;
+    case 'committee': return r.id ? <CommitteePage view={view} id={r.id} ask={r.ask} /> : <CommitteeListPage view={view} />;
+    case 'gas': return r.id ? <GasPage view={view} id={r.id} ask={r.ask} /> : <GasListPage view={view} />;
+    case 'meter': return r.id ? <MeterPage view={view} id={r.id} ask={r.ask} /> : <MeterListPage view={view} />;
+    case 'lent': return r.id ? <LentPage view={view} id={r.id} /> : <LentListPage view={view} />;
+    case 'event': return r.id ? <EventPage view={view} id={r.id} ask={r.ask} /> : <EventListPage view={view} />;
+    case 'medicine': return r.id ? <MedicinePage view={view} id={r.id} ask={r.ask} /> : <MedicineListPage view={view} />;
     case 'note': return <NoteForm view={view} id={r.id || 'new'} ask={r.ask} />;
     case 'legal': return <LegalPage id={r.id} />;
     case 'more': return <MorePage items={[...MANAGE, ...site.manage]} offers={site.offers} view={view} canTurn={!site.viewOnly && !!site.canDelete} />;
@@ -423,7 +444,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
     [SIDE[1]![0], [...SIDE[1]![1], ...planOf(site.manage).map(([to, name, Icon]) => [to, name, Icon] as Item)]] as (typeof SIDE)[number],
     ...SIDE.slice(2), ['Manage', manageOf([...MANAGE, ...site.manage])] as (typeof SIDE)[number]];
   return (
-    <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '') + (route.page === 'add-account' || route.page === 'lists' || route.more === 'edit' || (['bill', 'register', 'policy', 'staff', 'rent', 'vehicle', 'pocket'].includes(route.page) && (route.id === 'new' || !!route.ask.get('edit'))) || route.page === 'note' || (route.page === 'warranty' && !!route.id) ? ' form-page' : '')}>
+    <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '') + (route.page === 'add-account' || route.page === 'lists' || route.more === 'edit' || ((route.page === 'bill' || route.page === 'policy' || TOOL_FORMS.includes(route.page)) && (route.id === 'new' || !!route.ask.get('edit'))) || (route.page === 'lent' && !!route.id) || route.page === 'note' || (route.page === 'warranty' && !!route.id) ? ' form-page' : '')}>
       <div className="titlebar" aria-hidden="true"><img src="./brand/mark-dark.webp" alt="" width="28" height="20" /><span>{site.name}</span><span className="tb-page">{(route.page === 'legal' && (route as { id?: string }).id && LEGAL[(route as { id?: string }).id as string]) || site.pages[route.page]?.title || TITLES[route.page] || ''}</span></div>
       <a className="skip" href="#main" onClick={(e) => {
         e.preventDefault();
