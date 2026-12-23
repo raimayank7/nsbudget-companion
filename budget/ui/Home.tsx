@@ -8,7 +8,7 @@ import { LetterCard, PriceWatch } from './Letter';
 import { AutoReminders } from './Auto';
 import { AheadCard } from './Ahead';
 import { NotesCard } from './Notes';
-import { ToolsCard } from './Tools';
+import { ToolsCard } from './toolsHome';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, CalendarClock, ChevronRight, CircleHelp, Eye, EyeOff, Gauge, List, Plus, ShieldCheck, Target, TriangleAlert, Wallet } from 'lucide-react';
 import { addDays, type ExtraOf } from '../core/extras';

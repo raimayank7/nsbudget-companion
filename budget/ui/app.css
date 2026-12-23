@@ -1617,9 +1617,9 @@ html[data-still] .switch::before,html[data-still] .switch::after{transition:none
 /* Notes */
 .head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.head-row h1{margin:0}
 .note-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
-.note-tools .search-box{flex:1 1 220px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
-.note-tools .search-box input{flex:1;border:0;background:none;min-height:44px;padding:0;outline:none}
-.note-tools .search-box:focus-within{outline:3px solid var(--ac);outline-offset:1px}
+.note-tools .search-box,.tool-page .search-box{flex:1 1 220px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.note-tools .search-box input,.tool-page .search-box input{flex:1;border:0;background:none;min-height:44px;padding:0;outline:none}
+.note-tools .search-box:focus-within,.tool-page .search-box:focus-within{outline:3px solid var(--ac);outline-offset:1px}
 .note-tools .chips{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .note-tools .chip{min-height:40px;padding:4px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;white-space:nowrap}
 .note-tools .chip[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}
@@ -1743,3 +1743,15 @@ h2 .tag.due{margin:0 0 0 8px;font-size:.76rem}
 .reg-grid{max-width:560px}
 .cash-total small{color:#d9f1ec;opacity:1}
 .tool-page p.good{flex-wrap:nowrap;align-items:flex-start}.tool-page p.good svg{flex:none;margin-top:2px}
+
+/* More optional tools (23 Dec 2026): Shagun register, Warranty register, House help, Rent register, Vehicle log, Pocket money */
+.tool-add{margin:12px 0;padding:12px 14px;border:1px solid var(--thin);border-radius:var(--r);background:var(--card);display:grid;gap:10px}
+.tool-add h2{margin:0;font-size:1rem}
+.reg-day.leave{background:color-mix(in srgb,var(--warn) 14%,var(--card));border-color:var(--warn)}
+.reg-day.leave .q{font-weight:700;color:var(--warn)}
+.shagun-person summary{list-style:none;cursor:pointer}.shagun-person summary::-webkit-details-marker{display:none}
+.shagun-person[open] summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.shagun-list{margin:0 0 6px;padding:4px 14px;border:1px solid var(--thin);border-top:0;border-radius:0 0 var(--r) var(--r);background:var(--card)}
+.shagun-list li,.vlog-list li{padding:8px 0;border-bottom:1px solid var(--thin);gap:10px}.shagun-list li:last-child,.vlog-list li:last-child{border-bottom:0}
+.rent-months .tool-row.static{gap:10px;flex-wrap:wrap}.rent-months .row.tight{margin-left:auto}
+.tool-page .search-box{margin:14px 0 8px}

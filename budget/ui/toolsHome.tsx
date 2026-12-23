@@ -1,0 +1,230 @@
+/* What the optional tools show outside their own screens (owner 23 Dec 2026): the My tools card on Home and the helper's notices.
+   Kept small and separate, so the tools' own screens (Tools.tsx, Tools2.tsx) load only when they are opened.
+   Rule for Home: a tool shows a line only when something needs doing (a bill ready, a premium or salary due, a warranty ending).
+   Nothing here changes the budget. */
+import type { ReactNode } from 'react';
+import { Baby, Banknote, CalendarClock, Car, ChevronRight, Heart, House, Milk, Plus, ShieldCheck, UserRound } from 'lucide-react';
+import { addDays, addMonths, type ExtraOf, type ExtraKind, type Pocket, type Register, type Staff, type Tenant, type Vehicle, type Warranty, type Wish, type Policy } from '../core/extras';
+import { plainMoney, showDate, showMoney, today } from '../core/money';
+import type { Overview } from '../core/read';
+import { toolOn } from './optional';
+
+export const live = <K extends ExtraKind>(view: Overview, kind: K): ExtraOf<K>[] => view.extras.filter((x): x is ExtraOf<K> => x.kind === kind && x.state === 'live');
+export const spendLink = (amount: number, name: string, currency: string): string => '#/new?say=' + encodeURIComponent(`spent ${plainMoney(amount, currency).replace(/,/g, '')} on ${name}`);
+export const incomeLink = (amount: number, name: string, currency: string): string => '#/new?say=' + encodeURIComponent(`got ${plainMoney(amount, currency).replace(/,/g, '')} ${name}`);
+export const monthOf = (d: string): string => d.slice(0, 7);
+export const monthName = (m: string): string => new Date(m + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+export const daysBetween = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+export const daysIn = (month: string): number => new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+const prevMonth = (m: string): string => addMonths(m + '-01', -1).slice(0, 7);
+const plural = (n: number, one: string, many = one + 's'): string => `${n} ${n === 1 ? one : many}`;
+
+/* ---- Daily register ---- */
+/* quantities as thousandths, so 1.5 litres adds up exactly */
+export const milli = (q: string): number => Math.round(Number(q) * 1000);
+export const showQty = (m: number): string => String(Math.round(m) / 1000);
+export function qtyOn(r: Register, d: string): number {
+  if (d < r.start) return 0;
+  const mark = r.marks.find((x) => x.d === d);
+  if (mark) return milli(mark.q);
+  return r.days.includes(String(new Date(d + 'T00:00:00').getDay())) ? milli(r.qty) : 0;
+}
+export function monthBill(r: Register, month: string, upTo = today()): { qty: number; amount: number; days: number } {
+  let qty = 0, days = 0;
+  for (let i = 1; i <= daysIn(month); i++) {
+    const d = `${month}-${String(i).padStart(2, '0')}`;
+    if (d > upTo) break;
+    const q = qtyOn(r, d);
+    if (q) { qty += q; days++; }
+  }
+  return { qty, amount: Math.round((qty * r.rate) / 1000), days };
+}
+/* A month's bill is ready on the month's last day, and stays until it is marked paid. Only the newest unpaid month is shown. */
+export function registerBillDue(r: Register, day = today()): { month: string; amount: number } | null {
+  const now = monthOf(day);
+  const last = `${now}-${String(daysIn(now)).padStart(2, '0')}`;
+  for (const m of day === last ? [now, prevMonth(now)] : [prevMonth(now)]) {
+    if (m < monthOf(r.start) || r.paid.includes(m)) continue;
+    const b = monthBill(r, m, day);
+    if (b.amount > 0) return { month: m, amount: b.amount };
+  }
+  return null;
+}
+
+/* ---- Insurance and wishlist ---- */
+export const policyDue = (p: Policy, day = today()): number | null => (p.due && !(p.end && p.end < day) ? daysBetween(day, p.due) : null);
+export const wishReady = (w: Wish, day = today()): boolean => w.state === 'waiting' && addDays(w.added, w.wait) <= day;
+
+/* ---- Warranty ---- */
+export const warrantyLeft = (w: Warranty, day = today()): number | null => (w.until ? daysBetween(day, w.until) : null);
+
+/* ---- House help ---- */
+export function staffMonth(s: Staff, month: string): { leaves: number; extra: number; cut: number; advances: number; owed: number; paid: number | null } {
+  const leaves = s.leaves.filter((d) => monthOf(d) === month).length;
+  const extra = Math.max(0, leaves - s.offs);
+  /* whole rupees (hundredths are paise), as people pay */
+  const cut = Math.round((s.pay * extra) / daysIn(month) / 100) * 100;
+  const advances = s.advances.filter((a) => monthOf(a.d) === month).reduce((t, a) => t + a.amt, 0);
+  const paid = s.paid.find((p) => p.m === month)?.amt ?? null;
+  return { leaves, extra, cut, advances, owed: Math.max(0, s.pay - cut - advances), paid };
+}
+const payDate = (month: string, payDay: number): string => `${month}-${String(Math.min(payDay, daysIn(month))).padStart(2, '0')}`;
+const working = (s: Staff, month: string): boolean => monthOf(s.start) <= month && (!s.left || monthOf(s.left) >= month);
+/* The salary is due from its pay day until it is marked paid. The newest unpaid month is shown. */
+export function staffDue(s: Staff, day = today()): { month: string; owed: number } | null {
+  const now = monthOf(day);
+  for (const m of [now, prevMonth(now)]) {
+    if (!working(s, m) || s.paid.some((p) => p.m === m) || payDate(m, s.payDay) > day) continue;
+    return { month: m, owed: staffMonth(s, m).owed };
+  }
+  return null;
+}
+
+/* ---- Rent register ---- */
+/* Months whose rent day has come and that are not marked received, oldest first (at most 24 back). */
+export function rentDue(t: Tenant, day = today()): string[] {
+  const out: string[] = [];
+  let m = monthOf(day);
+  for (let i = 0; i < 24 && m >= monthOf(t.start); i++, m = prevMonth(m)) {
+    if (t.end && monthOf(t.end) < m) continue;
+    if (payDate(m, t.dueDay) > day || t.paid.some((p) => p.m === m)) continue;
+    out.unshift(m);
+  }
+  return out;
+}
+
+/* ---- Vehicle log ---- */
+const byKm = (v: Vehicle) => [...v.logs].sort((a, b) => a.km - b.km || a.d.localeCompare(b.d));
+/* km per litre from full fuel fills: distance from the first fill to the last, over the fuel put in after the first. */
+export function mileage(v: Vehicle): number | null {
+  const fills = byKm(v).filter((l) => l.what === 'fuel' && l.litres && l.km > 0);
+  if (fills.length < 2) return null;
+  const km = fills[fills.length - 1]!.km - fills[0]!.km;
+  const litres = fills.slice(1).reduce((t, l) => t + Number(l.litres), 0);
+  return km > 0 && litres > 0 ? Math.round((km / litres) * 10) / 10 : null;
+}
+export function serviceDue(v: Vehicle, day = today()): { km: number | null; days: number | null } | null {
+  if (!v.logs.length || (!v.serviceKm && !v.serviceMonths)) return null;
+  const sorted = byKm(v);
+  const services = sorted.filter((l) => l.what === 'service');
+  const base = services.length ? services[services.length - 1]! : [...v.logs].sort((a, b) => a.d.localeCompare(b.d))[0]!;
+  const lastKm = sorted[sorted.length - 1]!.km;
+  return {
+    km: v.serviceKm && base.km ? base.km + v.serviceKm - lastKm : null,
+    days: v.serviceMonths ? daysBetween(day, addMonths(base.d, v.serviceMonths)) : null,
+  };
+}
+const serviceSoon = (v: Vehicle, day = today()): boolean => {
+  const s = serviceDue(v, day);
+  return !!s && ((s.km !== null && s.km <= 300) || (s.days !== null && s.days <= 15));
+};
+
+/* ---- Pocket money ---- */
+export const pocketBalance = (p: Pocket): number => p.moves.reduce((t, m) => t + m.amt, 0);
+export const POCKET_NOTE = 'Pocket money';
+/* The latest pocket money day on or before today; due until a pocket money "given" is added on or after it. */
+export function pocketDue(p: Pocket, day = today()): string | null {
+  if (!p.allowance || p.start > day) return null;
+  let d = p.start;
+  for (let i = 1; i < 2000; i++) {
+    const next = p.every === 'week' ? addDays(p.start, i * 7) : addMonths(p.start, i);
+    if (next > day) break;
+    d = next;
+  }
+  return p.moves.some((m) => m.amt > 0 && m.note === POCKET_NOTE && m.d >= d) ? null : d;
+}
+
+/* ================= Home ================= */
+function Row({ href, data, badge, icon, title, small }: { href: string; data: string; badge: string; icon: ReactNode; title: string; small: string }) {
+  return <li><a className="item" href={href} {...{ [data]: '' }}><span className={'badge ' + badge}>{icon}</span><span className="text"><strong>{title}</strong><small>{small}</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>;
+}
+
+export function ToolsCard({ view }: { view: Overview }) {
+  const { currency } = view.settings;
+  const day = today();
+  const on = (id: string): boolean => toolOn(view.settings, id);
+  const rows: ReactNode[] = [];
+  if (on('register')) for (const x of live(view, 'register')) {
+    const due = registerBillDue(x.data, day);
+    if (due) rows.push(<Row key={x.id} href={`#/register/${x.id}?month=${due.month}`} data="data-home-register" badge="c6" icon={<Milk size={20} aria-hidden="true" />}
+      title={`${x.data.name} bill for ${monthName(due.month).split(' ')[0]}: ${showMoney(due.amount, currency)}`} small="Ready to pay" />);
+  }
+  if (on('insurance')) for (const x of live(view, 'policy')) {
+    const n = policyDue(x.data, day);
+    if (n === null || n > 15) continue;
+    rows.push(<Row key={x.id} href={'#/policy/' + x.id} data="data-home-policy" badge={n < 0 ? 'warn' : 'c1'} icon={<CalendarClock size={20} aria-hidden="true" />}
+      title={`${x.data.name} premium ${n < 0 ? `${-n} days late` : n === 0 ? 'due today' : `in ${plural(n, 'day')}`}`} small={`${showMoney(x.data.premium, currency)} on ${showDate(x.data.due)}`} />);
+  }
+  if (on('wishlist')) for (const x of live(view, 'wish').filter((w) => wishReady(w.data, day)).slice(0, 2)) {
+    rows.push(<Row key={x.id} href="#/wishlist" data="data-home-wish" badge="c3" icon={<Heart size={20} aria-hidden="true" />} title={`Still want ${x.data.name}?`} small={`${showMoney(x.data.price, currency)} · time to decide`} />);
+  }
+  if (on('staff')) for (const x of live(view, 'staff')) {
+    const due = staffDue(x.data, day);
+    if (due) rows.push(<Row key={x.id} href={`#/staff/${x.id}?month=${due.month}`} data="data-home-staff" badge="c4" icon={<UserRound size={20} aria-hidden="true" />}
+      title={`Pay ${x.data.name}: ${showMoney(due.owed, currency)}`} small={`Salary for ${monthName(due.month)}`} />);
+  }
+  if (on('rent')) for (const x of live(view, 'tenant')) {
+    const due = rentDue(x.data, day);
+    if (due.length) rows.push(<Row key={x.id} href={'#/rent/' + x.id} data="data-home-rent" badge="c2" icon={<House size={20} aria-hidden="true" />}
+      title={`Rent from ${x.data.name}: ${due.length === 1 ? 'due' : plural(due.length, 'month') + ' due'}`} small={showMoney(x.data.rent * due.length, currency)} />);
+  }
+  if (on('warranty')) for (const x of live(view, 'warranty')) {
+    const n = warrantyLeft(x.data, day);
+    if (n === null || n < 0 || n > 30) continue;
+    rows.push(<Row key={x.id} href={'#/warranty/' + x.id} data="data-home-warranty" badge="c5" icon={<ShieldCheck size={20} aria-hidden="true" />}
+      title={`${x.data.name} warranty ends ${n === 0 ? 'today' : `in ${plural(n, 'day')}`}`} small="Get it checked while it is free" />);
+  }
+  if (on('vehicle')) for (const x of live(view, 'vehicle').filter((v) => serviceSoon(v.data, day))) {
+    rows.push(<Row key={x.id} href={'#/vehicle/' + x.id} data="data-home-vehicle" badge="c7" icon={<Car size={20} aria-hidden="true" />} title={`${x.data.name}: service due soon`} small="See the vehicle log" />);
+  }
+  if (on('pocket')) for (const x of live(view, 'pocket').filter((p) => pocketDue(p.data, day))) {
+    rows.push(<Row key={x.id} href={'#/pocket/' + x.id} data="data-home-pocket" badge="c8" icon={<Baby size={20} aria-hidden="true" />} title={`${x.data.name}'s pocket money day`} small={showMoney(x.data.allowance, currency)} />);
+  }
+  if (!rows.length) return null;
+  return <section aria-labelledby="h-mytools" data-tools-card><h2 id="h-mytools"><Banknote className="hi" aria-hidden="true" />My tools</h2><ul className="plain">{rows}</ul></section>;
+}
+
+/* For the helper: one line per item, the same calm card as everything else (the helper shows each key at most once a day). */
+export function toolNotices(view: Overview): { key: string; text: string; go: [string, string] }[] {
+  const { currency } = view.settings;
+  const on = (id: string): boolean => toolOn(view.settings, id);
+  const out: { key: string; text: string; go: [string, string] }[] = [];
+  const day = today();
+  if (on('insurance')) {
+    const p = live(view, 'policy').map((x) => ({ x, n: policyDue(x.data, day) })).filter((y) => y.n !== null && y.n <= 7).sort((a, b) => a.n! - b.n!)[0];
+    if (p) out.push({ key: 'premium:' + p.x.id + p.x.data.due, text: `${p.x.data.name}: ${showMoney(p.x.data.premium, currency)} premium ${p.n! < 0 ? 'is late' : p.n === 0 ? 'is due today' : `is due in ${plural(p.n!, 'day')}`}. A lapsed policy can lose its cover.`, go: ['#/policy/' + p.x.id, 'Open the policy'] });
+  }
+  if (on('wishlist')) {
+    const w = live(view, 'wish').find((x) => wishReady(x.data, day));
+    if (w) out.push({ key: 'wish:' + w.id, text: `You added ${w.data.name} (${showMoney(w.data.price, currency)}) to your wishlist. Do you still want it?`, go: ['#/wishlist', 'Decide now'] });
+  }
+  if (on('register')) for (const x of live(view, 'register')) {
+    const due = registerBillDue(x.data, day);
+    if (due) { out.push({ key: 'regbill:' + x.id + due.month, text: `The ${x.data.name.toLowerCase()} bill for ${monthName(due.month).split(' ')[0]} is ready: ${showMoney(due.amount, currency)}.`, go: [`#/register/${x.id}?month=${due.month}`, 'See the bill'] }); break; }
+  }
+  if (on('staff')) for (const x of live(view, 'staff')) {
+    const due = staffDue(x.data, day);
+    if (due) { out.push({ key: 'staff:' + x.id + due.month, text: `${x.data.name}'s salary for ${monthName(due.month).split(' ')[0]} is due: ${showMoney(due.owed, currency)}.`, go: [`#/staff/${x.id}?month=${due.month}`, 'Open'] }); break; }
+  }
+  if (on('rent')) for (const x of live(view, 'tenant')) {
+    const due = rentDue(x.data, day);
+    if (due.length) { out.push({ key: 'rent:' + x.id + due[due.length - 1], text: `Rent from ${x.data.name} for ${monthName(due[due.length - 1]!).split(' ')[0]} is not marked as received yet.`, go: ['#/rent/' + x.id, 'Open'] }); break; }
+  }
+  if (on('warranty')) {
+    const w = live(view, 'warranty').map((x) => ({ x, n: warrantyLeft(x.data, day) })).filter((y) => y.n !== null && y.n >= 0 && y.n <= 7)[0];
+    if (w) out.push({ key: 'warranty:' + w.x.id, text: `The warranty on ${w.x.data.name} ends ${w.n === 0 ? 'today' : `in ${plural(w.n!, 'day')}`}. Any problem with it? Get it checked while it is free.`, go: ['#/warranty/' + w.x.id, 'Open'] });
+  }
+  if (on('vehicle')) {
+    const v = live(view, 'vehicle').find((x) => serviceSoon(x.data, day));
+    if (v) out.push({ key: 'service:' + v.id + v.data.logs.length, text: `${v.data.name} is due for a service soon.`, go: ['#/vehicle/' + v.id, 'Open'] });
+  }
+  return out;
+}
+
+/* ================= Shared by the tool screens ================= */
+export function Off({ view, id, name }: { view: Overview; id: string; name: string }) {
+  return toolOn(view.settings, id) ? null : <p className="notice" data-tool-off={id}>{name} is turned off, so it is not in More or on Home. What you saved is kept. <a href="#/settings/tools">Turn it on</a></p>;
+}
+export function Empty({ icon, title, text, to, button }: { icon: ReactNode; title: string; text: string; to: string; button: string }) {
+  return <div className="empty note-empty">{icon}<p><strong>{title}</strong></p><p>{text}</p><a className="button main" href={to}><Plus size={18} aria-hidden="true" /> {button}</a></div>;
+}

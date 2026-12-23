@@ -7,7 +7,7 @@
      three times a day, never says the same thing twice in a day, and can be turned off in Settings › Show Gullu.
    Everything is worked out on the device; speech goes through the phone's own speech recognition. */
 import { noteDue, titleOf } from './Notes';
-import { toolNotices } from './Tools';
+import { toolNotices } from './toolsHome';
 import { keepEarned, keepSeason, keptEarned, keptOld, placeOf, placeUrl } from './wardrobe';
 import { Flame, MessageSquareText, Mic, Send, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';

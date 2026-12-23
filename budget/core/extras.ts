@@ -52,8 +52,29 @@ export type Policy = { name: string; insurer: string; number: string; type: type
 export type Wish = { name: string; price: number; wait: number; added: string; state: 'waiting' | 'bought' | 'dropped'; decided: string; note: string };
 export const isQty = (v: unknown): boolean => typeof v === 'string' && /^\d{1,4}(\.\d{1,3})?$/.test(v);
 
+/* More optional tools (owner 23 Dec 2026). Like the first ones, none of them holds money: a button only opens a new entry
+   already filled in, for the person to check and save. */
+/* Shagun register: one gift given or received, in money or as a thing. */
+export type Shagun = { person: string; side: 'gave' | 'got'; amount: number; gift: string; occasion: string; date: string; note: string };
+/* Warranty register: entry may link the purchase entry (which can hold the bill photo). until is when the warranty ends. */
+export type Warranty = { name: string; bought: string; until: string; shop: string; price: number; serial: string; service: string; note: string; entry: string };
+/* House help: monthly pay, days off allowed in a month, leaves taken (dates), advances given, months paid. */
+export type StaffAdvance = { d: string; amt: number; note: string };
+export type StaffPaid = { m: string; amt: number };
+export type Staff = { name: string; role: string; pay: number; payDay: number; offs: number; start: string; left: string; leaves: string[]; advances: StaffAdvance[]; paid: StaffPaid[]; account: string };
+/* Rent register (for landlords): one tenant. paid lists the months received. */
+export type RentPaid = { m: string; amt: number; d: string };
+export type Tenant = { name: string; place: string; rent: number; deposit: number; dueDay: number; start: string; end: string; paid: RentPaid[]; account: string; note: string };
+/* Vehicle log: km is the odometer reading. Mileage is worked out from fuel fills; service is due by km or by months. */
+export const VEHICLE_KINDS = ['car', 'bike', 'scooter', 'other'] as const;
+export type VehicleLog = { d: string; what: 'fuel' | 'service' | 'other'; km: number; litres: string; amt: number; note: string };
+export type Vehicle = { name: string; kind: typeof VEHICLE_KINDS[number]; number: string; serviceKm: number; serviceMonths: number; logs: VehicleLog[]; account: string };
+/* Pocket money: a child's own little account inside the tool. It never touches the budget's accounts. amt is + given, - spent. */
+export type PocketMove = { d: string; amt: number; note: string };
+export type Pocket = { name: string; allowance: number; every: 'week' | 'month'; start: string; moves: PocketMove[] };
+
 export type ExtraMap = { plan: Plan; repeat: Repeat; due: Due; goal: Goal; payee: Payee; past: Past; holding: Holding; auto: Auto; payinfo: PayInfo; note: Note;
-  register: Register; policy: Policy; wish: Wish };
+  register: Register; policy: Policy; wish: Wish; shagun: Shagun; warranty: Warranty; staff: Staff; tenant: Tenant; vehicle: Vehicle; pocket: Pocket };
 export type ExtraKind = keyof ExtraMap;
 export type ExtraFields = { [K in ExtraKind]: { kind: K; data: ExtraMap[K] } }[ExtraKind];
 /* key stops two of the same thing. accounts lists every account it uses. Both are worked out from the data. */
@@ -79,6 +100,12 @@ const isNoteItems: Check = (v) => Array.isArray(v) && v.length <= NOTE_MAX.items
 
 const isMarks: Check = (v) => Array.isArray(v) && v.length <= 1500 && v.every((x) => !!x && typeof x === 'object' && Object.keys(x).sort().join() === 'd,q' && isDate(x.d) && isQty(x.q))
   && new Set((v as RegMark[]).map((x) => x.d)).size === v.length;
+const listOf = (max: number, item: Check, key?: string): Check => (v) => Array.isArray(v) && v.length <= max && v.every(item)
+  && (!key || new Set((v as Record<string, unknown>[]).map((x) => x[key])).size === v.length);
+const exact = (keys: string, parts: Record<string, Check>): Check => (v) => !!v && typeof v === 'object' && Object.keys(v).sort().join() === keys
+  && Object.entries(parts).every(([k, c]) => c((v as Record<string, unknown>)[k]));
+const signed: Check = (v) => isWhole(-MAX_AMOUNT, MAX_AMOUNT)(v) && v !== 0;
+const linkOrNone: Check = (v) => v === '' || isId(v);
 const isPaidMonths: Check = (v) => Array.isArray(v) && v.length <= 240 && v.every(isMonth) && new Set(v).size === v.length;
 
 const PARTS: Record<ExtraKind, Check> = {
@@ -86,6 +113,18 @@ const PARTS: Record<ExtraKind, Check> = {
     account: (v) => v === '' || isId(v), marks: isMarks, paid: isPaidMonths }),
   policy: shape({ name: text(80, 1), insurer: text(80), number: text(40), type: one(...POLICY_TYPES), cover: money, premium: money,
     every: one('month', 'quarter', 'half', 'year', 'once'), due: dateOrNone, end: dateOrNone, nominee: text(80), note: text(500), account: (v) => v === '' || isId(v) }),
+  shagun: shape({ person: text(80, 1), side: one('gave', 'got'), amount: money, gift: text(120), occasion: text(80), date: isDate, note: text(300) }),
+  warranty: shape({ name: text(80, 1), bought: isDate, until: dateOrNone, shop: text(80), price: money, serial: text(60), service: text(120), note: text(300), entry: linkOrNone }),
+  staff: shape({ name: text(60, 1), role: text(40), pay: money, payDay: isWhole(1, 31), offs: isWhole(0, 31), start: isDate, left: dateOrNone,
+    leaves: (v) => listOf(1500, isDate)(v) && new Set(v as string[]).size === (v as string[]).length,
+    advances: listOf(500, exact('amt,d,note', { d: isDate, amt: isWhole(1, MAX_AMOUNT), note: text(80) })),
+    paid: listOf(240, exact('amt,m', { m: isMonth, amt: money }), 'm'), account: linkOrNone }),
+  tenant: shape({ name: text(80, 1), place: text(80), rent: money, deposit: money, dueDay: isWhole(1, 31), start: isDate, end: dateOrNone,
+    paid: listOf(240, exact('amt,d,m', { m: isMonth, amt: money, d: isDate }), 'm'), account: linkOrNone, note: text(300) }),
+  vehicle: shape({ name: text(60, 1), kind: one(...VEHICLE_KINDS), number: text(20), serviceKm: isWhole(0, 100_000), serviceMonths: isWhole(0, 60),
+    logs: listOf(2000, exact('amt,d,km,litres,note,what', { d: isDate, what: one('fuel', 'service', 'other'), km: isWhole(0, 9_999_999), litres: (v) => v === '' || isQty(v), amt: money, note: text(80) })),
+    account: linkOrNone }),
+  pocket: shape({ name: text(40, 1), allowance: money, every: one('week', 'month'), start: isDate, moves: listOf(2000, exact('amt,d,note', { d: isDate, amt: signed, note: text(80) })) }),
   wish: shape({ name: text(80, 1), price: money, wait: isWhole(0, 365), added: isDate, state: one('waiting', 'bought', 'dropped'), decided: dateOrNone, note: text(300) }),
   note: shape({ title: text(NOTE_MAX.title), body: text(NOTE_MAX.body), items: isNoteItems, colour: one(...NOTE_COLOURS), pinned: bool,
     account: (v) => v === '' || isId(v), entry: (v) => v === '' || isId(v), remind: dateOrNone, made: isDate }),
@@ -115,6 +154,9 @@ export function isExtraFields(v: unknown): v is ExtraFields {
   if (x.kind === 'repeat') return x.data.entry.date === x.data.start && x.data.entry.due === '' && (!x.data.end || x.data.end >= x.data.start);
   if (x.kind === 'past') return x.data.cost <= x.data.paid;
   if (x.kind === 'note') return !!(x.data.title.trim() || x.data.body.trim() || x.data.items.length);
+  if (x.kind === 'shagun') return x.data.amount > 0 || !!x.data.gift.trim();
+  if (x.kind === 'warranty') return !x.data.until || x.data.until >= x.data.bought;
+  if (x.kind === 'staff' || x.kind === 'tenant') return !(x.kind === 'staff' ? x.data.left : x.data.end) || (x.kind === 'staff' ? x.data.left : x.data.end) >= x.data.start;
   return true;
 }
 
@@ -128,7 +170,8 @@ export function keyOf(x: ExtraFields): string {
 
 export function usesOf(x: ExtraFields): string[] {
   /* a note never stops an account from going to Trash, so its link is not listed */
-  if (x.kind === 'note' || x.kind === 'register' || x.kind === 'policy' || x.kind === 'wish') return [];
+  if (x.kind === 'note' || x.kind === 'register' || x.kind === 'policy' || x.kind === 'wish' || x.kind === 'shagun' || x.kind === 'warranty' || x.kind === 'staff'
+    || x.kind === 'tenant' || x.kind === 'vehicle' || x.kind === 'pocket') return [];
   const list = x.kind === 'plan' ? (x.data.account === 'all' ? [] : [x.data.account])
     : x.kind === 'repeat' ? x.data.entry.lines.map((l) => l.account)
       : x.kind === 'goal' ? x.data.links.map((l) => l.account)
@@ -186,9 +229,9 @@ export function checkExtra(x: ExtraFields, find: (id: string) => Account | undef
     for (const id of [x.data.account, x.data.other ?? '', x.data.into ?? ''].filter(Boolean)) live(id);
   } else if (x.kind === 'payinfo') {
     if (!['bank', 'wallet', 'savings'].includes(live(x.data.account).type)) throw new RuleError('Payment details can be kept only on a bank, wallet or savings account.');
-  } else if (x.kind === 'note' || x.kind === 'register' || x.kind === 'policy') {
+  } else if (x.kind === 'note' || x.kind === 'register' || x.kind === 'policy' || x.kind === 'staff' || x.kind === 'tenant' || x.kind === 'vehicle') {
     if (x.data.account && !find(x.data.account)) throw new RuleError('The linked account or category is not in this budget. Choose another or remove the link.');
-  } else if (x.kind === 'wish') {
+  } else if (x.kind === 'wish' || x.kind === 'shagun' || x.kind === 'warranty' || x.kind === 'pocket') {
     return;
   } else if (x.kind === 'past') {
     if (!['loan', 'borrowed', 'card', 'lent'].includes(live(x.data.account).type)) throw new RuleError('Earlier payments can be added only to money owed or lent.');

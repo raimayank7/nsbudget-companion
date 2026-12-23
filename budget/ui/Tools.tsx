@@ -1,22 +1,17 @@
-/* Optional tools (owner 22 Dec 2026): Daily register, Cash counter, Insurance register and Wishlist. Each is turned on in
+/* Optional tools, their own screens (owner 22 Dec 2026; loaded only when one is opened, 23 Dec): Daily register, Cash counter, Insurance register and Wishlist. Each is turned on in
    Settings › Optional features. They never hold money: a bill, premium or purchase becomes money only when the person adds it
    as an entry (the button opens a new entry already filled in, to check and save). */
 import { useState, type ReactNode } from 'react';
-import { Banknote, CalendarClock, Check, ChevronLeft, ChevronRight, Heart, Milk, Pencil, Plus, Trash2, Umbrella, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Heart, Milk, Pencil, Plus, Trash2, Umbrella, X } from 'lucide-react';
 import { apply, newId } from '../core/db';
-import { addDays, addMonths, isQty, POLICY_TYPES, type ExtraOf, type Policy, type Register, type Wish } from '../core/extras';
+import { addDays, addMonths, isQty, POLICY_TYPES, type ExtraOf, type Policy, type Register } from '../core/extras';
 import { groupOf, RuleError } from '../core/model';
 import { plainMoney, readMoney, showDate, showMoney, today } from '../core/money';
 import type { Overview } from '../core/read';
 import { Amount, back, Busy, Choose, Field, Money, Problem, saved, say, swap, Text, useDraft, useJob, When } from './kit';
-import { toolOn } from './optional';
+import { daysBetween, Empty, live, milli, monthBill, monthName, monthOf, Off, policyDue, qtyOn, showQty, spendLink, wishReady } from './toolsHome';
 
 type Reg = ExtraOf<'register'>; type Pol = ExtraOf<'policy'>; type Wi = ExtraOf<'wish'>;
-const live = <K extends 'register' | 'policy' | 'wish'>(view: Overview, kind: K) => view.extras.filter((x): x is ExtraOf<K> => x.kind === kind && x.state === 'live');
-const spendLink = (amount: number, name: string, currency: string): string => '#/new?say=' + encodeURIComponent(`spent ${plainMoney(amount, currency).replace(/,/g, '')} on ${name}`);
-const monthOf = (d: string): string => d.slice(0, 7);
-const monthName = (m: string): string => new Date(m + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-const daysBetween = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const categories = (view: Overview) => view.accounts.filter((a) => a.state === 'live' && groupOf(a.type) === 'expense');
 
 type Mine = Reg | Pol | Wi;
@@ -33,26 +28,6 @@ async function trash(item: { id: string; rev: string }, text: string, to: string
 }
 
 /* ================= Daily register ================= */
-/* quantities as thousandths, so 1.5 litres adds up exactly */
-const milli = (q: string): number => Math.round(Number(q) * 1000);
-const showQty = (m: number): string => String(Math.round(m) / 1000);
-export function qtyOn(r: Register, d: string): number {
-  if (d < r.start) return 0;
-  const mark = r.marks.find((x) => x.d === d);
-  if (mark) return milli(mark.q);
-  return r.days.includes(String(new Date(d + 'T00:00:00').getDay())) ? milli(r.qty) : 0;
-}
-export function monthBill(r: Register, month: string, upTo = today()): { qty: number; amount: number; days: number } {
-  let qty = 0, days = 0;
-  const last = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
-  for (let i = 1; i <= last; i++) {
-    const d = `${month}-${String(i).padStart(2, '0')}`;
-    if (d > upTo) break;
-    const q = qtyOn(r, d);
-    if (q) { qty += q; days++; }
-  }
-  return { qty, amount: Math.round((qty * r.rate) / 1000), days };
-}
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function RegistersPage({ view }: { view: Overview }) {
@@ -259,7 +234,6 @@ export function CashCounterPage({ view }: { view: Overview }) {
 const TYPE_NAMES: Record<Policy['type'], string> = { life: 'Life', term: 'Term life', health: 'Health', vehicle: 'Vehicle', home: 'Home', travel: 'Travel', other: 'Other' };
 const EVERY_NAMES: Record<Policy['every'], string> = { month: 'every month', quarter: 'every 3 months', half: 'every 6 months', year: 'every year', once: 'once' };
 const EVERY_MONTHS: Record<Policy['every'], number> = { month: 1, quarter: 3, half: 6, year: 12, once: 0 };
-export const policyDue = (p: Policy, day = today()): number | null => (p.due && !(p.end && p.end < day) ? daysBetween(day, p.due) : null);
 const yearly = (p: Policy): number => (p.every === 'once' ? 0 : Math.round((p.premium * 12) / EVERY_MONTHS[p.every]));
 
 export function PoliciesPage({ view }: { view: Overview }) {
@@ -353,7 +327,6 @@ function PolicyForm({ view, item }: { view: Overview; item: Pol | null }) {
 }
 
 /* ================= Wishlist ================= */
-export const wishReady = (w: Wish, day = today()): boolean => w.state === 'waiting' && addDays(w.added, w.wait) <= day;
 
 export function WishlistPage({ view }: { view: Overview }) {
   const { currency } = view.settings;
@@ -411,52 +384,4 @@ export function WishlistPage({ view }: { view: Overview }) {
         <span className="row tight">{showMoney(x.data.price, currency)}<button type="button" className="icon plain-button" onClick={() => void job.run('', () => trash(x, 'Removed.', '/wishlist'))}><Trash2 size={16} aria-hidden="true" /><span className="sr">Remove {x.data.name}</span></button></span></li>)}</ul></details> : null}
     </div>
   );
-}
-
-/* ================= Shared ================= */
-function Off({ view, id, name }: { view: Overview; id: string; name: string }) {
-  return toolOn(view.settings, id) ? null : <p className="notice" data-tool-off={id}>{name} is turned off, so it is not in More or on Home. What you saved is kept. <a href="#/settings/tools">Turn it on</a></p>;
-}
-function Empty({ icon, title, text, to, button }: { icon: ReactNode; title: string; text: string; to: string; button: string }) {
-  return <div className="empty note-empty">{icon}<p><strong>{title}</strong></p><p>{text}</p><a className="button main" href={to}><Plus size={18} aria-hidden="true" /> {button}</a></div>;
-}
-
-/* Home: today's deliveries, premiums due soon, wishes ready to decide. Only for tools that are on, and only when something shows. */
-export function ToolsCard({ view }: { view: Overview }) {
-  const { currency } = view.settings;
-  const day = today();
-  const rows: ReactNode[] = [];
-  if (toolOn(view.settings, 'register')) for (const x of live(view, 'register')) {
-    const q = qtyOn(x.data, day);
-    rows.push(<li key={x.id}><a className="item" href={'#/register/' + x.id} data-home-register><span className="badge c6"><Milk size={20} aria-hidden="true" /></span>
-      <span className="text"><strong>{x.data.name} today: {q ? `${showQty(q)} ${x.data.unit}` : 'not coming'}</strong><small>Tap to change today or see the bill</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>);
-  }
-  if (toolOn(view.settings, 'insurance')) for (const x of live(view, 'policy')) {
-    const n = policyDue(x.data, day);
-    if (n === null || n > 15) continue;
-    rows.push(<li key={x.id}><a className="item" href={'#/policy/' + x.id} data-home-policy><span className={'badge ' + (n < 0 ? 'warn' : 'c1')}><CalendarClock size={20} aria-hidden="true" /></span>
-      <span className="text"><strong>{x.data.name} premium {n < 0 ? `${-n} days late` : n === 0 ? 'due today' : `in ${n} day${n === 1 ? '' : 's'}`}</strong><small>{showMoney(x.data.premium, currency)} on {showDate(x.data.due)}</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>);
-  }
-  if (toolOn(view.settings, 'wishlist')) for (const x of live(view, 'wish').filter((w) => wishReady(w.data)).slice(0, 2)) {
-    rows.push(<li key={x.id}><a className="item" href="#/wishlist" data-home-wish><span className="badge c3"><Heart size={20} aria-hidden="true" /></span>
-      <span className="text"><strong>Still want {x.data.name}?</strong><small>{showMoney(x.data.price, currency)} · time to decide</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>);
-  }
-  if (!rows.length) return null;
-  return <section aria-labelledby="h-mytools" data-tools-card><h2 id="h-mytools"><Banknote className="hi" aria-hidden="true" />My tools</h2><ul className="plain">{rows}</ul></section>;
-}
-
-/* For the helper: a premium due within 7 days, or a wish ready to decide. */
-export function toolNotices(view: Overview): { key: string; text: string; go: [string, string] }[] {
-  const { currency } = view.settings;
-  const out: { key: string; text: string; go: [string, string] }[] = [];
-  const day = today();
-  if (toolOn(view.settings, 'insurance')) {
-    const p = live(view, 'policy').map((x) => ({ x, n: policyDue(x.data, day) })).filter((y) => y.n !== null && y.n <= 7).sort((a, b) => a.n! - b.n!)[0];
-    if (p) out.push({ key: 'premium:' + p.x.id + p.x.data.due, text: `${p.x.data.name}: ${showMoney(p.x.data.premium, currency)} premium ${p.n! < 0 ? 'is late' : p.n === 0 ? 'is due today' : `is due in ${p.n} day${p.n === 1 ? '' : 's'}`}. A lapsed policy can lose its cover.`, go: ['#/policy/' + p.x.id, 'Open the policy'] });
-  }
-  if (toolOn(view.settings, 'wishlist')) {
-    const w = live(view, 'wish').find((x) => wishReady(x.data));
-    if (w) out.push({ key: 'wish:' + w.id, text: `You added ${w.data.name} (${showMoney(w.data.price, currency)}) to your wishlist. Do you still want it?`, go: ['#/wishlist', 'Decide now'] });
-  }
-  return out;
 }

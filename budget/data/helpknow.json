@@ -171,7 +171,7 @@
 "page": "help",
 "id": "optional",
 "title": "Optional features",
-"text": "Extra tools that only some people need. They stay out of the way until you turn them on.\n• Open Settings › Optional features.\n• Turn on the tools you want: Notes, Daily register, Cash counter, Insurance register or Wishlist.\n• They then show under More › My tools, and a short card on Home when something needs you.\nTurning a tool off only hides it. What you saved in it stays and comes back when you turn it on again."
+"text": "Extra tools that only some people need. They stay out of the way until you turn them on.\n• Open Settings › Optional features.\n• Turn on the tools you want: Notes, Daily register, Cash counter, Insurance register, Wishlist, Shagun register, Warranty register, House help, Rent register, Vehicle log or Pocket money.\n• They then show under More › My tools. Home shows one My tools card only when something needs doing, such as a bill ready to pay, a salary or rent due, or a warranty ending.\nTurning a tool off only hides it. What you saved in it stays and comes back when you turn it on again. A tool never adds an entry by itself: its buttons only open a new entry already filled in, for you to check and save."
 },
 {
 "page": "help",
@@ -183,7 +183,7 @@
 "page": "help",
 "id": "register",
 "title": "Daily register",
-"text": "For things that come every day or on set days, such as milk, the newspaper, a tiffin or a water can.\n• Open More › Daily register and add one: name, unit, usual quantity, price of one, and the days it comes.\n• On the calendar, tap a day to change how much came, or mark Did not come.\n• At the end of the month, the bill is worked out for you. Tap Add as spending and mark paid, or Already paid if you added it yourself."
+"text": "For things that come every day or on set days, such as milk, the newspaper, a tiffin or a water can.\n• Open More › Daily register and add one: name, unit, usual quantity, price of one, and the days it comes.\n• On the calendar, tap a day to change how much came, or mark Did not come.\n• At the end of the month, the bill is worked out for you, and Home shows it until it is paid. Tap Add as spending and mark paid, or Already paid if you added it yourself."
 },
 {
 "page": "help",
@@ -202,6 +202,42 @@
 "id": "wishlist",
 "title": "Wishlist",
 "text": "• Open More › Wishlist, type what you want and its price, and choose how long to think it over.\n• When the wait is over, it shows on Home. Tap Yes, buy it to add the spending, or Don't need it.\nThe wishlist shows how much you kept by not buying the things you dropped."
+},
+{
+"page": "help",
+"id": "shagun",
+"title": "Shagun register",
+"text": "• Open More › Shagun register.\n• Choose I gave or I received, type the person's name and the amount, or the gift if it was not money. Tap an occasion, such as Wedding.\n• Tap Save. When you gave money, the spending entry opens already filled in; check it and save it, or go back.\nBefore the next function, type a name in Find a person to see what you gave them and what they gave you."
+},
+{
+"page": "help",
+"id": "warranty",
+"title": "Warranty register",
+"text": "• Open More › Warranty register and tap Add.\n• Type what it is and the date you bought it. Tap the warranty length, such as 1 year, or type the end date.\n• If you like, add the shop, price, serial number and service number. Tap Save.\nA month before a warranty ends, Home shows it, so a fault can be fixed while it is free."
+},
+{
+"page": "help",
+"id": "staff",
+"title": "House help",
+"text": "• Open More › House help and tap Add.\n• Type the name, monthly pay, pay day and the days off allowed in a month. Tap Save.\n• On the calendar, tap a day to mark a leave; tap it again if they came. Give an advance under Give an advance.\n• On pay day, Home shows what to pay. Tap Pay salary: add as spending, or Already paid.\nLeaves above the days off allowed are cut at the monthly pay divided by the days in the month, rounded to the rupee. Advances are taken off that month's pay."
+},
+{
+"page": "help",
+"id": "rent",
+"title": "Rent register",
+"text": "• Open More › Rent register and tap Add a tenant.\n• Type the tenant's name, the monthly rent, the rent day and the deposit. Tap Save.\n• When the rent comes, tap Received: add as income beside the month, or Already added if you added it yourself.\nHome shows rent that is due and not marked as received."
+},
+{
+"page": "help",
+"id": "vehicle",
+"title": "Vehicle log",
+"text": "• Open More › Vehicle log and tap Add a vehicle. Set the service every so many km or months.\n• Each time you fill fuel, choose Fuel, type the km reading, the litres and the amount, and tap Save. Fill the tank full each time for the right mileage.\n• After a service, choose Service and save it the same way.\nMileage shows after two fuel fills. Home tells you when a service is near."
+},
+{
+"page": "help",
+"id": "pocket",
+"title": "Pocket money",
+"text": "• Open More › Pocket money and tap Add a child. Type the pocket money and how often it is given.\n• On pocket money day, tap Give pocket money.\n• When they spend some, choose Spent, type the amount and what it was on, and tap Save.\nPocket money is a little account kept only inside this tool. It never changes your own accounts."
 },
 {
 "page": "help",

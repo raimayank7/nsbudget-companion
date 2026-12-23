@@ -17,8 +17,6 @@ import { Logo } from '../Logo';
 import { AccountForm, AccountPage, AccountsPage } from './Accounts';
 import { BillForm, BillsPage } from './Bills';
 import { HomeParts } from './Device';
-import { NoteForm, NotesPage } from './Notes';
-import { CashCounterPage, PoliciesPage, PolicyPage, RegisterPage, RegistersPage, WishlistPage } from './Tools';
 import { toolsOn } from './optional';
 import { EntriesPage } from './Entries';
 import { EditEntry, NewEntry } from './EntryForm';
@@ -28,6 +26,32 @@ import { getPref, START_PAGES, still } from './motion';
 import { setCoinCurrency } from './Gullu';
 import { BudgetForm, BudgetsPage, GoalForm, GoalsPage } from './Plans';
 import { ReportsPage } from './Reports';
+
+/* Optional tools' screens load only when one is opened (owner 23 Dec 2026), so people who never turn them on never load them.
+   They are still saved for offline use with the rest of the app. */
+type V = { view: Overview }; type VI = V & { id: string }; type VIA = VI & { ask: URLSearchParams };
+const notesPages = () => import('./NotesPages');
+const tools1 = () => import('./Tools');
+const tools2 = () => import('./Tools2');
+const NotesPage = later<V>(() => notesPages().then((m) => m.NotesPage), false);
+const NoteForm = later<VIA>(() => notesPages().then((m) => m.NoteForm), false);
+const RegistersPage = later<V>(() => tools1().then((m) => m.RegistersPage), false);
+const RegisterPage = later<VIA>(() => tools1().then((m) => m.RegisterPage), false);
+const CashCounterPage = later<V>(() => tools1().then((m) => m.CashCounterPage), false);
+const PoliciesPage = later<V>(() => tools1().then((m) => m.PoliciesPage), false);
+const PolicyPage = later<VI>(() => tools1().then((m) => m.PolicyPage), false);
+const WishlistPage = later<V>(() => tools1().then((m) => m.WishlistPage), false);
+const ShagunPage = later<V>(() => tools2().then((m) => m.ShagunPage), false);
+const WarrantiesPage = later<V>(() => tools2().then((m) => m.WarrantiesPage), false);
+const WarrantyPage = later<VI>(() => tools2().then((m) => m.WarrantyPage), false);
+const StaffListPage = later<V>(() => tools2().then((m) => m.StaffListPage), false);
+const StaffPage = later<VIA>(() => tools2().then((m) => m.StaffPage), false);
+const RentListPage = later<V>(() => tools2().then((m) => m.RentListPage), false);
+const RentPage = later<VIA>(() => tools2().then((m) => m.RentPage), false);
+const VehiclesPage = later<V>(() => tools2().then((m) => m.VehiclesPage), false);
+const VehiclePage = later<VIA>(() => tools2().then((m) => m.VehiclePage), false);
+const PocketListPage = later<V>(() => tools2().then((m) => m.PocketListPage), false);
+const PocketPage = later<VIA>(() => tools2().then((m) => m.PocketPage), false);
 
 const CalendarPage = later(async () => (await import('./Calendar')).CalendarPage);
 const DebtsPage = later(async () => (await import('./Debts')).DebtsPage);
@@ -134,12 +158,14 @@ const TITLES: Record<string, string> = {
   '': 'Home', entries: 'Entries', new: 'New entry', entry: 'Entry', accounts: 'Accounts', categories: 'Categories', account: 'Account', 'add-account': 'Add account or category',
   lists: 'Add from the lists', budgets: 'Budgets', budget: 'Budget', reports: 'Reports', bills: 'Bills', bill: 'Bill', calendar: 'Calendar', goals: 'Goals', goal: 'Goal', debts: 'Loans and lending', debt: 'Debt thread', names: 'Shops and people',
   more: 'More', legal: 'Help and legal pages', trash: 'Trash', settings: 'Settings', home: 'What Home shows', notes: 'Notes', note: 'Note', register: 'Daily register', 'cash-count': 'Cash counter', insurance: 'Insurance', policy: 'Policy', wishlist: 'Wishlist',
+  shagun: 'Shagun register', warranty: 'Warranty register', staff: 'House help', rent: 'Rent register', vehicle: 'Vehicle log', pocket: 'Pocket money',
 };
 
 type PageProps = { route: Route; view: Overview; hide: (on: boolean) => void; site: Site };
 
 /* With View only, forms show their details but cannot be changed. */
-const isForm = (r: Route): boolean => ['new', 'entry', 'add-account', 'lists', 'bill', 'budget', 'goal', 'note', 'policy'].includes(r.page) || (r.page === 'account' && r.more === 'edit');
+const isForm = (r: Route): boolean => ['new', 'entry', 'add-account', 'lists', 'bill', 'budget', 'goal', 'note', 'policy'].includes(r.page) || (r.page === 'account' && r.more === 'edit')
+  || (r.page === 'warranty' && !!r.id) || (['staff', 'rent', 'vehicle', 'pocket', 'register'].includes(r.page) && (r.id === 'new' || !!r.ask.get('edit')));
 function Page(p: PageProps) {
   const { route: r, site } = p;
   if (!site.viewOnly || !isForm(r)) return <Content {...p} />;
@@ -181,6 +207,12 @@ function Content({ route: r, view, hide, site }: PageProps) {
     case 'insurance': return <PoliciesPage view={view} />;
     case 'policy': return <PolicyPage view={view} id={r.id || 'new'} />;
     case 'wishlist': return <WishlistPage view={view} />;
+    case 'shagun': return <ShagunPage view={view} />;
+    case 'warranty': return r.id ? <WarrantyPage view={view} id={r.id} /> : <WarrantiesPage view={view} />;
+    case 'staff': return r.id ? <StaffPage view={view} id={r.id} ask={r.ask} /> : <StaffListPage view={view} />;
+    case 'rent': return r.id ? <RentPage view={view} id={r.id} ask={r.ask} /> : <RentListPage view={view} />;
+    case 'vehicle': return r.id ? <VehiclePage view={view} id={r.id} ask={r.ask} /> : <VehiclesPage view={view} />;
+    case 'pocket': return r.id ? <PocketPage view={view} id={r.id} ask={r.ask} /> : <PocketListPage view={view} />;
     case 'note': return <NoteForm view={view} id={r.id || 'new'} ask={r.ask} />;
     case 'legal': return <LegalPage id={r.id} />;
     case 'more': return <MorePage items={[...MANAGE, ...site.manage]} offers={site.offers} view={view} canTurn={!site.viewOnly && !!site.canDelete} />;
@@ -391,7 +423,7 @@ export default function Shell({ hide, site }: { hide: (on: boolean) => void; sit
     [SIDE[1]![0], [...SIDE[1]![1], ...planOf(site.manage).map(([to, name, Icon]) => [to, name, Icon] as Item)]] as (typeof SIDE)[number],
     ...SIDE.slice(2), ['Manage', manageOf([...MANAGE, ...site.manage])] as (typeof SIDE)[number]];
   return (
-    <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '') + (route.page === 'add-account' || route.page === 'lists' || route.more === 'edit' || (['bill', 'register', 'policy'].includes(route.page) && route.id === 'new') || route.page === 'note' ? ' form-page' : '')}>
+    <div data-view-only={site.viewOnly || undefined} className={'shell' + (route.page === 'new' || route.page === 'entry' ? ' typing' : '') + (route.page === 'add-account' || route.page === 'lists' || route.more === 'edit' || (['bill', 'register', 'policy', 'staff', 'rent', 'vehicle', 'pocket'].includes(route.page) && (route.id === 'new' || !!route.ask.get('edit'))) || route.page === 'note' || (route.page === 'warranty' && !!route.id) ? ' form-page' : '')}>
       <div className="titlebar" aria-hidden="true"><img src="./brand/mark-dark.webp" alt="" width="28" height="20" /><span>{site.name}</span><span className="tb-page">{(route.page === 'legal' && (route as { id?: string }).id && LEGAL[(route as { id?: string }).id as string]) || site.pages[route.page]?.title || TITLES[route.page] || ''}</span></div>
       <a className="skip" href="#main" onClick={(e) => {
         e.preventDefault();

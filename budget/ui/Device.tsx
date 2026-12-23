@@ -32,7 +32,7 @@ const FEELS: [Feel, string, string][] = [
 export function HomeParts({ view }: { view?: Overview }) {
   const [all, setList] = useState(homeOrder);
   /* Notes and My tools are listed only when those optional features are on */
-  const list = all.filter((x) => !view || (x.part !== 'notes' || toolOn(view.settings, 'notes')) && (x.part !== 'tools' || ['register', 'insurance', 'wishlist'].some((t) => toolOn(view.settings, t))));
+  const list = all.filter((x) => !view || (x.part !== 'notes' || toolOn(view.settings, 'notes')) && (x.part !== 'tools' || ['register', 'insurance', 'wishlist', 'shagun', 'warranty', 'staff', 'rent', 'vehicle', 'pocket'].some((t) => toolOn(view.settings, t))));
   const [news, setNews] = useState('');
   const save = (next: typeof list, text: string): void => {
     saveHome(next);
