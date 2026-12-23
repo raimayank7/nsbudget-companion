@@ -6,7 +6,7 @@ import { hooks } from '../core/hooks';
 import { VERSION } from '../version';
 import { LegalPage, LEGAL } from './Legal';
 import { MENU_KEYS, startKeyTips } from './keytips';
-import { X, RefreshCw, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChartNoAxesColumn, ChartPie, ChevronRight, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
+import { Blocks, X, RefreshCw, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChartNoAxesColumn, ChartPie, ChevronRight, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { offlineState, onOffline, useUpdate } from '../../shared/offline';
 import { today } from '../core/money';
@@ -17,6 +17,9 @@ import { Logo } from '../Logo';
 import { AccountForm, AccountPage, AccountsPage } from './Accounts';
 import { BillForm, BillsPage } from './Bills';
 import { HomeParts } from './Device';
+import { NoteForm, NotesPage } from './Notes';
+import { CashCounterPage, PoliciesPage, PolicyPage, RegisterPage, RegistersPage, WishlistPage } from './Tools';
+import { toolsOn } from './optional';
 import { EntriesPage } from './Entries';
 import { EditEntry, NewEntry } from './EntryForm';
 import Home, { type News } from './Home';
@@ -97,14 +100,19 @@ function UpdateBar({ later }: { later: () => void }) {
   );
 }
 
-function MorePage({ items, offers }: { items: Item[]; offers?: boolean }) {
+function MorePage({ items, offers, view, canTurn }: { items: Item[]; offers?: boolean; view: Overview; canTurn: boolean }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
+  const mine = toolsOn(view.settings);
   return (
     <>
       <h1 tabIndex={-1}>More</h1>
       {offline.update ? <button type="button" className="news update-row" data-update-more onClick={useUpdate}><RefreshCw size={20} aria-hidden="true" /><span>A new version is ready. Tap to update.</span></button> : null}
       <h2>Plan</h2>
       <ul className="tools plan-list">{[...TOOLS, ...planOf(items)].map(([to, name, Icon, colour]) => <li key={to}><a href={'#' + to}><span className={'badge ' + colour}><Icon size={24} aria-hidden="true" /></span><span className="text"><strong>{name}</strong>{PLAN_LINE[to] ? <small>{PLAN_LINE[to]}</small> : null}</span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>)}</ul>
+      {/* Optional features that are on (owner 22 Dec 2026); with none on, one row shows where to find them */}
+      {mine.length ? <><h2>My tools</h2>
+        <ul className="tools plan-list" data-my-tools>{mine.map((t) => <li key={t.id}><a href={'#' + t.to} data-my-tool={t.id}><span className={'badge ' + t.colour}><t.Icon size={24} aria-hidden="true" /></span><span className="text"><strong>{t.name}</strong><small>{t.line}</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>)}</ul></>
+        : canTurn ? <a className="item opt-invite" href="#/settings/tools" data-opt-invite><span className="badge c3"><Blocks size={20} aria-hidden="true" /></span><span className="text"><strong>Add optional tools</strong><small>Notes and more, when you want them</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a> : null}
       <h2>Manage</h2>
       <ul className="rows menu">{manageOf(items).map(([to, name, Icon]) => (
         <li key={to}><a className="item" href={'#' + to}><span className={'badge ' + (to === '/backup' || to === '/companion' ? 'c1' : 'c8')}><Icon size={20} aria-hidden="true" /></span><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>))}
@@ -117,7 +125,7 @@ function MorePage({ items, offers }: { items: Item[]; offers?: boolean }) {
 function section(r: Route): string {
   if (r.page === 'new' || r.page === 'entry') return '/entries';
   if (r.page === 'account' || r.page === 'add-account' || r.page === 'lists') return '/accounts';
-  const parent: Record<string, string> = { budget: '/budgets', bill: '/bills', goal: '/goals', debt: '/debts', home: '/settings' };
+  const parent: Record<string, string> = { budget: '/budgets', bill: '/bills', goal: '/goals', debt: '/debts', home: '/settings', note: '/notes', policy: '/insurance' };
   if (Object.hasOwn(parent, r.page)) return parent[r.page]!;
   return '/' + r.page;
 }
@@ -125,13 +133,13 @@ function section(r: Route): string {
 const TITLES: Record<string, string> = {
   '': 'Home', entries: 'Entries', new: 'New entry', entry: 'Entry', accounts: 'Accounts', categories: 'Categories', account: 'Account', 'add-account': 'Add account or category',
   lists: 'Add from the lists', budgets: 'Budgets', budget: 'Budget', reports: 'Reports', bills: 'Bills', bill: 'Bill', calendar: 'Calendar', goals: 'Goals', goal: 'Goal', debts: 'Loans and lending', debt: 'Debt thread', names: 'Shops and people',
-  more: 'More', legal: 'Help and legal pages', trash: 'Trash', settings: 'Settings', home: 'What Home shows',
+  more: 'More', legal: 'Help and legal pages', trash: 'Trash', settings: 'Settings', home: 'What Home shows', notes: 'Notes', note: 'Note', register: 'Daily register', 'cash-count': 'Cash counter', insurance: 'Insurance', policy: 'Policy', wishlist: 'Wishlist',
 };
 
 type PageProps = { route: Route; view: Overview; hide: (on: boolean) => void; site: Site };
 
 /* With View only, forms show their details but cannot be changed. */
-const isForm = (r: Route): boolean => ['new', 'entry', 'add-account', 'lists', 'bill', 'budget', 'goal'].includes(r.page) || (r.page === 'account' && r.more === 'edit');
+const isForm = (r: Route): boolean => ['new', 'entry', 'add-account', 'lists', 'bill', 'budget', 'goal', 'note', 'policy'].includes(r.page) || (r.page === 'account' && r.more === 'edit');
 function Page(p: PageProps) {
   const { route: r, site } = p;
   if (!site.viewOnly || !isForm(r)) return <Content {...p} />;
@@ -166,9 +174,16 @@ function Content({ route: r, view, hide, site }: PageProps) {
     case 'names': return <NamesPage view={view} />;
     case 'trash': return <TrashPage view={view} canDelete={!!site.canDelete} />;
     case 'settings': return site.settings(view);
-    case 'home': return <HomeParts />;
+    case 'home': return <HomeParts view={view} />;
+    case 'notes': return <NotesPage view={view} />;
+    case 'register': return r.id ? <RegisterPage view={view} id={r.id} ask={r.ask} /> : <RegistersPage view={view} />;
+    case 'cash-count': return <CashCounterPage view={view} />;
+    case 'insurance': return <PoliciesPage view={view} />;
+    case 'policy': return <PolicyPage view={view} id={r.id || 'new'} />;
+    case 'wishlist': return <WishlistPage view={view} />;
+    case 'note': return <NoteForm view={view} id={r.id || 'new'} ask={r.ask} />;
     case 'legal': return <LegalPage id={r.id} />;
-    case 'more': return <MorePage items={[...MANAGE, ...site.manage]} offers={site.offers} />;
+    case 'more': return <MorePage items={[...MANAGE, ...site.manage]} offers={site.offers} view={view} canTurn={!site.viewOnly && !!site.canDelete} />;
     default: return <><h1 tabIndex={-1}>Page not found</h1><a className="button" href="#/">Open Home</a></>;
   }
 }

@@ -6,8 +6,10 @@
    - It hops when something is saved. It shows only on Home, speaks up by itself at most once each time NSBudget opens and
      three times a day, never says the same thing twice in a day, and can be turned off in Settings › Show Gullu.
    Everything is worked out on the device; speech goes through the phone's own speech recognition. */
+import { noteDue, titleOf } from './Notes';
+import { toolNotices } from './Tools';
 import { keepEarned, keepSeason, keptEarned, keptOld, placeOf, placeUrl } from './wardrobe';
-import { Flame, Mic, Send, X } from 'lucide-react';
+import { Flame, MessageSquareText, Mic, Send, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight } from 'lucide-react';
@@ -146,6 +148,10 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         const n = newProblems().length;
         notices.unshift({ key: 'problem:' + day, mood: 'worry', text: `Something went wrong in NSBudget${n > 1 ? ` ${n} times` : ''} on this device. Would you like to send the details to the developer on WhatsApp or by email, so it can be fixed? No entries or amounts are sent.`, go: ['#/report-problem', 'Send the details'] });
       }
+      /* a note whose reminder day has come (Optional features › Notes, 22 Dec 2026) */
+      const due = noteDue(view);
+      if (due) notices.push({ key: 'notedue:' + due.id + day, mood: 'think', text: `Reminder from your notes: "${titleOf(due.data)}". Want to look at it?`, go: ['#/note/' + due.id, 'Open the note'] });
+      for (const t of toolNotices(view)) notices.push({ key: t.key, mood: 'think', text: t.text, go: t.go });
       const un = unusual(recent, day, isExp, addDays);
       if (un) notices.push({ key: 'unusual:' + un.account + day, mood: 'worry', text: `${view.byId.get(un.account)?.name ?? 'One category'} is about ${Math.round(un.now / un.usual * 10) / 10} times your usual week (${showMoney(un.now, currency)}, usually about ${showMoney(un.usual, currency)}). Just so you know!`, go: ['#/reports', 'See reports'] });
       list.current = suggestions({
@@ -302,18 +308,18 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
   }, [say, tell]);
   useEffect(() => { if (tell !== null) input.current?.focus(); }, [tell === null]);
 
-  /* it talks while a bubble types itself out, and for a moment with each short word */
-  const [typed, setTyped] = useState(0);
   const sayText = say?.text ?? '';
   /* before the browser draws: otherwise a new bubble flashes the whole text once (the count was the last bubble's) */
+  /* On Home the words show at once (owner 22 Dec 2026: calm, like a message board); the helper's mouth moves for a moment
+     as if saying them. */
+  const [sayTalk, setSayTalk] = useState(false);
   useLayoutEffect(() => {
     if (!sayText) return;
-    if ('still' in document.documentElement.dataset || matchMedia('(prefers-reduced-motion: reduce)').matches) { setTyped(sayText.length); return; }
-    setTyped(0);
+    if ('still' in document.documentElement.dataset || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     sound('pop');
-    let n = 0;
-    const t = window.setInterval(() => { n += 2; setTyped(n); if (n >= sayText.length) clearInterval(t); }, 32);
-    return () => clearInterval(t);
+    setSayTalk(true);
+    const t = window.setTimeout(() => setSayTalk(false), Math.min(2600, 600 + sayText.length * 25));
+    return () => clearTimeout(t);
   }, [sayText]);
   /* Gullu reads aloud (Settings, off until turned on): the device's own voice, a Hindi voice for Hindi words if there is one */
   useEffect(() => {
@@ -350,15 +356,15 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
     return () => clearTimeout(t);
   }, [quip]);
   const standText = line?.text ?? TIPS[tip % TIPS.length]!;
-  const [standTyped, setStandTyped] = useState(0);
-  useLayoutEffect(() => { setStandTyped(matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-still') ? standText.length : 0); }, [standText]);
+  const [standSays, setStandSays] = useState(false);
   useEffect(() => {
-    if (standTyped >= standText.length) return;
-    const t = window.setTimeout(() => setStandTyped((n) => Math.min(standText.length, n + 2)), 28);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-still')) return;
+    setStandSays(true);
+    const t = window.setTimeout(() => setStandSays(false), Math.min(2600, 600 + standText.length * 25));
     return () => clearTimeout(t);
-  }, [standTyped, standText]);
-  const standTalk = standTyped < standText.length && !say && tell === null && !quip;
-  const talking = standTalk || (!!sayText && typed < sayText.length && !(feel('gvoice') && 'speechSynthesis' in window)) || quipTalk || voiceTalk;
+  }, [standText]);
+  const standTalk = standSays && !say && tell === null && !quip;
+  const talking = standTalk || (sayTalk && !!sayText && !(feel('gvoice') && 'speechSynthesis' in window)) || quipTalk || voiceTalk;
   /* it peeks in and waves the first time Home shows in a visit, and when you come back after a while */
   useEffect(() => {
     if (!show) return;
@@ -593,38 +599,43 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
     <div className="buddy docked" data-buddy ref={box}>
       {tell !== null ? (
         <form className="bubble tell" data-tell onSubmit={(e) => { e.preventDefault(); submit(tell); }}>
-          <label htmlFor="tell-box"><strong>Tell me</strong> an entry to add, or ask a question</label>
+          <label htmlFor="tell-box"><strong>Tell me</strong> an entry or a question</label>
           <div className="tell-row">
             <input id="tell-box" ref={input} name="tell" value={tell} onChange={(e) => setTell(e.target.value)} placeholder='"200 on tea, cash"' autoComplete="off" enterKeyHint="send" />
             {SR() ? <button type="button" className="icon" aria-pressed={listening} onClick={listen}><Mic size={20} aria-hidden="true" /><span className="sr">{listening ? 'Listening' : 'Say it'}</span></button> : null}
             <button className="icon main"><Send size={18} aria-hidden="true" /><span className="sr">Go</span></button>
           </div>
           <p className="help">For example: "spent 450 on groceries from SBI", "moved 5000 to savings", "how much did I spend on food this month?", "when is rent due?". Hindi and Hinglish too: "chai pe 50 kharch kiye", "is mahine kitna kharch hua?". You check an entry before it is saved.</p>
-          <button type="button" className="icon plain-button close" onClick={close}><X size={16} aria-hidden="true" /><span className="sr">Close</span></button>
         </form>
       ) : say ? (
-        <div className="bubble" role="status" data-bubble={say.key}>
-          <p><span aria-hidden="true">{say.text.slice(0, typed)}</span><span aria-hidden="true" className="to-type">{say.text.slice(typed)}</span><span className="sr">{say.text}</span></p>
-          {say.go || say.ask ? <div className="row tight">{(say.ask ?? [say.go!]).map(([to, text]) => to
-            ? <a key={text} className="button main" href={to} onClick={close}>{text}</a>
-            : <button key={text} type="button" onClick={close}>{text}</button>)}</div> : null}
-          <div className="row tight bubble-more">
-            {say.key === 'tip' ? <button type="button" className="plain-button" onClick={() => { setSay({ key: 'tip', mood: 'happy', text: TIPS[tip % TIPS.length]! }); setTip(tip + 1); }}>Another tip</button> : null}
-            <button type="button" className="plain-button" data-tell-open onClick={() => { setSay(null); setTell(''); }}>Tell me…</button>
+        /* A calm message card (owner 22 Dec 2026): only the words. A message with one place to go is the card itself, with a ›;
+           a question keeps its answers as small links at its foot. Tell me is the round button at the card's corner. */
+        !say.ask && say.go ? (
+          <a className="bubble card-link" aria-live="polite" data-bubble={say.key} href={say.go[0]} onClick={close}>
+            <p><span aria-hidden="true">{say.text}</span><span className="sr">{say.text}</span></p><span className="card-go">{say.go[1]}<ChevronRight size={16} aria-hidden="true" /></span>
+          </a>
+        ) : (
+          <div className="bubble" role="status" data-bubble={say.key}>
+            <p><span aria-hidden="true">{say.text}</span><span className="sr">{say.text}</span></p>
+            {say.key === 'tip' ? <div className="bubble-acts"><button type="button" className="card-answer plain-button more-tip" onClick={() => { setSay({ key: 'tip', mood: 'happy', text: TIPS[tip % TIPS.length]! }); setTip(tip + 1); }}>Another tip</button></div> : null}
+            {say.ask ? <div className="bubble-acts">{say.ask.map(([to, text]) => to
+              ? <a key={text} className="card-answer" href={to} onClick={close}>{text}</a>
+              : <button key={text} type="button" className="card-answer plain-button" onClick={close}>{text}</button>)}</div> : null}
           </div>
-          <button type="button" className="icon plain-button close" onClick={close}><X size={16} aria-hidden="true" /><span className="sr">Close</span></button>
-        </div>
+        )
       ) : null}
       {quip && !say && tell === null ? <p className="quip" data-quip aria-hidden="true">{quip}</p> : null}
       {!quip && !say && tell === null ? (() => {
         const to = line?.go?.[0] ?? line?.ask?.find(([x]) => x)?.[0];
-        const name = getPref('gname');
-        const g = greeting();
-        const body = <><span className="stand-hello">{g.text}{name ? ', ' + name : ''}!</span>
-          <span className="stand-line"><span aria-hidden="true">{standText.slice(0, standTyped)}</span><span aria-hidden="true" className="to-type">{standText.slice(standTyped)}</span><span className="sr">{standText}</span></span></>;
-        return to ? <a className="stand" data-stand href={to}>{body}<ChevronRight size={18} aria-hidden="true" className="stand-go" /></a>
+        /* the greeting is Home's own heading now (owner 22 Dec 2026); the card holds only the helper's words */
+        const body = <span className="stand-line">{standText}</span>;
+        const label = line?.go?.[1] ?? line?.ask?.find(([x]) => x)?.[1] ?? 'Open';
+        return to ? <a className="stand" data-stand href={to}>{body}<span className="card-go">{label}<ChevronRight size={16} aria-hidden="true" /></span></a>
           : <button type="button" className="stand plain-button" data-stand onClick={tap}>{body}</button>;
       })() : null}
+      {/* Tell me: a round button at the card's corner; while Tell me is open it closes it */}
+      <button type="button" className="icon card-tell" data-tell-open aria-pressed={tell !== null} aria-label={tell !== null ? 'Close Tell me' : `Tell ${helperName()} an entry or a question`}
+        onClick={() => { if (tell !== null) close(); else { setSay(null); setTell(''); } }}>{tell !== null ? <X size={18} aria-hidden="true" /> : <MessageSquareText size={18} aria-hidden="true" />}</button>
       <div className="buddy-row" ref={row}>
         <button type="button" className="buddy-button" aria-expanded={!!say || tell !== null} aria-label={say || tell !== null ? `Close ${helperName()}` : `${helperName()}: tips, questions and Tell me`} onClick={tap}
           onPointerDown={() => { clearTimeout(held.current); held.current = window.setTimeout(() => { longPress.current = true; setSay(null); setTell(''); }, 550); }}

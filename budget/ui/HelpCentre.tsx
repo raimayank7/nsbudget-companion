@@ -4,7 +4,7 @@
    NSBudget keeps the topic in the address (#/legal/help?topic=backup), so the phone's Back button goes from a topic back to the start;
    the Companion, which shows these pages without changing its address, keeps it here. ?part=<id> (the helper's "Read the full help")
    opens the topic that has that part, at that part. */
-import { ArrowLeft, BarChart3, BookOpen, Cog, Compass, CalendarRange, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Gift, HandCoins, Laptop, LifeBuoy, ListPlus, PiggyBank, Repeat, Search, ShieldCheck, Smile, Target, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, BarChart3, Blocks, BookOpen, Cog, Compass, CalendarRange, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Gift, HandCoins, Laptop, LifeBuoy, ListPlus, PiggyBank, Repeat, Search, ShieldCheck, Smile, Target, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import KNOW from '../data/helpknow.json';
 import TOPIC_DATA from '../data/helptopics.json';
@@ -22,7 +22,7 @@ export const shotUrl = (name: string): string => './help-shots/' + name;
 /* the topics and guides, in order: one list for this screen and for help.niveshsahayak.in (scripts/make_legal.py copies it to
    public/help/topics.json, which the help site reads). Every part of Help belongs to one; a part added to Help later and not listed
    there goes into "More" by itself. */
-const ICONS: Record<string, LucideIcon> = { Compass, Cog, Download, ListPlus, PiggyBank, FileSpreadsheet, ShieldCheck, Laptop, Wallet, Target, Repeat, CalendarRange, HandCoins, BarChart3, Smile, Gift };
+const ICONS: Record<string, LucideIcon> = { Blocks, Compass, Cog, Download, ListPlus, PiggyBank, FileSpreadsheet, ShieldCheck, Laptop, Wallet, Target, Repeat, CalendarRange, HandCoins, BarChart3, Smile, Gift };
 const ALL: Topic[] = (TOPIC_DATA as { id: string; kind: Kind; title: string; line: string; icon: string; parts: string[]; shot?: string }[])
   .map((t) => ({ ...t, Icon: ICONS[t.icon] ?? LifeBuoy }));
 const MORE_HELP = 'more-help';

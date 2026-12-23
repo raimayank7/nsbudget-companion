@@ -1,4 +1,5 @@
 /* One form for every kind of entry. Bills and saved entries use the same parts. */
+import { LinkedNotes } from './Notes';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpDown, ArrowUpRight, Camera, Copy, MessageSquareText, Mic, Repeat2, SplitSquareHorizontal, Trash2, X, type LucideIcon } from 'lucide-react';
 
 /* Spending, income and transfers each have their own colour, sign and title (owner 11 Dec 2026), the same as on the + menu */
@@ -554,7 +555,7 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
         e.preventDefault();
         swap('/new?copy=' + entry.id);
       }}><Copy size={18} aria-hidden="true" /> Make a copy</a>
-        {['expense', 'income', 'transfer'].includes(entry.kind) ? <a className="button" data-make-recurring href={'#/recurring?from=' + entry.id}><Repeat2 size={18} aria-hidden="true" /> Make this recurring</a> : null}</div><TrashEntry entry={entry} after={() => draft.clear()} /></div> : null}
+        {['expense', 'income', 'transfer'].includes(entry.kind) ? <a className="button" data-make-recurring href={'#/recurring?from=' + entry.id}><Repeat2 size={18} aria-hidden="true" /> Make this recurring</a> : null}</div><LinkedNotes view={view} entry={entry.id} /><TrashEntry entry={entry} after={() => draft.clear()} /></div> : null}
     </>
   );
 }

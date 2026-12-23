@@ -7,6 +7,8 @@ import { SafeLine } from './SafeLine';
 import { LetterCard, PriceWatch } from './Letter';
 import { AutoReminders } from './Auto';
 import { AheadCard } from './Ahead';
+import { NotesCard } from './Notes';
+import { ToolsCard } from './Tools';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, CalendarClock, ChevronRight, CircleHelp, Eye, EyeOff, Gauge, List, Plus, ShieldCheck, Target, TriangleAlert, Wallet } from 'lucide-react';
 import { addDays, type ExtraOf } from '../core/extras';
@@ -18,8 +20,9 @@ import { DateTile, whenText } from './Bills';
 import { Rows } from './Entries';
 import { Mark } from './icons';
 import { Amount, count, Loading, useData, useKept, useWide } from './kit';
-import { change, feel, homeOrder, still, type HomePart, takeMove, useSwipe } from './motion';
+import { change, feel, getPref, homeOrder, still, type HomePart, takeMove, useSwipe } from './motion';
 import { festivalOn } from '../core/festival';
+import { greeting } from '../core/talk';
 import { barText, loadBudgets, loadGoals, MonthBar, useMonthStep } from './Plans';
 import { SpendingNow } from './Reports';
 
@@ -55,6 +58,8 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
   const firstMoney = view.accounts.find((a) => a.type === 'bank') ?? view.accounts.find((a) => a.type === 'cash');
   const owes = late || view.toSort || news;
   const parts: Record<HomePart, ReactNode> = {
+    tools: <ToolsCard view={view} />,
+    notes: <NotesCard view={view} />,
     spent: latest?.entries.length ? <SpendingNow view={view} /> : null,
     soon: <><AheadCard view={view} /><LetterCard view={view} /><PriceWatch view={view} /><AutoReminders view={view} /><RuleCards view={view} /><PlanCards view={view} />{soon.length ? (
               <section aria-labelledby="h-soon"><div className="head"><h2 id="h-soon"><CalendarClock className="hi" aria-hidden="true" />Coming up</h2><a href="#/bills">See all</a></div>
@@ -109,6 +114,8 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
       {/* Home has no visible title any more (owner, 12 Dec 2026): the date sits beside the logo (on a computer, at the right of
           this row), Hide amounts sits in the Ready to spend card, and this whole row is the helper's own place (Buddy.tsx draws it
           here), so the helper never covers a card. The budget's name stays as the page heading for screen readers. */}
+      {/* the greeting is a heading above the helper's band (owner 22 Dec 2026), not inside its card */}
+      <p className="home-greet" data-greet>{greeting().text}{getPref('gname') ? ', ' + getPref('gname') : ''}!</p>
       <div className="home-head"><h1 tabIndex={-1} className="sr">{view.settings.name}</h1><div id="buddy-slot" className="buddy-slot" /><div className="band-top wide"><span className="streak-spot" data-streak-spot="wide" /><p className="home-date wide">{showDate(day)}</p></div></div>
       <section className="hero" aria-labelledby="h-ready" data-fest={feel('festive') ? festivalOn(day)?.look : undefined}>
         <h2 id="h-ready"><Wallet className="hi" aria-hidden="true" />Ready to spend</h2>

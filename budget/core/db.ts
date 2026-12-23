@@ -257,6 +257,8 @@ class Work {
     if (before && before.kind !== next.kind) throw new Stop('rule', 'This change is not valid.');
     if (next.state === 'live') {
       for (const id of next.accounts) await this.account(id);
+      /* a note's link is not in accounts (it never stops an account going to Trash), so its account is loaded here to check it */
+      if ((next.kind === 'note' || next.kind === 'register' || next.kind === 'policy') && next.data.account) await this.account(next.data.account);
       const repeat = next.kind === 'due' ? await db.extras.get(next.data.repeat) : undefined;
       const goals = next.kind === 'goal' ? ((await db.extras.where('kind').equals('goal').toArray()).filter((x) => x.state === 'live' && x.id !== next.id) as ExtraOf<'goal'>[]).map((x) => x.data) : [];
       checkExtra(next, (id) => this.accounts.get(id), () => repeat?.kind === 'repeat' && repeat.state === 'live', goals, this.settings.currency);

@@ -50,7 +50,8 @@ export type EntryFields = {
 /* What an investment or thing was worth at the end of a day, typed by the person. It is never income. */
 export type ValueFields = { account: string; date: string; value: number };
 /* monthStart is from 1 to 28. weekStart is 0 for Sunday to 6 for Saturday. Without them, months start on the 1st and weeks on Monday. */
-export type SettingsFields = { name: string; currency: string; monthStart?: number; weekStart?: number };
+/* tools lists the optional features turned on in Settings › Optional features (22 Dec 2026), such as 'notes'. */
+export type SettingsFields = { name: string; currency: string; monthStart?: number; weekStart?: number; tools?: string[] };
 
 export type Item = { id: string; rev: string; state: 'live' | 'trash'; trashedAt: string | null };
 export type Account = AccountFields & Item;
@@ -116,7 +117,9 @@ const accountParts = {
 const entryParts = { date: isDate as Check, kind: (v: unknown) => KINDS.includes(v as Kind), payee: text(80), note: text(500), lines: isLines, needsDetails: bool, tags: isTags, who: text(40), due: isDue };
 const valueParts = { account: isId, date: isDate as Check, value: isWhole(0, MAX_AMOUNT) };
 const settingsParts = { name: text(80, 1), currency: isCurrency };
-const settingsMore = { monthStart: isWhole(1, 28), weekStart: isWhole(0, 6) };
+/* tools: any short name, so a budget from a newer version still opens in an older one */
+const isToolList: Check = (v) => Array.isArray(v) && v.length <= 30 && v.every((t) => typeof t === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(t)) && new Set(v).size === v.length;
+const settingsMore = { monthStart: isWhole(1, 28), weekStart: isWhole(0, 6), tools: isToolList };
 const accountMore = { apart: (v: unknown) => v === true, look: isLook };
 const itemParts = {
   id: isId, rev: isRev, state: (v: unknown) => v === 'live' || v === 'trash', trashedAt: (v: unknown) => v === null || isTime(v),

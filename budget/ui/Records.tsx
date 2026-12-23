@@ -11,7 +11,7 @@ import { Ask, Busy, count, Loading, Problem, saved, say, showTime, useData, useJ
 
 type Kind = 'entry' | 'account' | 'value' | 'extra';
 
-const EXTRAS: Record<Extra['kind'], string> = { plan: 'Budget', repeat: 'Bill or saved entry', due: 'Bill date', goal: 'Goal', payee: 'Saved name', past: 'Older payment', holding: 'Investment', auto: 'Worked out by NSBudget', payinfo: 'Payment details' };
+const EXTRAS: Record<Extra['kind'], string> = { plan: 'Budget', repeat: 'Bill or saved entry', due: 'Bill date', goal: 'Goal', payee: 'Saved name', past: 'Older payment', holding: 'Investment', auto: 'Worked out by NSBudget', payinfo: 'Payment details', note: 'Note', register: 'Daily register', policy: 'Insurance policy', wish: 'Wishlist item' };
 
 function extraLine(x: Extra, view: Overview): string {
   const { currency } = view.settings;
@@ -25,6 +25,9 @@ function extraLine(x: Extra, view: Overview): string {
   if (x.kind === 'past') return `${name(x.data.account)}, ${showMoney(x.data.paid, currency)} on ${showDate(x.data.date)}`;
   if (x.kind === 'holding') return `${x.data.name}, ${showMoney(x.data.value, currency)}`;
   if (x.kind === 'payinfo') return `Payment details of ${name(x.data.account)}`;
+  if (x.kind === 'register' || x.kind === 'policy') return x.data.name;
+  if (x.kind === 'wish') return `${x.data.name}, ${showMoney(x.data.price, currency)}`;
+  if (x.kind === 'note') return x.data.title.trim() || x.data.body.trim().split('\n')[0]!.slice(0, 60) || x.data.items[0]?.t || 'Note';
   return x.data.name;
 }
 

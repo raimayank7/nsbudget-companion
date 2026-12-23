@@ -1,4 +1,5 @@
 /* Accounts and categories, with opening balances and typed values. */
+import { LinkedNotes } from './Notes';
 import { Banknote, ChevronRight, CreditCard, EyeOff, HandCoins, Handshake, Hourglass, House, Landmark, List, Lock, Pencil, PiggyBank, Receipt, Smartphone, Trash2, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { apply, newId, type Command } from '../core/db';
@@ -100,6 +101,7 @@ export function AccountPage({ view, id }: { view: Overview; id: string }) {
       {a.type === 'expense' || a.type === 'income' ? <CategoryTrend key={id} id={id} name={a.name} currency={currency} income={a.type === 'income'} /> : null}
       {a.type === 'investment' ? <Holdings view={view} account={a} /> : null}
       {valued && !w?.items ? <Values view={view} account={a} /> : null}
+      <LinkedNotes view={view} account={id} />
       <section className="bare" aria-labelledby="a-entries"><h2 id="a-entries"><List className="hi" aria-hidden="true" />Entries</h2><EntryList view={view} account={id} passbook /></section>
       <div className="after">
         <Problem text={job.problem} />

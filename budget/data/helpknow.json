@@ -169,6 +169,42 @@
 },
 {
 "page": "help",
+"id": "optional",
+"title": "Optional features",
+"text": "Extra tools that only some people need. They stay out of the way until you turn them on.\n• Open Settings › Optional features.\n• Turn on the tools you want: Notes, Daily register, Cash counter, Insurance register or Wishlist.\n• They then show under More › My tools, and a short card on Home when something needs you.\nTurning a tool off only hides it. What you saved in it stays and comes back when you turn it on again."
+},
+{
+"page": "help",
+"id": "notes",
+"title": "Notes",
+"text": "• Open More › Notes and tap New note.\n• Type a title and the note, or add a checklist (press Enter for the next item).\n• If you like, choose a colour, pin it to the top, set a reminder date, or link it to an account or an entry.\n• Tap Save. Tick checklist items straight from the list.\nA note linked to an account or entry also shows on that account or entry. On the reminder date, the note shows on Home and your helper mentions it while NSBudget is open. Notes are kept with your budget and go into your backups."
+},
+{
+"page": "help",
+"id": "register",
+"title": "Daily register",
+"text": "For things that come every day or on set days, such as milk, the newspaper, a tiffin or a water can.\n• Open More › Daily register and add one: name, unit, usual quantity, price of one, and the days it comes.\n• On the calendar, tap a day to change how much came, or mark Did not come.\n• At the end of the month, the bill is worked out for you. Tap Add as spending and mark paid, or Already paid if you added it yourself."
+},
+{
+"page": "help",
+"id": "cash",
+"title": "Cash counter",
+"text": "• Open More › Cash counter.\n• Type how many of each note and coin you have. The total adds up as you type.\n• Under Check against NSBudget, see whether your cash account matches, has more or has less than the cash in hand.\nThe count is kept on this device only and is not in backups. Tap Clear to start again."
+},
+{
+"page": "help",
+"id": "insurance",
+"title": "Insurance register",
+"text": "• Open More › Insurance and tap Add a policy.\n• Type what you know: name, insurer, policy number, type, cover, premium, how often it is paid, next due date, end date and nominee.\n• When a premium is paid, open the policy and tap Paid it: add as spending. The next due date moves on by itself.\nDue premiums show on Home. This is only a list for your own records: NSBudget does not check, compare or suggest any policy."
+},
+{
+"page": "help",
+"id": "wishlist",
+"title": "Wishlist",
+"text": "• Open More › Wishlist, type what you want and its price, and choose how long to think it over.\n• When the wait is over, it shows on Home. Tap Yes, buy it to add the spending, or Don't need it.\nThe wishlist shows how much you kept by not buying the things you dropped."
+},
+{
+"page": "help",
 "id": "reminders",
 "title": "Bill reminders",
 "text": "Bill reminders tell you on the day a bill, EMI or SIP is due, even when NSBudget is closed.\n• Open Settings › Bill reminders.\n• Tap Turn reminders on.\n• When your phone asks, allow notifications for NSBudget.\n• On the day a bill, EMI or SIP is due, your phone shows a reminder.\nThis works in the NSBudget app installed with Chrome on Android. Chrome may allow it only after you have used the app for a few days. Open NSBudget now and then so the list stays up to date."
