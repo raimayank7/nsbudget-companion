@@ -337,9 +337,9 @@ function MeterLog({ item }: { item: ExtraOf<'meter'> }) {
         <Busy text={job.busy} /><Problem text={job.problem} />
         <button className="main" disabled={!!job.busy}><Plus size={18} aria-hidden="true" /> Save</button>
       </form>
-      {use.length ? <><h2>Units used</h2><div className="scroll-x"><table className="sheet" data-meter-use>
-        <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col" className="num">{m.unit}</th><th scope="col" className="num">A day</th></tr></thead>
-        <tbody>{[...use].reverse().slice(0, 24).map((u) => <tr key={u.to}><td>{showDate(u.from)}</td><td>{showDate(u.to)}</td><td className="num">{u.units.toLocaleString('en-IN')}</td><td className="num">{(Math.round(u.perDay * 10) / 10).toLocaleString('en-IN')}</td></tr>)}</tbody>
+      {use.length ? <><h2>Units used</h2><div className="scroll-x meter-use-wrap"><table className="numbers meter-use" data-meter-use>
+        <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">{m.unit.charAt(0).toUpperCase() + m.unit.slice(1)}</th><th scope="col">A day</th></tr></thead>
+        <tbody>{[...use].reverse().slice(0, 24).map((u) => <tr key={u.to}><td>{showDate(u.from)}</td><td>{showDate(u.to)}</td><td>{u.units.toLocaleString('en-IN')}</td><td>{(Math.round(u.perDay * 10) / 10).toLocaleString('en-IN')}</td></tr>)}</tbody>
       </table></div></> : <p className="soft">Add two readings to see the units used between them.</p>}
       {m.readings.length ? <><h2>Readings</h2><ul className="plain vlog-list">{m.readings.map((r, i) => ({ r, i })).reverse().slice(0, 40).map(({ r, i }) => <li key={i} className="between">
         <span>{showDate(r.d)}</span><span className="row tight">{r.r.toLocaleString('en-IN')}<RemoveRow run={() => void job.run('', () => edit(item, { readings: m.readings.filter((_, k) => k !== i) }, 'Removed.'))} /></span></li>)}</ul></> : null}

@@ -1755,3 +1755,4 @@ h2 .tag.due{margin:0 0 0 8px;font-size:.76rem}
 .shagun-list li,.vlog-list li{padding:8px 0;border-bottom:1px solid var(--thin);gap:10px}.shagun-list li:last-child,.vlog-list li:last-child{border-bottom:0}
 .rent-months .tool-row.static{gap:10px;flex-wrap:wrap}.rent-months .row.tight{margin-left:auto}
 .tool-page .search-box{margin:14px 0 8px}
+.meter-use-wrap{margin:0 0 18px}.meter-use :is(th,td):nth-child(2){text-align:left}
