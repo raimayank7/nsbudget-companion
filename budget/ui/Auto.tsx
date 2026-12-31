@@ -2,12 +2,12 @@
    is due each time NSBudget opens or comes back, as one change with Undo; Home shows the reminders. */
 import { Bell, BellRing, Repeat } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { amountOn, nextOf, reachDate, toAdd, remindersOf, type Auto, type AutoHow } from '../core/auto';
+import { withPause, amountOn, nextOf, reachDate, toAdd, remindersOf, type Auto, type AutoHow } from '../core/auto';
 import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db';
 import type { ExtraOf } from '../core/extras';
 import { groupOf, type Account, type Entry, PlainError } from '../core/model';
 import { readMoney, showDate, showMoney, today } from '../core/money';
-import { addMonths } from '../core/extras';
+import { addDays, addMonths } from '../core/extras';
 import { EmptyPicture } from './Friendly';
 import { SubsFound } from './Subs';
 import { NEWS, VERSION } from '../version';
@@ -18,7 +18,10 @@ import { Busy, count, Problem, refresh, saved, say, useData, useJob } from './ki
 const autosOf = (view: Overview): ExtraOf<'auto'>[] => view.extras.filter((x): x is ExtraOf<'auto'> => x.kind === 'auto');
 async function entriesFor(autos: ExtraOf<'auto'>[]): Promise<Entry[]> {
   const ids = [...new Set(autos.flatMap((x) => [x.data.account, x.data.into ?? ''].filter(Boolean)))];
-  return ids.length ? db.entries.where('accounts').anyOf(ids).distinct().toArray() : [];
+  const onAccounts = ids.length ? await db.entries.where('accounts').anyOf(ids).distinct().toArray() : [];
+  /* dates already added are found by their own key too, whatever account the entry or item has now */
+  const added = await Promise.all(autos.map((x) => db.entries.where('due').between(x.id + ':', x.id + ':\uffff').toArray()));
+  return [...new Map([...onAccounts, ...added.flat()].map((e) => [e.id, e])).values()];
 }
 
 /* Adds what is due, once when NSBudget opens and when it comes back. */
@@ -37,9 +40,12 @@ export function useAutoRunner(view: Overview): void {
         const rises = (await getDevice<Record<string, number>>('auto-rises')) ?? {};
         for (const x of autos.filter((y) => y.data.how === 'rise' && y.data.repeat)) {
           const years = Math.floor((Date.parse(today()) - Date.parse(x.data.start)) / (365.25 * 864e5));
-          const done = rises[x.id] ?? 0;
+          const done = x.data.risen ?? rises[x.id] ?? 0;   /* the count kept with the data wins, so a restored backup is raised correctly */
           const bill = view.extras.find((y): y is ExtraOf<'repeat'> => y.kind === 'repeat' && y.id === x.data.repeat && y.state === 'live');
-          if (!bill || years <= done) continue;
+          if (!bill) continue;
+          const risen = Math.max(years, done, 0);
+          if (x.data.risen !== risen) commands.push({ do: 'extra.edit', id: x.id, rev: x.rev, fields: { kind: 'auto', data: { ...x.data, risen } } });
+          if (years <= done) continue;
           const k = (1 + (x.data.rate ?? 0) / 10000) ** (years - done);
           const lines = bill.data.entry.lines.map((l) => ({ ...l, amount: Math.round(l.amount * k), value: Math.round(l.value * k) }));
           const fix = lines.reduce((n, l) => n + l.value, 0);
@@ -51,7 +57,8 @@ export function useAutoRunner(view: Overview): void {
         const batch = newId();
         saved(await apply(batch, commands));
         await setDevice('auto-rises', rises);
-        say(`${count(commands.length, 'change')} added by NSBudget (recurring entries). Check them in Entries.`, batch);
+        const added = commands.filter((c) => !(c.do === 'extra.edit' && c.fields.kind === 'auto')).length;
+        if (added) say(`${count(added, 'change')} added by NSBudget (recurring entries). Check them in Entries.`, batch);
       } catch { /* the next start tries again */ } finally { busy = false; }
     };
     void run();
@@ -170,7 +177,7 @@ export function AutoPage({ view }: { view: Overview }) {
     const amount = f.amount ? readMoney(f.amount, currency) ?? 0 : 0;
     const data: Auto = { name: f.name.trim() || k.name, how: k.how, account: f.account, on: true, start: f.start };
     const was = f.id ? autos.find((x) => x.id === f.id)?.data : undefined;
-    if (was) { data.on = was.on; if (was.skip?.length) data.skip = was.skip; if (was.pauseFrom) { data.pauseFrom = was.pauseFrom; if (was.pauseTo) data.pauseTo = was.pauseTo; } }
+    if (was) { data.on = was.on; if (was.skip?.length) data.skip = was.skip; if (was.gone?.length) data.gone = was.gone; if (was.pauseFrom) { data.pauseFrom = was.pauseFrom; if (was.pauseTo) data.pauseTo = was.pauseTo; } }
     if (k.kind) data.kind = k.kind;
     if (f.other) data.other = f.other;
     if (f.into) data.into = f.into;
@@ -181,6 +188,7 @@ export function AutoPage({ view }: { view: Overview }) {
     if (f.due) data.due = Math.min(31, Math.max(1, parseInt(f.due, 10)));
     if (k.kind === 'fd') data.payout = f.payout;
     if (f.repeat) data.repeat = f.repeat;
+    if (k.how === 'rise') data.risen = was?.risen ?? 0;
     if (k.how === 'regular') {
       data.flow = k.kind === 'pf' ? 'in' : f.flow;
       data.every = f.every;
@@ -209,6 +217,7 @@ export function AutoPage({ view }: { view: Overview }) {
     if ((k.how === 'rise' || k.how === 'salary') && !f.repeat) throw new PlainError('Choose the saved bill or salary.');
     if (k.how === 'rise' || k.how === 'salary') data.account = bills.find((b) => b.id === f.repeat)?.data.entry.lines[0]?.account ?? '';
     if (!data.account) throw new PlainError('Choose the account.');
+    if ((k.how === 'move' || k.how === 'emi') && !data.other) throw new PlainError('Choose the account it is paid from.');
     if (k.how === 'interest' && !rate) throw new PlainError('Type the interest rate.');
     if (k.how === 'interest' && !data.other) throw new PlainError('Choose the income category for the interest (for example Interest).');
     const made: Command[] = [];
@@ -278,16 +287,16 @@ export function AutoPage({ view }: { view: Overview }) {
         <span className="row tight">
           <button type="button" data-edit onClick={() => { setDel(null); setF(formOf(x)); }}>Edit<span className="sr"> {a.name}</span></button>
           <button type="button" onClick={() => stop(x, !a.on)}>{a.on ? 'Stop' : 'Start again'}<span className="sr"> {a.name}</span></button>
-          {a.on && nx ? <button type="button" data-skip onClick={() => change(x, { ...a, skip: [...(a.skip ?? []).filter((d) => d >= today()), nx.date] }, `${showDate(nx.date)} will be skipped.`)}>Skip next<span className="sr"> {a.name}</span></button> : null}
+          {a.on && nx ? <button type="button" data-skip onClick={() => change(x, { ...a, skip: [...(a.skip ?? []), nx.date].slice(-200) }, `${showDate(nx.date)} will be skipped.`)}>Skip next<span className="sr"> {a.name}</span></button> : null}
           {a.how === 'regular' || a.how === 'move' || a.how === 'emi' ? (a.pauseFrom && (!a.pauseTo || a.pauseTo >= today())
-            ? <button type="button" data-resume onClick={() => { const b = { ...a }; delete b.pauseFrom; delete b.pauseTo; change(x, b, 'Running again.'); }}>Resume<span className="sr"> {a.name}</span></button>
+            ? <button type="button" data-resume onClick={() => { const b = { ...a }; if (a.pauseFrom! < today()) b.pauseTo = addDays(today(), -1); else { delete b.pauseFrom; delete b.pauseTo; } change(x, b, 'Running again.'); }}>Resume<span className="sr"> {a.name}</span></button>
             : <button type="button" data-pause onClick={() => setPause({ id: x.id, from: today(), to: addMonths(today(), 1) })}>Pause<span className="sr"> {a.name}</span></button>) : null}
           <button type="button" className="plain-button" data-delete onClick={() => askDelete(x)}>Delete<span className="sr"> {a.name}</span></button></span>
         {pause?.id === x.id ? <div className="ask" role="group" aria-label={`Pause ${a.name}`} data-ask-pause>
           <p>Nothing is added between these dates. It starts again by itself after.</p>
           <div className="grid pair"><div className="field"><label htmlFor="pz-from">From</label><input id="pz-from" name="pzfrom" type="date" value={pause.from} onChange={(e) => setPause({ ...pause, from: e.target.value })} /></div>
             <div className="field"><label htmlFor="pz-to">To</label><input id="pz-to" name="pzto" type="date" value={pause.to} onChange={(e) => setPause({ ...pause, to: e.target.value })} /></div></div>
-          <div className="row"><button type="button" className="main" onClick={() => pause.from && pause.to >= pause.from ? change(x, { ...a, pauseFrom: pause.from, pauseTo: pause.to }, `Paused until ${showDate(pause.to)}.`) : undefined}>Pause</button><button type="button" onClick={() => setPause(null)}>Cancel</button></div></div> : null}
+          <div className="row"><button type="button" className="main" onClick={() => pause.from && pause.to >= pause.from ? change(x, withPause(a, pause.from, pause.to), `Paused until ${showDate(pause.to)}.`) : undefined}>Pause</button><button type="button" onClick={() => setPause(null)}>Cancel</button></div></div> : null}
         {del?.x.id === x.id ? <div className="ask" role="group" aria-label={`Delete ${a.name}?`} data-ask-delete>
           <p>Delete <strong>{a.name}</strong>? Nothing more will be added. {del.n ? `It has added ${count(del.n, 'entry', 'entries')} so far.` : 'It has not added any entries yet.'}</p>
           <div className="row">{del.n ? <button type="button" className="danger" onClick={() => remove(x, true)}>Delete it and its {count(del.n, 'entry', 'entries')}</button> : null}

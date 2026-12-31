@@ -77,7 +77,7 @@ export async function prepare(file: File): Promise<Omit<FileRow, 'entry'>> {
     }
   }
   if (blob.size > MAX_SIZE) throw new FileError(`"${name}" is larger than 5 MB. Attach a smaller file.`);
-  return { id: id(), name: type === 'image/jpeg' && !/\.jpe?g$/i.test(name) && file.type !== type ? name.replace(/\.\w{2,5}$/, '') + '.jpg' : name, type, size: blob.size, made: new Date().toISOString(), blob };
+  return { id: id(), name: type === 'image/jpeg' && !/\.jpe?g$/i.test(name) && file.type !== type ? name.replace(/\.\w{2,5}$/, '').slice(0, 116) + '.jpg' : name, type, size: blob.size, made: new Date().toISOString(), blob };
 }
 
 /* Saves new files and removes the ones taken off, for one entry, in one step. */

@@ -63,6 +63,9 @@ export class Session {
     this.fp = { host: '', companion: '' };
   }
 
+  /* true once the two devices have really connected */
+  get opened(): boolean { return this.channel !== null; }
+
   get ready(): boolean {
     return this.step === 'ready';
   }
@@ -73,7 +76,8 @@ export class Session {
     try {
       channel = await (timeout ? Promise.race([this.link.channel, timeout]) : this.link.channel);
     } catch (e) {
-      if (this.step !== 'ended') this.finish('lost');
+      /* After the caller has had the rejection, so its own message is shown; this only clears up. */
+      if (this.step !== 'ended') setTimeout(() => this.finish('lost'));
       throw e;
     }
     if (this.step === 'ended') throw new Error('This connection has ended.');

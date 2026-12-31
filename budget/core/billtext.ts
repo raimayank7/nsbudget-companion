@@ -24,7 +24,7 @@ export function readBill(text: string): BillText {
     if ((s && !strong) || (s === strong && n > best)) { best = n; strong = s; }
   }
   /* no total line: the biggest amount with paise on the bill */
-  if (!best) best = Math.max(0, ...lines.flatMap((l) => [...l.matchAll(/([0-9]{1,3}(?:,[0-9]{2,3})*\.[0-9]{2})(?![0-9])/g)].map((m) => parseFloat(m[1]!.replace(/,/g, '')))));
+  if (!best) best = Math.max(0, ...lines.flatMap((l) => [...l.matchAll(/(?<![0-9,])([0-9]{1,3}(?:,[0-9]{2,3})+\.[0-9]{2}|[0-9]+\.[0-9]{2})(?![0-9])/g)].map((m) => parseFloat(m[1]!.replace(/,/g, '')))));
   let date = '';
   for (const l of lines) {
     for (const c of l.match(/\b\d{1,2}[-/. ](?:\d{1,2}|[A-Za-z]{3,9})[-/. ,]*\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b/g) ?? []) {

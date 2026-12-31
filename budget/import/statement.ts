@@ -8,14 +8,17 @@ const G = {};
 
 function num(v) {
   if (typeof v === 'number') return isFinite(v) ? v : 0;
-  var s = String(v == null ? '' : v).trim(), neg = /^\(.*\)$/.test(s) || /^-/.test(s) || /\bdr\.?$/i.test(s);
-  s = s.replace(/[^0-9.]/g, '');
+  var s = String(v == null ? '' : v).trim(), neg = /^\(.*\)$/.test(s) || /^-/.test(s) || /(?<![a-z])dr\.?$/i.test(s);
+  s = s.replace(/rs\./gi, '').replace(/[^0-9.]/g, '');
   var n = parseFloat(s);
-  return isFinite(n) ? (neg && !/\bcr\.?$/i.test(String(v)) ? -n : n) : 0;
+  return isFinite(n) ? (neg && !/(?<![a-z])cr\.?$/i.test(String(v).trim()) ? -n : n) : 0;
 }
 function r2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
 function key(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
 var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+/* 'Jun', 'June' and 'Sept' all count; 'Junk' does not */
+var FULL = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+function mon(w) { w = w.toLowerCase(); return MON[w] || FULL.indexOf(w) + 1; }
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 function ok(y, m, d) {
   if (y < 100) y += 2000;
@@ -30,8 +33,8 @@ function date(v) {
   var s = String(v == null ? '' : v).trim(), m;
   if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return ok(+m[1], +m[2], +m[3]);
   if ((m = s.match(/^(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{2,4})\b/))) return ok(+m[3], +m[2], +m[1]);
-  if ((m = s.match(/^(\d{1,2})[-\/. ]?([A-Za-z]{3,4})[a-z]*[-\/. ,]*(\d{2,4})\b/))) return MON[m[2].toLowerCase()] ? ok(+m[3], MON[m[2].toLowerCase()], +m[1]) : '';
-  if ((m = s.match(/^([A-Za-z]{3,4})[a-z]*[ -](\d{1,2}),?[ -](\d{2,4})\b/))) return MON[m[1].toLowerCase()] ? ok(+m[3], MON[m[1].toLowerCase()], +m[2]) : '';
+  if ((m = s.match(/^(\d{1,2})[-\/. ]?([A-Za-z]{3,})[-\/. ,]*(\d{2,4})\b/))) return mon(m[2]) ? ok(+m[3], mon(m[2]), +m[1]) : '';
+  if ((m = s.match(/^([A-Za-z]{3,})[ -](\d{1,2}),?[ -](\d{2,4})\b/))) return mon(m[1]) ? ok(+m[3], mon(m[1]), +m[2]) : '';
   return '';
 }
 function days(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5); }
@@ -72,7 +75,16 @@ function findHeader(rows) {
 function guess(rows) {
   for (var r = 0; r < Math.min(rows.length, 40); r++) {
     var c = rows[r] || [], di = -1, nums = [];
-    c.forEach(function (v, i) { if (di < 0 && date(v)) di = i; else if (di >= 0 && v !== '' && v != null && /^[\s(₹Rs.\-]*[\d,]+(\.\d+)?\)?\s*(cr|dr)?\.?$/i.test(String(v))) nums.push(i); });
+    var isNum = function (v) { return /^[\s(₹Rs.\-]*[\d,]+(\.\d+)?\)?\s*(cr|dr)?\.?$/i.test(String(v)); };
+    di = c.findIndex(function (v) { return date(v); });
+    if (di >= 0) {
+      /* a column counts if the dated rows hold only numbers or blanks in it: withdrawal and deposit are each empty on some rows */
+      var dated = rows.slice(r, r + 40).filter(function (x) { return x && date(x[di]); });
+      for (var i = di + 1; i < c.length; i++) {
+        var vals = dated.map(function (x) { return String(x[i] == null ? '' : x[i]).trim(); }).filter(Boolean);
+        if (vals.length && vals.every(isNum)) nums.push(i);
+      }
+    }
     if (di >= 0 && nums.length >= 2) {
       var map = { date: di, desc: di + 1 < (nums[0] || 0) ? di + 1 : null };
       if (nums.length >= 3) { map.dr = nums[nums.length - 3]; map.cr = nums[nums.length - 2]; map.bal = nums[nums.length - 1]; }
@@ -95,7 +107,7 @@ function statement(rows, map, from) {
     if (M.dr != null || M.cr != null) { dr = Math.abs(num(cell(r, 'dr'))); cr = Math.abs(num(cell(r, 'cr'))); }
     else {
       var a = num(cell(r, 'amt')), tp = String(cell(r, 'type') || '') + ' ' + String(cell(r, 'amt') || '');
-      if (/\bcr\b|credit|deposit/i.test(tp)) cr = Math.abs(a); else if (/\bdr\b|debit|withdraw/i.test(tp)) dr = Math.abs(a); else if (a < 0) dr = -a; else cr = a;
+      if (/(?<![a-z])cr\b|credit|deposit/i.test(tp)) cr = Math.abs(a); else if (/(?<![a-z])dr\b|debit|withdraw/i.test(tp)) dr = Math.abs(a); else if (a < 0) dr = -a; else cr = a;
     }
     if (!dr && !cr) continue;
     var bal = M.bal == null || cell(r, 'bal') === '' || cell(r, 'bal') == null ? null : num(cell(r, 'bal'));
@@ -114,7 +126,7 @@ function csvRows(text) {
   for (var i = 0; i < text.length; i++) {
     var ch = text[i];
     if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; continue; }
-    if (ch === '"') q = true;
+    if (ch === '"' && /^\s*=?$/.test(f)) q = true;
     else if (ch === sep) { row.push(f); f = ''; }
     else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
     else f += ch;

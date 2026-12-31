@@ -11,10 +11,17 @@ const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5
 
 /* The amount in rupees, in paise: 450, 1,200, 1.5 lakh, 2 thousand, five hundred. */
 export function amountOf(t: string): number {
-  const m = t.match(/(\d[\d,]*(?:\.\d+)?)\s*(hundred|thousand|k|lakhs?|lac|crore)?\b/i);
-  if (m) return Math.round(parseFloat(m[1]!.replace(/,/g, '')) * (m[2] ? WORDS[m[2].toLowerCase()]! : 1) * 100);
-  const w = t.match(new RegExp(`\\b(${Object.keys(NUM).join('|')})\\s+(hundred|thousand|lakh)\\b`, 'i'));
-  return w ? NUM[w[1]!.toLowerCase()]! * WORDS[w[2]!.toLowerCase()]! * 100 : 0;
+  const word = Object.keys(NUM).join('|'), value = `\\d[\\d,]*(?:\\.\\d+)?|(?:(?:${word})[\\s-]+)?(?:${word})`;
+  const unit = 'hundred|thousands?|k|lakhs?|lacs?|crores?';
+  const num = (v: string): number => /\d/.test(v) ? parseFloat(v.replace(/,/g, '')) : v.toLowerCase().split(/[\s-]+/).reduce((n, x) => n + NUM[x]!, 0);
+  const size = (u: string): number => WORDS[u.toLowerCase().replace(/s$/, '')]!;
+  const m = t.match(new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:(${unit})\\b)?`, 'i')) ?? t.match(new RegExp(`\\b(${value})\\s+(${unit})\\b`, 'i'));
+  if (!m) return 0;
+  let last = m[2] ? size(m[2]) : 1, total = num(m[1]!) * last, rest = t.slice(m.index! + m[0].length);
+  /* "1 lakh 50 thousand": add the smaller parts that follow */
+  const next = new RegExp(`^\\s*(?:and\\s+)?(${value})\\s*(${unit})\\b`, 'i');
+  for (let n = rest.match(next); n && size(n[2]!) < last; rest = rest.slice(n[0].length), n = rest.match(next)) total += num(n[1]!) * (last = size(n[2]!));
+  return Math.round(total * 100);
 }
 
 const norm = (s: string): string => ` ${s.toLowerCase().replace(/[^a-z0-9ऀ-ൿ]+/g, ' ').trim()} `;

@@ -4,7 +4,7 @@ import type { ExtraOf } from './extras';
 import type { Entry } from './model';
 
 const live = (e: Entry): boolean => e.state === 'live';
-export const tripTag = (name: string): string => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'trip';
+export const tripTag = (name: string): string => name.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 30) || 'trip';
 
 /* A trip or event: spending on entries tagged with its name. */
 export function tripSpent(x: ExtraOf<'auto'>, entries: Entry[], isExpense: (id: string) => boolean): number {
@@ -32,6 +32,7 @@ export function taxSaved(items: ExtraOf<'auto'>[], entries: Entry[], fy: { from:
   const by = new Map<string, number>();
   for (const e of entries) {
     if (!live(e) || e.date < fy.from || e.date > fy.to) continue;
+    if (e.kind === 'opening' || e.kind === 'adjust' || e.kind === 'income') continue; /* not money put in: what was already there, corrections, interest */
     for (const l of e.lines) if (l.value > 0 && items.some((x) => x.data.account === l.account)) by.set(l.account, (by.get(l.account) ?? 0) + l.value);
   }
   const sum = (s: '80c' | '80d'): number => items.filter((x) => x.data.section === s && x.state === 'live').reduce((n, x) => n + (by.get(x.data.account) ?? 0), 0);

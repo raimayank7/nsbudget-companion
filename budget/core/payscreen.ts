@@ -40,7 +40,7 @@ export function readPayScreen(text: string): Message | null {
   for (const l of at >= 0 ? lines.slice(at) : lines) {
     /* the big amount on its own line; the photo reader may turn ₹ into a stray mark such as ° or ~ */
     const alone = l.match(/^[^\w\s]?\s*([\d,]+(?:\.\d{1,2})?)$/);
-    const m = l.match(/(?:₹|rs\.?|inr|%|z)\s*([\d,]+(?:\.\d{1,2})?)\b/i) ?? (alone && alone[1]!.replace(/[,.]/g, '').length <= 8 ? alone : null);
+    const m = l.match(/(?:₹|\brs\.?|inr|%|\bz)\s*([\d,]+(?:\.\d{1,2})?)\b/i) ?? (alone && alone[1]!.replace(/[,.]/g, '').length <= 8 ? alone : null);
     if (m) { amount = money(m[1]!); if (amount) break; }
   }
   /* who: after "Paid to" / "To" / "Received from" / "From", on the same line or the next one */
@@ -56,7 +56,7 @@ export function readPayScreen(text: string): Message | null {
   /* date, reference (12-digit UTR / UPI ref), account digits (XXXX1234, •••• 1234, "Bank - 16") */
   const dm = all.match(DATE);
   const date = dm ? dayOf(dm[1]!.replace(',', '')) || dayOf(dm[1]!) : '';
-  const ref = (all.match(/(?:utr|upi (?:transaction )?id|upi ref(?:\.|erence)?(?: no\.?)?|transaction id)\s*:?\s*([A-Z0-9]{10,24})/i)?.[1] ?? all.match(/\b(\d{12})\b/)?.[1] ?? '');
+  const ref = (all.match(/(?:utr|upi ref(?:\.|erence)?(?: no\.?)?|transaction id)\s*:?\s*([A-Z0-9]{10,24})/i)?.[1] ?? all.match(/\b(\d{12})\b/)?.[1] ?? '');
   const last4 = all.match(/(?:x{2,}|\*{2,}|•{2,}|\.{3,})\s*(\d{2,4})(?![\w@.-])/i)?.[1] ?? all.match(/bank\s*-\s*(\d{2,4})\b/i)?.[1] ?? all.match(/bank(?: of [a-z]+)?\s+(\d{4})$/im)?.[1] ?? '';
   if (!amount && !payee) return null;
   return { dir, amount, payee: payee.slice(0, 80), date, last4, ref };

@@ -61,7 +61,7 @@ export function planOf(text: string, accounts: Account[]): Plan | null {
     const rest = m[1]!;
     const [before, after = ''] = rest.split(/\baccount\b/i);
     const called = after.match(/\b(?:called|named)\s+(.+?)(?=\s+(?:with|having|balance)\b|$)/i)?.[1];
-    const money = (after + ' ' + (before ?? '')).match(/\b(?:with|having|balance(?:\s+of)?|of)\s+(?:a\s+)?(?:balance\s+(?:of\s+)?)?((?:₹|rs\.?|inr)?\s*[\d,]+(?:\.\d+)?\s*(?:k|lakhs?|lac|thousand|crore)?)/i)?.[1];
+    const money = (after + ' | ' + (before ?? '')).match(/\b(?:with|having|balance(?:\s+of)?|of)\s+(?:a\s+)?(?:balance\s+(?:of\s+)?)?((?:₹|rs\.?|inr)?\s*[\d,]+(?:\.\d+)?\s*(?:(?:k|lakhs?|lac|thousand|crore)\b)?)/i)?.[1];
     const type = TYPE_WORDS.find(([re]) => re.test(rest))?.[1] ?? 'bank';
     const drop = (x: string): string => tidy(x.replace(/\b(a|an|new|my|the)\b/gi, ' ').replace(/\b(?:with|having|balance)\b.*$/i, ' '));
     /* the name: after "called", else the words before "account", else the words after it ("open a new account Kotak") */

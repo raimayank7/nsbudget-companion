@@ -34,17 +34,16 @@ export function fdCredits(p: Pick<InterestPlan, 'principal' | 'rate' | 'start' |
   if (p.months < 6 || p.payout === 'cumulative') {
     if (p.months < 6) return [{ date: end, n: fdMaturity(p.principal, p.rate, p.months) - p.principal, last: true }];
     let bal = p.principal, paid = 0;
-    for (let q = 3; q <= p.months; q += 3) {
-      const n = q + 3 > p.months ? fdMaturity(p.principal, p.rate, p.months) - p.principal - paid : r2(bal * (p.rate / 400));
-      out.push({ date: addMonths(p.start, q), n, last: q + 3 > p.months });
+    for (let q = 3; q < p.months + 3; q += 3) {
+      const n = q >= p.months ? fdMaturity(p.principal, p.rate, p.months) - p.principal - paid : r2(bal * (p.rate / 400));
+      out.push({ date: addMonths(p.start, Math.min(q, p.months)), n, last: q >= p.months });
       bal += n;
       paid += n;
     }
     return out;
   }
   const step = p.payout === 'month' ? 1 : 3;
-  const each = r2(p.principal * (p.rate / 100) * (step / 12));
-  for (let m = step; m <= p.months; m += step) out.push({ date: addMonths(p.start, m), n: each, last: m + step > p.months });
+    for (let m = step; m < p.months + step; m += step) out.push({ date: addMonths(p.start, Math.min(m, p.months)), n: r2(p.principal * (p.rate / 100) * ((Math.min(m, p.months) - m + step) / 12)), last: m >= p.months });
   return out;
 }
 

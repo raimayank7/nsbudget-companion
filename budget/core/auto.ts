@@ -16,6 +16,7 @@
    paise, topupHow), never above topupCap when one is set. Each step is rounded to the rupee, the way fund houses do. */
 import { addDays, addMonths, type ExtraOf } from './extras';
 import { fdCredits, fdMaturity, ppfYear, rdMaturity } from './interest';
+import { today } from './money';
 import { RuleError, type Entry, type EntryFields } from './model';
 import { earn, employerBenefit, move, payLoan, spend, type When } from './rules';
 
@@ -30,8 +31,10 @@ export type Auto = {
   topup?: number; topupHow?: 'percent' | 'amount'; topupEvery?: number; topupCap?: number;
   /* the rise comes every year in this month (school fees in April, a salary rise in April) instead of counting from the start */
   topupMonth?: number;
+  /* rise: years already added to the bill. Kept here so it travels with the bill in backups. */
+  risen?: number;
   /* dates left out, and a pause between two dates (both included) */
-  skip?: string[]; pauseFrom?: string; pauseTo?: string;
+  skip?: string[]; pauseFrom?: string; pauseTo?: string; /* keys (item:date) of its entries deleted forever */ gone?: string[];
   /* SIP goal check: the amount aimed for and the expected return (% a year, times 100) */
   goal?: number; ret?: number;
   /* doc: remind this many days before end (the expiry); months = renewed every so many months
@@ -82,8 +85,15 @@ export function nextOf(a: Auto, now = today()): { date: string; amount: number }
   return date ? { date, amount: amountOn(a, date) } : null;
 }
 
+/* A new pause replaces the old one, so the dates the old one has already left out are kept as skipped dates. */
+export function withPause(a: Auto, from: string, to: string, now = today()): Auto {
+  const old = a.pauseFrom ? datesOf(a, now).filter((d) => d >= a.pauseFrom! && (!a.pauseTo || d <= a.pauseTo)) : [];
+  const skip = [...new Set([...(a.skip ?? []), ...old])].sort().slice(-200);
+  return { ...a, pauseFrom: from, pauseTo: to, ...(skip.length ? { skip } : {}) };
+}
+
 export const TAG = 'auto';
-const today = (): string => new Date().toISOString().slice(0, 10);
+
 const r = (x: Auto): number => (x.rate ?? 0) / 100;   /* rate is saved times 100: 7.25% is 725 */
 
 /* The balance of one account at the end of each day, from its entries. */
@@ -172,28 +182,37 @@ export function dueOf(x: ExtraOf<'auto'>, entries: Entry[], now = today()): Due[
       add(d, () => a.kind === 'pf' ? employerBenefit(w(d, a.name), a.account, a.other ?? '', n) : a.flow === 'in' ? earn(w(d, a.name), a.account, a.other ?? '', n)
         : a.flow === 'move' ? move(w(d, a.name), a.account, a.other ?? '', n) : spend(w(d, a.name), a.account, [{ account: a.other ?? '', amount: n }]), a.name);
     }
-  } else if (a.how === 'move' || a.how === 'emi') {
+  } else if ((a.how === 'move' || a.how === 'emi') && a.other) {
     const months = a.months || 600;
     const bal = balances(entries, a.account);
+    /* principal of EMIs worked out in this run that are not saved yet */
+    const have = new Set(entries.map((e) => e.due));
+    let pending = 0;
     for (let k = 0; k < months; k++) {
       const d = onDay(addMonths(a.start, k).slice(0, 7), a.day ?? +a.start.slice(8));
       if (d > now) break;
       if (a.how === 'move') add(d, () => move(w(d, a.name), a.other ?? '', a.account, amountOn(a, d)), a.name);
       else add(d, () => {
-        const owed = Math.max(0, -bal(addDays(d, -1)));
+        const owed = Math.max(0, -bal(addDays(d, -1)) - pending);
         const interest = Math.min(a.amount ?? 0, Math.round((owed * r(a)) / 1200));
         const paid = Math.min(a.amount ?? 0, owed + interest);
         if (!paid) return null;
-        return payLoan(w(d, 'EMI'), a.other ?? '', a.account, paid, interest ? { principal: paid - interest, costs: [{ account: a.into ?? '', amount: interest }] } : { principal: paid, costs: [] });
+        const fields = payLoan(w(d, 'EMI'), a.other ?? '', a.account, paid, interest ? { principal: paid - interest, costs: [{ account: a.into ?? '', amount: interest }] } : { principal: paid, costs: [] });
+        if (!have.has(`${x.id}:${d}`)) pending += paid - interest;
+        return fields;
       }, 'EMI');
     }
   } else if (a.how === 'value') {
     const bal = balances(entries, a.account);
+    /* years worked out now but not yet saved as entries, so the next year starts from what is left */
+    const have = new Set(entries.map((e) => e.due));
+    let pending = 0;
     for (let y = 1; y < 60; y++) {
       const d = addMonths(a.start, 12 * y);
       if (d > now) break;
       add(d, () => {
-        const v = Math.round((Math.max(0, bal(addDays(d, -1))) * r(a)) / 100);
+        const v = Math.round((Math.max(0, bal(addDays(d, -1)) - pending) * r(a)) / 100);
+        if (!have.has(`${x.id}:${d}`)) pending += v;
         return v > 0 ? lose(w(d, 'Value lost this year'), a.account, a.other ?? '', v) : null;
       }, 'Value lost');
     }
@@ -208,8 +227,12 @@ function lose(w: When, thing: string, expense: string, amount: number): EntryFie
 
 /* The entries to add now: every item's due dates that have no entry yet (an entry moved to Trash also counts, so it is not added again). */
 export function toAdd(autos: ExtraOf<'auto'>[], entries: Entry[], now = today()): { auto: ExtraOf<'auto'>; due: Due }[] {
-  const have = new Set(entries.map((e) => e.due).filter(Boolean));
-  return autos.filter((x) => x.state === 'live').flatMap((x) => dueOf(x, entries, now).filter((d) => d.fields && !have.has(d.fields.due)).map((due) => ({ auto: x, due })));
+  const have = new Set([...entries.map((e) => e.due).filter(Boolean), ...autos.flatMap((x) => x.data.gone ?? [])]);
+  /* monthly or rarer items add once a month at most, so a changed day does not add past months again */
+  const month = (due: string): string => due.slice(0, -3);
+  const months = new Set([...have].map(month));
+  const monthly = (a: Auto): boolean => a.how === 'move' || a.how === 'emi' || (a.how === 'regular' && a.every !== 'week');
+  return autos.filter((x) => x.state === 'live').flatMap((x) => dueOf(x, entries, now).filter((d) => d.fields && !have.has(d.fields.due) && !(monthly(x.data) && months.has(month(d.fields.due)))).map((due) => ({ auto: x, due })));
 }
 
 /* Reminders for Home: card bills, salary day, FD maturing in a week, and the yearly rise of a bill. */

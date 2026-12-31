@@ -8,13 +8,13 @@ export type Read = { words: string; from?: string; to?: string; least?: number; 
 
 const DATE = /\b(today|yesterday|this week|past week|last week|last 7 days|this month|last month|this year|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b/i;
 const num = (s: string): number => {
-  const m = /^([\d,]*\.?\d+)\s*(k|thousand|l|lakh|lac)?$/i.exec(s.trim());
+  const m = /^([\d,]*\.?\d+)\s*(k|thousand|l|lakhs?|lacs?)?$/i.exec(s.trim());
   if (!m) return NaN;
   const n = Number(m[1]!.replace(/,/g, ''));
   const k = (m[2] ?? '').toLowerCase();
   return Math.round(n * (k.startsWith('k') || k === 'thousand' ? 1000 : k.startsWith('l') ? 100000 : 1) * 100);
 };
-const AMT = String.raw`(?:rs\.?|₹|inr)?\s*([\d,]*\.?\d+\s*(?:k|thousand|lakh|lac|l)?)\b`;
+const AMT = String.raw`(?:rs\.?|₹|inr)?\s*([\d,]*\.?\d+\s*(?:k|thousand|lakhs?|lacs?|l)?)\b`;
 
 export function readSearch(text: string, today: string, categories: Named[]): Read | null {
   let t = ' ' + text.toLowerCase() + ' ';

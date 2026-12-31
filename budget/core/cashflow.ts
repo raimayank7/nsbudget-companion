@@ -32,7 +32,7 @@ export function flowsOf(bills: BillDate[], extras: Extra[], from: string, to: st
     if (a.how === 'emi') kind = 'emi';
     else if (a.how === 'move') kind = 'sip';
     else if (a.how === 'regular' && (a.flow ?? 'out') === 'out') kind = 'regular';
-    else if (a.how === 'regular' && a.flow === 'in') { kind = 'income'; sign = 1; }
+    else if (a.how === 'regular' && a.flow === 'in' && a.kind !== 'pf') { kind = 'income'; sign = 1; }
     if (!kind) continue;
     for (const d of datesOf(a, to)) {
       if (d < from || d <= now || paused(a, d)) continue;

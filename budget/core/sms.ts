@@ -51,7 +51,7 @@ export function readMessage(text: string): Message {
     if (date) break;
   }
   const last4 = (t.match(/\b(?:a\/?c|acct|account|card|ac)\b[^0-9]{0,20}?(?:[x*]+\s*)?(\d{3,6})\b/i)?.[1] ?? '').slice(-4);
-  const ref = t.match(/\b(?:upi\s*ref(?:erence)?|ref(?:erence)?|rrn|txn\s*id|utr)\b(?:\s*no\.?)?[\s:#.-]*([A-Za-z0-9]{6,22})/i)?.[1] ?? '';
+  const ref = t.match(/\b(?:upi\s*ref(?:erence)?|ref(?:erence)?|rrn|txn\s*id|utr)\b(?:[\s.]*(?:number|no)(?![a-z])\.?)?[\s:#.-]*([A-Za-z0-9]{6,22})/i)?.[1] ?? '';
   let payee = '';
   const pick = (re: RegExp): void => {
     if (payee) return;

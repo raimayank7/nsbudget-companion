@@ -97,7 +97,7 @@ export const everyday = (t: string): string => toEnglish(t).split(' ').map((w) =
 
 /* the sentence in the English words the readers know; numbers said in words become digits */
 export function toEnglish(said: string): string {
-  const toks = digits(said).toLowerCase().replace(/[₹,]/g, ' ').split(/[\s?.!।]+/).filter(Boolean);
+  const toks = digits(said).toLowerCase().replace(/(\d),(?=\d)/g, '$1').replace(/[₹,]/g, ' ').split(/[\s?.!।]+/).filter(Boolean);
   const out: string[] = [];
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i]!, two = t + ' ' + (toks[i + 1] ?? '');
@@ -144,4 +144,5 @@ export function hindiRoles(said: string, names: { id: string; name: string }[]):
 export const PERIOD_WORDS: Record<string, { hi: string; hinglish: string }> = {
   'today': { hi: 'आज', hinglish: 'aaj' }, 'yesterday': { hi: 'कल', hinglish: 'kal' }, 'in the last 7 days': { hi: 'पिछले 7 दिनों में', hinglish: 'pichhle 7 din mein' },
   'last month': { hi: 'पिछले महीने', hinglish: 'pichhle mahine' }, 'this year': { hi: 'इस साल', hinglish: 'is saal' }, 'this month': { hi: 'इस महीने', hinglish: 'is mahine' },
+  'last year': { hi: 'पिछले साल', hinglish: 'pichhle saal' },
 };

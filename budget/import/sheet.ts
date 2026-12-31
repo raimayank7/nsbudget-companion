@@ -33,7 +33,7 @@ const HEAD: [Field, RegExp][] = [
   ['tags', /^(tags?|labels?|project|trip|event)$/],
 ];
 const clean = (v: unknown): string => String(v ?? '').replace(/\s+/g, ' ').trim();
-const key = (s: string): string => s.toLowerCase().replace(/[^a-z0-9ऀ-ൿ]+/g, '');
+export const nameKey = (s: string): string => s.toLowerCase().replace(/[^a-z0-9ऀ-ൿ]+/g, '');
 
 /* The heading row (one of the first 20) and which column is which. */
 export function findColumns(rows: unknown[][]): { head: number; cols: Columns; names: string[] } {
@@ -58,7 +58,7 @@ export function findColumns(rows: unknown[][]): { head: number; cols: Columns; n
   const h = best.names;
   if (best.cols.to === undefined) {
     const acc = h.map((x, i) => [x.toLowerCase(), i] as const).filter(([x]) => /^accounts?$/.test(x)).map(([, i]) => i);
-    if (acc.length > 1) best.cols.to = acc[1];
+    if (acc.length > 1 && rows.slice(best.head + 1).some((r) => /[^\d\s.,₹()+-]/.test(clean(r?.[acc[1]!])))) best.cols.to = acc[1];
   }
   return { head: best.head, cols: best.cols, names: best.names };
 }
@@ -98,11 +98,12 @@ export function readLines(rows: unknown[][], head: number, cols: Columns): Sheet
     let amount = num(at(r, 'amount'));
     const o = num(at(r, 'out')), i = num(at(r, 'in'));
     let dir = typeOf(clean(at(r, 'type')));
+    if (!dir) dir = typeOf(/(dr|cr)\.?$/i.exec(clean(at(r, 'amount')))?.[1] ?? '');
     if (!(amount > 0 || amount < 0)) {
       if (o > 0) { amount = o; if (!dir) dir = 'out'; } else if (i > 0) { amount = i; if (!dir) dir = 'in'; }
     }
     if (!clean(rawDate) && !(amount > 0 || amount < 0)) return;
-    if (/^(total|grand total|sum|balance)/i.test(clean(r.find((c) => clean(c)) ?? ''))) return;
+    if (!date && /^(total|grand total|sum|balance)\b/i.test(clean(r.find((c) => clean(c)) ?? ''))) return;
     /* no type: a minus amount is money out; plus is money in when the sheet has minus amounts, else money out (most sheets list spending) */
     if (!dir) dir = amount < 0 || !signed ? 'out' : 'in';
     const paise = Math.round(Math.abs(amount) * 100);
@@ -134,12 +135,12 @@ export function guessType(name: string): AccountType {
 
 export function nameChoices(lines: SheetLine[], accounts: Account[]): NameChoice[] {
   const live = accounts.filter((a) => a.state === 'live');
-  const byName = (types: (a: Account) => boolean, name: string): Account | undefined => live.find((a) => types(a) && key(a.name) === key(name));
+  const byName = (types: (a: Account) => boolean, name: string): Account | undefined => live.find((a) => types(a) && nameKey(a.name) === nameKey(name));
   const own = (a: Account): boolean => groupOf(a.type) === 'own' || groupOf(a.type) === 'owe';
   const map = new Map<string, NameChoice>();
   const add = (name: string, kind: NameKind): void => {
     if (!name) return;
-    const k = kind + ':' + key(name);
+    const k = kind + ':' + nameKey(name);
     const had = map.get(k);
     if (had) { had.count++; return; }
     const hit = kind === 'account' ? byName(own, name) : byName((a) => a.type === (kind === 'out' ? 'expense' : 'income') || (kind === 'in' && a.type === 'expense'), name);

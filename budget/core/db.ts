@@ -289,8 +289,16 @@ class Work {
       if (await db.entries.where('accounts').equals(thing.id).count() || await db.values.where('account').equals(thing.id).count() || await db.extras.where('accounts').equals(thing.id).count()) {
         throw new RuleError('Something in Trash still uses this account. Delete that forever first.');
       }
+      /* Notes and the other optional tools keep a link that usesOf leaves out: clear it so no item points at a missing account. */
+      for (const x of await db.extras.filter((x) => (x.data as { account?: string }).account === thing.id).toArray()) await db.extras.put({ ...x, data: { ...x.data, account: '' } } as Extra);
       await db.accounts.delete(thing.id);
-    } else if (item === 'entry') await db.entries.delete(thing.id);
+    } else if (item === 'entry') {
+      await db.entries.delete(thing.id);
+      /* Remember the date of an automatic entry, so it is never added again. rev stays: the item may be purged in this same save. */
+      const due = (thing as Entry).due;
+      const auto = due ? await db.extras.get(due.slice(0, due.lastIndexOf(':'))) : undefined;
+      if (auto?.kind === 'auto') await db.extras.put({ ...auto, data: { ...auto.data, gone: [...(auto.data.gone ?? []), due] } });
+    }
     else if (item === 'extra') {
       /* A bill's date marks mean nothing without the bill, so they are deleted with it. */
       if ((thing as Extra).kind === 'repeat') {
@@ -552,7 +560,9 @@ export async function checkTotals(): Promise<{ entries: number; wrong: number }>
 
 export async function readAll(): Promise<BackupData> {
   const data = await readBudget();
-  const files = await filesForBackup();
+  /* A file left by an entry that was deleted forever is not put in the backup: the restore check would refuse all of it. */
+  const owners = new Set([...data.entries.map((x) => x.id), ...data.extras.filter((x) => x.kind === 'auto').map((x) => x.id)]);
+  const files = (await filesForBackup()).filter((f) => owners.has(f.entry));
   return files.length ? { ...data, version: 3, files } : data;
 }
 async function readBudget(): Promise<BackupData> {
@@ -585,6 +595,12 @@ export async function replaceAll(data: BackupData): Promise<void> {
     await db.history.bulkPut(data.history);
     await db.saves.bulkAdd(data.saves);
   });
+  /* a restored bill brings its own count of rises: forget what this device remembered for it */
+  const rises = await getDevice<Record<string, number>>('auto-rises');
+  if (rises) {
+    for (const x of data.extras) if (x.kind === 'auto' && x.data.risen !== undefined) delete rises[x.id];
+    await setDevice('auto-rises', rises);
+  }
   filesChanged();
   tellSaved('all');
 }

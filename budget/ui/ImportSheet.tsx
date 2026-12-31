@@ -8,7 +8,7 @@ import { groupOf, SORT, type Account, type AccountType } from '../core/model';
 import { showDate, showMoney } from '../core/money';
 import { entriesBetween, type Overview } from '../core/read';
 import { CannotRead, sheetsOf } from '../import/files';
-import { Sheet, type Columns, type Field, type NameChoice, type SheetLine } from '../import/sheet';
+import { nameKey, Sheet, type Columns, type Field, type NameChoice, type SheetLine } from '../import/sheet';
 import { Busy, count, go, Problem, saved, say, useJob } from './kit';
 
 const PAGE = 100;
@@ -118,7 +118,7 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
     const byId = new Map(view.accounts.map((a) => [a.id, a] as const));
     const made = { accounts: 0, cats: 0 };
     for (const n of names) {
-      const k = n.kind + ':' + n.name.toLowerCase();
+      const k = n.kind + ':' + nameKey(n.name);
       if (n.to !== 'new') { ids.set(k, n.to); continue; }
       const id = newId();
       const fields = { name: n.name.slice(0, 80), type: n.type, currency, from: '', locked: false, hidden: false, note: 'Added by an import' };
@@ -127,7 +127,7 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
       ids.set(k, id);
       if (n.kind === 'account') made.accounts++; else made.cats++;
     }
-    const idOf = (kind: 'account' | 'out' | 'in', name: string): string => ids.get(kind + ':' + name.toLowerCase()) ?? '';
+    const idOf = (kind: 'account' | 'out' | 'in', name: string): string => ids.get(kind + ':' + nameKey(name)) ?? '';
     for (const l of list) {
       const from = l.account ? idOf('account', l.account) : fallback;
       const other = l.dir === 'move' ? idOf('account', l.other) : l.other ? idOf(l.dir, l.other) || SORT : SORT;

@@ -71,7 +71,9 @@ export function plan(lines: Line[], c: Context): Plan[] {
   const own = c.accounts.filter((a) => a.state === 'live' && a.id !== c.account.id && (groupOf(a.type) === 'own' || groupOf(a.type) === 'owe'));
   const cash = own.find((a) => a.type === 'cash')?.id ?? '';
   const cards = own.filter((a) => a.type === 'card');
-  const knownBy = new Map(c.known.filter((k) => k.account).map((k) => [Payee.core(k.name) as string, k] as const));
+  /* core() keeps Latin letters only: other names are matched as written, and no name matches nothing. */
+  const nameKey = (name: string): string => (Payee.core(name) as string) || name.trim().toLowerCase();
+  const knownBy = new Map(c.known.filter((k) => k.account && nameKey(k.name)).map((k) => [nameKey(k.name), k] as const));
   /* Each saved entry can be the match for one line only. */
   const used = new Set<number>();
   const isDup = (date: string, value: number): boolean => {
@@ -96,7 +98,7 @@ export function plan(lines: Line[], c: Context): Plan[] {
       const g = groupOf(a.type);
       return g === 'own' || g === 'owe' ? a.id !== c.account.id : dir === 'out' ? a.type === 'expense' : a.type === 'income' || a.type === 'expense';
     };
-    const k = knownBy.get(Payee.core(payee) as string) ?? (found.core ? knownBy.get(found.core) : undefined);
+    const k = knownBy.get(nameKey(payee)) ?? (found.core ? knownBy.get(found.core) : undefined);
     if (k && fits(k.account)) {
       other = k.account;
       why = 'known';

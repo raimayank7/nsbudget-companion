@@ -23,8 +23,9 @@ export function periodOf(t: string, today: string): Period {
   const month = today.slice(0, 8) + '01';
   if (/\btoday\b/i.test(t)) return { from: today, to: today, words: 'today' };
   if (/\byesterday\b/i.test(t)) { const y = addDays(today, -1); return { from: y, to: y, words: 'yesterday' }; }
-  if (/\b(this|last 7 days|past) week\b|\blast 7 days\b/i.test(t)) return { from: addDays(today, -6), to: today, words: 'in the last 7 days' };
+  if (/\b(this|last|past) week\b|\blast 7 days\b/i.test(t)) return { from: addDays(today, -6), to: today, words: 'in the last 7 days' };
   if (/\blast month\b/i.test(t)) { const to = addDays(month, -1); return { from: to.slice(0, 8) + '01', to, words: 'last month' }; }
+  if (/\blast year\b/i.test(t)) { const y = Number(today.slice(0, 4)) - 1; return { from: y + '-01-01', to: y + '-12-31', words: 'last year' }; }
   if (/\b(this|current) year\b/i.test(t)) return { from: today.slice(0, 5) + '01-01', to: today, words: 'this year' };
   /* a month by name: the latest one that has started ("petrol in March" in December = this year's March) */
   const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
