@@ -13,10 +13,10 @@ export async function budgetCode(budgetId: string): Promise<string> {
   return `NSBG-${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
 }
 
-/* The last letter checks the other eleven, so a mistyped or made-up ID is found at once (the same rule as NSBiz, with 13 for NSBudget). */
+/* The last letter checks the other eleven, so a mistyped or made-up ID is found at once (13 for NSBudget; the Key Maker uses the same rule). */
 export function checkLetter(s11: string): string {
   let n = 13;
-  for (let i = 0; i < 11; i++) n += LETTERS.indexOf(s11[i]!) * (i + 1);
+  for (let i = 0; i < 11; i++) n += LETTERS.indexOf(s11[i]!) * (2 * i + 1);   /* odd weights: no single wrong letter can give the same check */
   return LETTERS[n % 32]!;
 }
 export function validCode(code: string): boolean {
