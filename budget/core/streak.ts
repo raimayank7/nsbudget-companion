@@ -17,12 +17,22 @@ export function streakOf(dates: Iterable<string>, today: string, rest = REST_DAY
   const states = new Map<string, Day['state']>();
   let run = 0, best = 0, since = '';
   const used = new Map<string, number>();
+  /* whether rest days can carry the run over the whole gap: none are spent on a gap that ends the streak anyway */
+  const covers = (from: string): boolean => {
+    const need = new Map<string, number>();
+    for (let d = from; d < today && !done.has(d); d = addDays(d, 1)) {
+      const m = d.slice(0, 7);
+      need.set(m, (need.get(m) ?? 0) + 1);
+      if ((used.get(m) ?? 0) + need.get(m)! > rest) return false;
+    }
+    return true;
+  };
   if (sorted.length) {
     for (let d = sorted[0]!; d <= today; d = addDays(d, 1)) {
       if (done.has(d)) { if (!run) since = d; run++; best = Math.max(best, run); states.set(d, 'done'); continue; }
       if (d === today) { states.set(d, 'today'); continue; }
       const month = d.slice(0, 7);
-      if (run > 0 && (used.get(month) ?? 0) < rest) { used.set(month, (used.get(month) ?? 0) + 1); states.set(d, 'rest'); continue; }
+      if (run > 0 && (used.get(month) ?? 0) < rest && covers(d)) { used.set(month, (used.get(month) ?? 0) + 1); states.set(d, 'rest'); continue; }
       run = 0;
       states.set(d, 'missed');
     }

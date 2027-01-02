@@ -22,11 +22,15 @@ export function CalculatorButton({ value, set, currency, label, pad = 0 }: { val
     setFirst(true);
     setOpen(true);
   }, [pad]);
+  /* the dialog focuses its first button, Close, so Enter after a typed sum would throw the sum away */
+  const sum = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) sum.current?.focus({ preventScroll: true }); }, [open]);
   const answer = workOut(text, currency);
   const add = (k: string): void => {
     buzz(5);
     setText((t) => {
-    if (/[+−×÷]/.test(k)) return !t ? '' : /[+−×÷]$/.test(t) ? t.slice(0, -1) + k : t + k;
+    /* "5." then + gives "5+" */
+    if (/[+−×÷]/.test(k)) return !t ? '' : /[+−×÷.]$/.test(t) ? t.slice(0, -1) + k : t + k;
     if (k === '.' && /\.\d*$/.test(t)) return t;
     if (k === '.' && !/\d$/.test(t)) return t + '0.';
     return t.length < 50 ? t + k : t;
@@ -61,7 +65,7 @@ export function CalculatorButton({ value, set, currency, label, pad = 0 }: { val
             use();
           }
         }}>
-            <div className="sum" role="status"><span data-sum-text>{text || '0'}</span><strong>{answer !== null && isSum(text) ? `= ${symbol(currency)}${plainMoney(answer, currency)}` : ''}</strong></div>
+            <div className="sum" role="status" tabIndex={-1} ref={sum}><span data-sum-text>{text || '0'}</span><strong>{answer !== null && isSum(text) ? `= ${symbol(currency)}${plainMoney(answer, currency)}` : ''}</strong></div>
             <div className="keys">
               <button type="button" className="wide-key" onClick={() => setText('')}>Clear</button>
               <button type="button" className="wide-key" onClick={() => setText((t) => t.slice(0, -1))}><Delete size={22} aria-hidden="true" /><span className="sr">Delete one</span></button>

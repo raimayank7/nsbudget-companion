@@ -2,11 +2,11 @@
    is due each time NSBudget opens or comes back, as one change with Undo; Home shows the reminders. */
 import { Bell, BellRing, Repeat } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { withPause, amountOn, nextOf, reachDate, toAdd, remindersOf, type Auto, type AutoHow } from '../core/auto';
+import { withPause, amountOn, datesOf, nextOf, reachDate, toAdd, remindersOf, type Auto, type AutoHow } from '../core/auto';
 import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db';
 import type { ExtraOf } from '../core/extras';
-import { groupOf, type Account, type Entry, PlainError } from '../core/model';
-import { readMoney, showDate, showMoney, today } from '../core/money';
+import { checkRules, groupOf, type Account, type Entry, type EntryFields, PlainError } from '../core/model';
+import { plainMoney, readMoney, showDate, showMoney, today } from '../core/money';
 import { addDays, addMonths } from '../core/extras';
 import { EmptyPicture } from './Friendly';
 import { SubsFound } from './Subs';
@@ -24,34 +24,49 @@ async function entriesFor(autos: ExtraOf<'auto'>[]): Promise<Entry[]> {
   return [...new Map([...onAccounts, ...added.flat()].map((e) => [e.id, e])).values()];
 }
 
+/* Whole calendar years from start to now, so the first anniversary counts on its own day. */
+export function yearsSince(start: string, now: string): number {
+  const n = +now.slice(0, 4) - +start.slice(0, 4);
+  return addMonths(start, 12 * n) > now ? n - 1 : n;
+}
+
+/* A rate or percent typed as a number, such as 7.5. '7,5' is not read as 7. */
+const percentOfText = (t: string): number => (/^\s*(\d+(\.\d*)?|\.\d+)\s*%?\s*$/.test(t) ? Math.round(parseFloat(t) * 100) : NaN);
+
 /* Adds what is due, once when NSBudget opens and when it comes back. */
 export function useAutoRunner(view: Overview): void {
   useEffect(() => {
     let busy = false;
-    const run = async (): Promise<void> => {
-      if (busy || document.visibilityState !== 'visible') return;
-      busy = true;
-      try {
-        const autos = autosOf(view).filter((x) => x.data.on);
+    const add = async (): Promise<void> => {
+        /* read again here: another run (or another tab) may have just saved */
+        const extras = (await db.extras.where('kind').anyOf('auto', 'repeat').toArray()).filter((x) => x.state === 'live');
+        const autos = extras.filter((x): x is ExtraOf<'auto'> => x.kind === 'auto' && x.data.on);
         if (!autos.length) return;
-        const due = toAdd(autos, await entriesFor(autos));
+        /* one entry the rules refuse must not stop all the others */
+        const accounts = new Map((await db.accounts.toArray()).map((a) => [a.id, a]));
+        const allowed = (f: EntryFields): boolean => { try { checkRules(f, (id) => accounts.get(id), view.settings.currency); return true; } catch { return false; } };
+        const due = toAdd(autos, await entriesFor(autos)).filter((d) => allowed(d.due.fields!));
         const commands: Command[] = due.map((d) => ({ do: 'entry.add', id: newId(), fields: d.due.fields! }));
         /* a bill that goes up every year: once per new year since it started */
         const rises = (await getDevice<Record<string, number>>('auto-rises')) ?? {};
+        const raised = new Set<string>();
         for (const x of autos.filter((y) => y.data.how === 'rise' && y.data.repeat)) {
-          const years = Math.floor((Date.parse(today()) - Date.parse(x.data.start)) / (365.25 * 864e5));
+          const years = yearsSince(x.data.start, today());
           const done = x.data.risen ?? rises[x.id] ?? 0;   /* the count kept with the data wins, so a restored backup is raised correctly */
-          const bill = view.extras.find((y): y is ExtraOf<'repeat'> => y.kind === 'repeat' && y.id === x.data.repeat && y.state === 'live');
+          const bill = extras.find((y): y is ExtraOf<'repeat'> => y.kind === 'repeat' && y.id === x.data.repeat);
           if (!bill) continue;
           const risen = Math.max(years, done, 0);
           if (x.data.risen !== risen) commands.push({ do: 'extra.edit', id: x.id, rev: x.rev, fields: { kind: 'auto', data: { ...x.data, risen } } });
           if (years <= done) continue;
+          rises[x.id] = years;
+          /* two items on one bill raise it once */
+          if (raised.has(bill.id)) continue;
+          raised.add(bill.id);
           const k = (1 + (x.data.rate ?? 0) / 10000) ** (years - done);
           const lines = bill.data.entry.lines.map((l) => ({ ...l, amount: Math.round(l.amount * k), value: Math.round(l.value * k) }));
           const fix = lines.reduce((n, l) => n + l.value, 0);
           if (fix) { lines[0]!.value -= fix; lines[0]!.amount -= fix; }
           commands.push({ do: 'extra.edit', id: bill.id, rev: bill.rev, fields: { kind: 'repeat', data: { ...bill.data, entry: { ...bill.data.entry, lines } } } });
-          rises[x.id] = years;
         }
         if (!commands.length) return;
         const batch = newId();
@@ -59,6 +74,14 @@ export function useAutoRunner(view: Overview): void {
         await setDevice('auto-rises', rises);
         const added = commands.filter((c) => !(c.do === 'extra.edit' && c.fields.kind === 'auto')).length;
         if (added) say(`${count(added, 'change')} added by NSBudget (recurring entries). Check them in Entries.`, batch);
+    };
+    /* one run at a time, also across two open tabs, so nothing is added twice */
+    const run = async (): Promise<void> => {
+      if (busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      try {
+        if (navigator.locks) await navigator.locks.request('nsbudget-auto-add', add);
+        else await add();
       } catch { /* the next start tries again */ } finally { busy = false; }
     };
     void run();
@@ -107,15 +130,15 @@ type Form = { pick: number; name: string; account: string; other: string; into: 
   goal: string; ret: string; id: string; rev: string };
 const blank = (): Form => ({ pick: 0, name: '', account: '', other: '', into: '', rate: '', amount: '', months: '12', day: '', due: '', start: today(), end: '', payout: 'cumulative', repeat: '',
   flow: 'out', every: 'month', topHow: '', top: '', topEvery: '12', topCap: '', topMonth: '', goal: '', ret: '', id: '', rev: '' });
-const plainMoney = (n?: number): string => (n ? String(n / 100) : '');
+const boxMoney = (n: number | undefined, currency: string): string => (n ? plainMoney(n, currency).replace(/\.0+$/, '') : '');
 
 /* The form filled from a saved item, to change it. */
-function formOf(x: ExtraOf<'auto'>): Form {
+function formOf(x: ExtraOf<'auto'>, currency: string): Form {
   const a = x.data;
-  return { ...blank(), pick: kindOf(a), name: a.name, account: a.account, other: a.other ?? '', into: a.into ?? '', rate: pct(a.rate), amount: plainMoney(a.amount), months: String(a.months ?? 12),
+  return { ...blank(), pick: kindOf(a), name: a.name, account: a.account, other: a.other ?? '', into: a.into ?? '', rate: pct(a.rate), amount: boxMoney(a.amount, currency), months: String(a.months ?? 12),
     day: a.day ? String(a.day) : '', due: a.due ? String(a.due) : '', start: a.start, end: a.end ?? '', payout: a.payout ?? 'cumulative', repeat: a.repeat ?? '', flow: a.flow ?? 'out', every: a.every ?? 'month',
-    topHow: a.topup ? a.topupHow ?? 'percent' : '', top: a.topup ? (a.topupHow === 'amount' ? plainMoney(a.topup) : pct(a.topup)) : '', topEvery: String(a.topupEvery ?? 12), topCap: plainMoney(a.topupCap), topMonth: a.topupMonth ? String(a.topupMonth) : '',
-    goal: plainMoney(a.goal), ret: pct(a.ret), id: x.id, rev: x.rev };
+    topHow: a.topup ? a.topupHow ?? 'percent' : '', top: a.topup ? (a.topupHow === 'amount' ? boxMoney(a.topup, currency) : pct(a.topup)) : '', topEvery: String(a.topupEvery ?? 12), topCap: boxMoney(a.topupCap, currency), topMonth: a.topupMonth ? String(a.topupMonth) : '',
+    goal: boxMoney(a.goal, currency), ret: pct(a.ret), id: x.id, rev: x.rev };
 }
 
 export function AutoPage({ view }: { view: Overview }) {
@@ -123,7 +146,7 @@ export function AutoPage({ view }: { view: Overview }) {
   const [del, setDel] = useState<{ x: ExtraOf<'auto'>; n: number } | null>(null);
   const [pause, setPause] = useState<{ id: string; from: string; to: string } | null>(null);
   /* "Make this recurring" from an entry: #/recurring?from=<entry id> */
-  const fromEntry = (from: string): void => {
+  const fromEntry = (from: string, every: NonNullable<Auto['every']> = 'month'): void => {
     void db.entries.get(from).then((e) => {
       if (!e) return;
       const own = (id: string): boolean => { const t = view.byId.get(id)?.type; return !!t && (groupOf(t) === 'own' || groupOf(t) === 'owe'); };
@@ -132,8 +155,13 @@ export function AutoPage({ view }: { view: Overview }) {
       const flow: Form['flow'] = e.kind === 'income' ? 'in' : e.kind === 'transfer' ? 'move' : 'out';
       const account = flow === 'in' ? e.lines.find((l) => l.value > 0 && own(l.account))?.account ?? '' : minus?.account ?? '';
       const other = flow === 'in' ? e.lines.find((l) => l.value < 0 && !own(l.account))?.account ?? '' : plus?.account ?? '';
-      const amount = flow === 'in' ? -(e.lines.find((l) => l.account === other)?.value ?? 0) : plus?.value ?? 0;
-      setF({ ...blank(), pick: 0, flow, account, other, amount: plainMoney(amount), name: e.payee || view.byId.get(other)?.name || '', day: String(+e.date.slice(8)), start: addMonths(e.date, 1) });
+      /* spending split over several categories: the whole spend, under the largest one */
+      const spends = e.lines.filter((l) => l.value > 0 && view.byId.get(l.account)?.type === 'expense');
+      const split = flow === 'out' && spends.length > 1;
+      const amount = flow === 'in' ? -(e.lines.find((l) => l.account === other)?.value ?? 0) : split ? spends.reduce((n, l) => n + l.value, 0) : plus?.value ?? 0;
+      const start = every === 'week' ? addDays(e.date, 7) : addMonths(e.date, every === 'quarter' ? 3 : every === 'half' ? 6 : every === 'year' ? 12 : 1);
+      setF({ ...blank(), pick: 0, flow, account, other, every, amount: boxMoney(amount, view.settings.currency), name: e.payee || view.byId.get(other)?.name || '', day: String(+e.date.slice(8)), start });
+      if (split) say(`This entry had ${spends.length} categories. The whole amount is put under ${view.byId.get(other)?.name ?? 'one'}; change it if needed.`);
       requestAnimationFrame(() => document.getElementById('au-h')?.scrollIntoView({ block: 'start' }));
     });
   };
@@ -173,8 +201,14 @@ export function AutoPage({ view }: { view: Overview }) {
   );
   const save = (): void => void job.run('Saving…', async () => {
     if (!f) return;
-    const rate = f.rate ? Math.round(parseFloat(f.rate) * 100) : 0;
-    const amount = f.amount ? readMoney(f.amount, currency) ?? 0 : 0;
+    const usesRate = k.how === 'interest' || k.how === 'emi' || k.how === 'value' || k.how === 'rise';
+    const rate = usesRate && f.rate ? percentOfText(f.rate) : 0;
+    if (Number.isNaN(rate)) throw new PlainError('Type the rate as a number, such as 7.5.');
+    const read = f.amount ? readMoney(f.amount, currency) : 0;
+    /* the amount box is not shown for every kind */
+    const needs = k.how === 'regular' || k.how === 'move' || k.how === 'emi' || k.kind === 'fd' || k.kind === 'rd';
+    if (needs && !read) throw new PlainError(f.amount ? 'Type the amount as a number, such as 5000.' : 'Type the amount.');
+    const amount = read ?? 0;
     const data: Auto = { name: f.name.trim() || k.name, how: k.how, account: f.account, on: true, start: f.start };
     const was = f.id ? autos.find((x) => x.id === f.id)?.data : undefined;
     if (was) { data.on = was.on; if (was.skip?.length) data.skip = was.skip; if (was.gone?.length) data.gone = was.gone; if (was.pauseFrom) { data.pauseFrom = was.pauseFrom; if (was.pauseTo) data.pauseTo = was.pauseTo; } }
@@ -183,7 +217,10 @@ export function AutoPage({ view }: { view: Overview }) {
     if (f.into) data.into = f.into;
     if (rate) data.rate = rate;
     if (amount) data.amount = amount;
-    if (['fd', 'rd'].includes(k.kind ?? '') || k.how === 'move' || k.how === 'emi') data.months = Math.max(0, parseInt(f.months || '0', 10) || 0);
+    if (k.kind === 'fd' || k.kind === 'rd') {
+      data.months = parseInt(f.months.trim() || '12', 10);
+      if (!(data.months > 0)) throw new PlainError('Type the term in months.');
+    } else if (k.how === 'move' || k.how === 'emi') data.months = Math.max(0, parseInt(f.months || '0', 10) || 0);
     if (f.day) data.day = Math.min(31, Math.max(1, parseInt(f.day, 10)));
     if (f.due) data.due = Math.min(31, Math.max(1, parseInt(f.due, 10)));
     if (k.kind === 'fd') data.payout = f.payout;
@@ -194,12 +231,11 @@ export function AutoPage({ view }: { view: Overview }) {
       data.every = f.every;
       if (f.every === 'week') delete data.day;
       if (f.end) { if (f.end < f.start) throw new PlainError('The last date is before the first date.'); data.end = f.end; }
-      if (!amount) throw new PlainError('Type the amount.');
-      if (!data.other) throw new Error(f.flow === 'move' ? 'Choose where the money goes.' : f.flow === 'in' ? 'Choose the income category.' : 'Choose the spending category.');
+      if (!data.other) throw new PlainError(f.flow === 'move' ? 'Choose where the money goes.' : f.flow === 'in' ? 'Choose the income category.' : 'Choose the spending category.');
       if (f.flow === 'move' && data.other === data.account) throw new PlainError('Choose two different accounts.');
     }
     if ((k.how === 'move' || k.how === 'regular') && f.topHow && f.top) {
-      const n = f.topHow === 'amount' ? readMoney(f.top, currency) ?? 0 : Math.round(parseFloat(f.top) * 100);
+      const n = f.topHow === 'amount' ? readMoney(f.top, currency) ?? 0 : percentOfText(f.top);
       if (!(n > 0)) throw new PlainError('Type the top-up as a number.');
       if (f.topHow === 'percent' && n > 10000) throw new PlainError('The top-up can be at most 100%.');
       data.topup = n;
@@ -211,13 +247,23 @@ export function AutoPage({ view }: { view: Overview }) {
     }
     if (k.how === 'move' && f.goal) {
       const g = readMoney(f.goal, currency) ?? 0;
-      if (g > 0) { data.goal = g; if (f.ret) data.ret = Math.round(parseFloat(f.ret) * 100); }
+      if (g > 0) {
+        data.goal = g;
+        if (f.ret) { data.ret = percentOfText(f.ret); if (Number.isNaN(data.ret)) throw new PlainError('Type the expected return as a number, such as 12.'); }
+      }
     }
     if (k.kind === 'pf') { data.flow = 'in'; data.every = 'month'; }
     if ((k.how === 'rise' || k.how === 'salary') && !f.repeat) throw new PlainError('Choose the saved bill or salary.');
     if (k.how === 'rise' || k.how === 'salary') data.account = bills.find((b) => b.id === f.repeat)?.data.entry.lines[0]?.account ?? '';
     if (!data.account) throw new PlainError('Choose the account.');
     if ((k.how === 'move' || k.how === 'emi') && !data.other) throw new PlainError('Choose the account it is paid from.');
+    /* a loan is paid only with your own money */
+    const from = view.byId.get(data.other ?? '');
+    if (k.how === 'emi' && (!from || groupOf(from.type) !== 'own')) throw new PlainError('Choose the bank or cash account the EMI is paid from.');
+    if (k.how === 'card' && !(data.day && data.due)) throw new PlainError('Type the statement day and the due day.');
+    if (k.how === 'salary' && !data.day) throw new PlainError('Type the payday, such as 1.');
+    if ((k.how === 'rise' || k.how === 'value') && !rate) throw new PlainError('Type the percentage a year.');
+    if (k.how === 'rise' && autos.some((x) => x.id !== f.id && x.data.how === 'rise' && x.data.repeat === data.repeat)) throw new PlainError('This bill already goes up every year. Change that item instead.');
     if (k.how === 'interest' && !rate) throw new PlainError('Type the interest rate.');
     if (k.how === 'interest' && !data.other) throw new PlainError('Choose the income category for the interest (for example Interest).');
     const made: Command[] = [];
@@ -234,7 +280,12 @@ export function AutoPage({ view }: { view: Overview }) {
     refresh();
   });
   const stop = (x: ExtraOf<'auto'>, on: boolean): void => void job.run('', async () => {
-    saved(await apply(newId(), [{ do: 'extra.edit', id: x.id, rev: x.rev, fields: { kind: 'auto', data: { ...x.data, on } } }]));
+    /* dates that passed while it was stopped are not added when it starts again */
+    const a = x.data;
+    const missed = on && (a.how === 'regular' || a.how === 'move' || a.how === 'emi') ? datesOf(a, addDays(today(), -1)) : [];
+    const skip = [...new Set([...(a.skip ?? []), ...missed])].sort().slice(-200);
+    saved(await apply(newId(), [{ do: 'extra.edit', id: x.id, rev: x.rev, fields: { kind: 'auto', data: { ...a, on, ...(skip.length ? { skip } : {}) } } }]));
+    if (on && missed.length) say('Running again. Dates while it was stopped are not added.');
     refresh();
   });
   const change = (x: ExtraOf<'auto'>, data: Auto, text: string): void => void job.run('', async () => {
@@ -285,7 +336,7 @@ export function AutoPage({ view }: { view: Overview }) {
         {a.pauseFrom && (!a.pauseTo || a.pauseTo >= today()) ? <small data-paused>Paused from {showDate(a.pauseFrom)}{a.pauseTo ? ` to ${showDate(a.pauseTo)}` : ''}</small> : null}
         {a.goal ? <small data-goal>{(() => { const d = reachDate(a, view.worth.get(a.account)?.worth ?? view.balances.get(a.account) ?? 0); return d ? `Goal ${showMoney(a.goal, currency)}: about ${new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}` : `Goal ${showMoney(a.goal, currency)}: not within 50 years at this amount`; })()}</small> : null}</span>
         <span className="row tight">
-          <button type="button" data-edit onClick={() => { setDel(null); setF(formOf(x)); }}>Edit<span className="sr"> {a.name}</span></button>
+          <button type="button" data-edit onClick={() => { setDel(null); setF(formOf(x, currency)); }}>Edit<span className="sr"> {a.name}</span></button>
           <button type="button" onClick={() => stop(x, !a.on)}>{a.on ? 'Stop' : 'Start again'}<span className="sr"> {a.name}</span></button>
           {a.on && nx ? <button type="button" data-skip onClick={() => change(x, { ...a, skip: [...(a.skip ?? []), nx.date].slice(-200) }, `${showDate(nx.date)} will be skipped.`)}>Skip next<span className="sr"> {a.name}</span></button> : null}
           {a.how === 'regular' || a.how === 'move' || a.how === 'emi' ? (a.pauseFrom && (!a.pauseTo || a.pauseTo >= today())
@@ -336,7 +387,7 @@ export function AutoPage({ view }: { view: Overview }) {
             <div className="field"><label htmlFor="au-payout">Interest</label><select id="au-payout" name="aupayout" value={f.payout} onChange={(e) => set({ payout: e.target.value as Auto['payout'] })}><option value="cumulative">Added to the FD (paid at maturity)</option><option value="quarter">Paid out every quarter</option><option value="month">Paid out every month</option></select></div>
             {sel('into', f.payout === 'cumulative' ? 'At maturity, the money goes to' : 'Interest is paid into', f.into, money, (v) => set({ into: v }), 'Keep it in the FD')}</> : null}
           {k.kind === 'rd' ? <>{inp('amount', 'Monthly instalment')}{inp('months', 'Term in months', 'numeric')}{sel('into', 'Instalment paid from', f.into, money, (v) => set({ into: v }), 'Do not add the instalments')}</> : null}
-          {k.how === 'move' || k.how === 'emi' ? <>{inp('amount', k.how === 'emi' ? 'EMI amount' : 'Monthly amount')}{sel('other', 'Paid from', f.other, money, (v) => set({ other: v }))}{inp('day', 'Day of the month', 'numeric')}{inp('months', 'For how many months (0 = no end)', 'numeric')}</> : null}
+          {k.how === 'move' || k.how === 'emi' ? <>{inp('amount', k.how === 'emi' ? 'EMI amount' : 'Monthly amount')}{sel('other', 'Paid from', f.other, k.how === 'emi' ? money.filter((a) => groupOf(a.type) === 'own') : money, (v) => set({ other: v }))}{inp('day', 'Day of the month', 'numeric')}{inp('months', 'For how many months (0 = no end)', 'numeric')}</> : null}
           {k.how === 'emi' ? cat('into', 'Interest is spending on', 'expense', 'Loan interest') : null}
           {k.how === 'value' ? cat('other', 'The lost value is spending on', 'expense', 'Depreciation') : null}
           {k.how === 'card' ? <>{inp('day', 'Statement day of the month', 'numeric')}{inp('due', 'Due day of the month', 'numeric')}</> : null}
@@ -358,7 +409,7 @@ export function AutoPage({ view }: { view: Overview }) {
           <div className="row"><button type="button" className="main" onClick={save}>Save</button><button type="button" onClick={() => setF(null)}>Cancel</button></div>
         </section>
       )}
-      <SubsFound view={view} onTrack={(id) => { setDel(null); fromEntry(id); }} />
+      <SubsFound view={view} onTrack={(id, every) => { setDel(null); fromEntry(id, every); }} />
       <section aria-labelledby="au-l1"><h2 id="au-l1"><Repeat className="hi" aria-hidden="true" />Added by themselves</h2>
         {adds.length ? <ul className="auto-list">{adds.map(row)}</ul> : <EmptyPicture name="jar" title="Nothing yet."><p className="soft">Add rent, salary, a SIP or an EMI, and NSBudget adds them on their dates.</p></EmptyPicture>}</section>
       {reminds.length ? <section aria-labelledby="au-l2"><h2 id="au-l2"><BellRing className="hi" aria-hidden="true" />Reminders only</h2><p className="help">These add no entries; they remind you on Home.</p><ul className="auto-list">{reminds.map(row)}</ul></section> : null}

@@ -17,7 +17,8 @@ export function tripSpent(x: ExtraOf<'auto'>, entries: Entry[], isExpense: (id: 
 export function challengeOf(x: ExtraOf<'auto'>, entries: Entry[], now: string): { week: number; weeks: number; should: number; saved: number; goal: number } {
   const step = x.data.amount ?? 0, weeks = x.data.months || 52;
   const week = Math.max(0, Math.min(weeks, Math.floor((Date.parse(now) - Date.parse(x.data.start)) / (7 * 864e5)) + 1));
-  const saved = entries.filter((e) => live(e) && e.date >= x.data.start && e.date <= now).reduce((n, e) => n + e.lines.filter((l) => l.account === x.data.account).reduce((m, l) => m + l.value, 0), 0);
+  /* not money saved: what was already there, corrections and interest */
+  const saved = entries.filter((e) => live(e) && e.date >= x.data.start && e.date <= now && e.kind !== 'opening' && e.kind !== 'adjust' && e.kind !== 'income').reduce((n, e) => n + e.lines.filter((l) => l.account === x.data.account).reduce((m, l) => m + l.value, 0), 0);
   return { week, weeks, should: (step * week * (week + 1)) / 2, saved, goal: (step * weeks * (weeks + 1)) / 2 };
 }
 
@@ -35,6 +36,12 @@ export function taxSaved(items: ExtraOf<'auto'>[], entries: Entry[], fy: { from:
     if (e.kind === 'opening' || e.kind === 'adjust' || e.kind === 'income') continue; /* not money put in: what was already there, corrections, interest */
     for (const l of e.lines) if (l.value > 0 && items.some((x) => x.data.account === l.account)) by.set(l.account, (by.get(l.account) ?? 0) + l.value);
   }
-  const sum = (s: '80c' | '80d'): number => items.filter((x) => x.data.section === s && x.state === 'live').reduce((n, x) => n + (by.get(x.data.account) ?? 0), 0);
+  /* an account chosen twice (or under both sections) is the same money: counted once */
+  const used = new Set<string>();
+  const sum = (s: '80c' | '80d'): number => items.filter((x) => x.data.section === s && x.state === 'live').reduce((n, x) => {
+    if (used.has(x.data.account)) return n;
+    used.add(x.data.account);
+    return n + (by.get(x.data.account) ?? 0);
+  }, 0);
   return { c80: sum('80c'), d80: sum('80d'), by };
 }

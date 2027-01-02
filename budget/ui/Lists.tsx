@@ -21,7 +21,8 @@ const CAN_BE: Record<ListId, AccountType[]> = {
 };
 
 type Row = { key: string; ready: string; company: string; name: string; type: AccountType; locked: boolean; opening: string };
-type Draft = { picked: string[]; rows: Row[] | null; date: string; saveId: string };
+/* kept holds what was typed while the person is back in the lists */
+type Draft = { picked: string[]; rows: Row[] | null; kept?: Row[]; date: string; saveId: string };
 const byId = new Map(READY.map((r) => [r.id, r]));
 const MOST = 30;
 const PAGE = 60;
@@ -42,7 +43,7 @@ export function ListsPage({ view, list }: { view: Overview; list: string }) {
 
   const toggle = (id: string): void => draft.set({ picked: d.picked.includes(id) ? d.picked.filter((x) => x !== id) : [...d.picked, id] });
   const next = (): void => {
-    draft.set({ rows: d.picked.map((id) => { const r = byId.get(id)!; return { key: newId(), ready: id, company: '', name: r.name, type: r.type, locked: r.locked, opening: '' }; }) });
+    draft.set({ rows: d.picked.map((id) => { const r = byId.get(id)!; return d.kept?.find((k) => k.ready === id) ?? { key: newId(), ready: id, company: '', name: r.name, type: r.type, locked: r.locked, opening: '' }; }) });
     scrollTo(0, 0);
   };
   const pick = (r: Ready, showGroup: boolean) => {
@@ -124,7 +125,7 @@ function Review({ view, draft, rows }: { view: Overview; draft: ReturnType<typeo
   const isMoney = (t: AccountType): boolean => ['own', 'owe'].includes(groupOf(t));
   const remove = (r: Row): void => {
     const left = rows.filter((x) => x.key !== r.key);
-    draft.set({ rows: left.length ? left : null, picked: left.map((x) => x.ready) });
+    draft.set({ rows: left.length ? left : null, kept: left, picked: left.map((x) => x.ready) });
   };
   const save = (): void => void job.run('Saving…', async () => {
     const commands: Command[] = [];
@@ -182,7 +183,7 @@ function Review({ view, draft, rows }: { view: Overview; draft: ReturnType<typeo
         })}
         <Busy text={job.busy} /><Problem text={job.problem} />
         <div className="row save"><button className="main" disabled={!!job.busy}>Add {count(rows.length, 'item')}</button>
-          <button type="button" disabled={!!job.busy} onClick={() => draft.set({ rows: null })}>Back to the lists</button></div>
+          <button type="button" disabled={!!job.busy} onClick={() => draft.set({ rows: null, kept: rows })}>Back to the lists</button></div>
       </form>
     </>
   );

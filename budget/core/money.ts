@@ -11,6 +11,14 @@ export function decimals(currency: string): number {
   return n;
 }
 
+/* The budget's own currency, set each time the budget is read (read.ts), for the UPI link, which pays only rupees. */
+let budget = 'INR';
+export const setCurrency = (currency: string): void => void (budget = currency);
+export const budgetCurrency = (): string => budget;
+
+/* An amount read from text (150.5) in the budget's smallest unit: not every currency has two decimals. */
+export const toUnits = (amount: number): number => Math.round(amount * 10 ** decimals(budget));
+
 /* Returns null if the text is not a clear amount. Commas are allowed only between digits. */
 export function readMoney(text: string, currency: string, allowZero = false): number | null {
   const d = decimals(currency);

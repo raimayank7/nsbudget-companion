@@ -8,7 +8,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db';
 import { addDays, sizeOf, type ExtraOf } from '../core/extras';
 import { groupOf, RuleError, type Account, type Entry, type EntryFields } from '../core/model';
-import { plainMoney, readMoney, showDate, showMoney, today } from '../core/money';
+import { decimals, plainMoney, readMoney, showDate, showMoney, today } from '../core/money';
 import { periodOf } from '../core/period';
 import { listBills, usedWords, type Overview } from '../core/read';
 import { employerBenefit, lendTo, percentOf } from '../core/rules';
@@ -189,6 +189,7 @@ function SpecialFields({ view, f, set, first }: Parts<Special>) {
       <Choose label={a.account} name="account" value={f.account} set={(account) => set({ account })} options={accounts} help={left === null ? '' : `${showMoney(left, currency)} left now.`} />
       <Choose label={a.other} name="other" value={f.other} set={(other) => set({ other })} options={others} />
       {none ? <p>{addLink(type, text)}</p> : null}
+      {f.action === 'lost' && !accounts.length ? <p>{addLink('lent', 'Add a person first')}</p> : null}
       {f.action === 'back' ? <>
         <Money label="Interest received (optional)" name="cost" currency={currency} value={f.cost} set={(cost) => set({ cost })} help="Type this only if you were paid more than you lent. It is extra to the amount above." />
         {f.cost.trim() && readMoney(f.cost, currency, true) !== 0 ? <Choose label="Income category for the interest" name="costAccount" value={f.costAccount} set={(costAccount) => set({ costAccount })} options={choices(view.accounts, (x) => x.type === 'income', f.costAccount)} add={{ type: 'income', currency }} /> : null}
@@ -236,7 +237,7 @@ function PayFields({ view, f, set, first }: Parts<Pay>) {
           const n = readMoney(wage, currency);
           const p = /^\d{1,2}(\.\d{1,2})?$/.test(percent.trim()) ? Math.round(Number(percent) * 100) : 0;
           if (n === null || !p) return setNote('Type the salary amount and a percentage, such as 12.');
-          const amount = plainMoney(percentOf(n, p, 100), currency);
+          const amount = plainMoney(percentOf(n, p, 10 ** decimals(currency)), currency);
           setNote(`PF: ${showMoney(readMoney(amount, currency, true)!, currency)}. It was added as a deduction.${pf ? '' : ' Choose where it went.'}`);
           set({ cuts: [...f.cuts, { account: pf?.id ?? '', amount }] });
         }}>Work out and add</button>
@@ -263,12 +264,23 @@ export function CommonFields({ view, value, set, noDate, children, more = 'entry
   const names = [...new Set([...people.map((p) => p.data.name), ...(used?.payees ?? [])])];
   const change = (p: object): void => set(withPart(value, p));
   /* Fills in the usual category only if none is chosen. */
+  /* the category filled from the name goes again when more letters make it another name */
+  const filled = useRef('');
   const payee = (text: string): void => {
     const known = people.find((p) => p.data.name.trim().toLowerCase() === text.trim().toLowerCase());
     const cat = known ? view.byId.get(known.data.account) : undefined;
-    if (value.is === 'form' && cat?.type === 'expense' && value.f.tab === 'spend' && value.f.parts.length === 1 && !value.f.parts[0]!.account) change({ payee: text, parts: [{ ...value.f.parts[0]!, account: cat.id }] });
-    else if (value.is === 'form' && cat?.type === 'income' && value.f.tab === 'income' && !value.f.income) change({ payee: text, income: cat.id });
-    else change({ payee: text });
+    const usual = (type: 'expense' | 'income', now: string): string | null => {
+      if (now && now !== filled.current) return null;
+      filled.current = cat?.type === type ? cat.id : '';
+      return filled.current === now ? null : filled.current;
+    };
+    if (value.is === 'form' && value.f.tab === 'spend' && value.f.parts.length === 1) {
+      const next = usual('expense', value.f.parts[0]!.account);
+      change(next === null ? { payee: text } : { payee: text, parts: [{ ...value.f.parts[0]!, account: next }] });
+    } else if (value.is === 'form' && value.f.tab === 'income') {
+      const next = usual('income', value.f.income);
+      change(next === null ? { payee: text } : { payee: text, income: next });
+    } else change({ payee: text });
   };
   const list = (name: string, items: string[]) => <datalist id={id + name}>{items.slice(0, 300).map((x) => <option key={x} value={x} />)}</datalist>;
   return (
@@ -425,10 +437,19 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
   const old = !!entry && !done && rev !== entry.rev;
   const linked = any.f.due ? view.extras.find((x): x is ExtraOf<'repeat'> => x.kind === 'repeat' && x.id === any.f.due.split(':')[0]) : undefined;
   const set = (x: Any): void => draft.set({ any: x });
+  /* a photo or voice answer comes later, so it must be added to what is in the form then */
+  const latest = useRef(draft.value);
+  latest.current = draft.value;
+  /* filled by Gullu, a share or a pasted message: the keypad stays closed */
+  const [told] = useState(() => /[?&](say|shared|paste)=/.test(location.hash));
+  /* the keypad opens once for each request, not again when the amount box is drawn again */
+  useEffect(() => { if (pad) setPad(0); }, [pad]);
 
   const save = (another: boolean): void => void job.run('Saving…', async () => {
     const fields = buildAny(any, view.byId, currency);
     const commands: Command[] = [entry ? { do: 'entry.edit', id, rev, fields } : { do: 'entry.add', id, fields }];
+    /* the entry that gets the files */
+    let main = id;
     /* Split with friends: your share stays spending; the friends' shares are one entry of money lent to them (owner 6 Dec 2026) */
     const fr = draft.value.friends;
     if (!entry && !bill && fr?.on && any.is === 'form' && any.f.tab === 'spend' && any.f.parts.length === 1) {
@@ -455,6 +476,8 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
       commands.push(...made);
       if (sh.mine > 0) commands.push({ do: 'entry.add', id, fields: build({ ...any.f, amount: plainMoney(sh.mine, currency), tags }, view.byId, currency) });
       const w = whenOf({ ...any.f, tags });
+      /* your share is 0: the only entry is the money lent */
+      if (sh.mine <= 0) main = id + '-s';
       commands.push({ do: 'entry.add', id: id + '-s', fields: lendTo({ ...w, note: (w.note ? w.note + ' · ' : '') + 'Their share of the bill' }, any.f.account, lent) });
     }
     if (any.is === 'pay' && !entry && employer.on) {
@@ -473,12 +496,12 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
     let fileProblem = '';
     if (files.add.length || files.remove.length) {
       try {
-        await saveFiles(id, files.add, files.remove);
+        await saveFiles(main, files.add, files.remove);
       } catch (e) {
         fileProblem = e instanceof FileError ? `The entry was saved, but not its files: ${e.message}` : 'The entry was saved, but its files could not be saved. Attach them again.';
       }
     }
-    markNew(id);
+    markNew(main);
     if (entry) setDone(true);
     else if (any.is === 'form') {
       await setDevice('last-account', any.f.account).catch(() => undefined);
@@ -492,7 +515,7 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
     else back(bill ? '/bills' : '/entries');
   });
   useEffect(() => {
-    if (padFirst && !draft.changed) setPad(1);
+    if (padFirst && !draft.changed && !told) setPad(1);
     else if (!entry) first.current?.focus({ preventScroll: true });
     /* A quick button on Home changes the type of entry, but keeps anything already typed. */
     if (asked && draft.changed && any.is === 'form' && any.f.tab !== asked && any.f.parts.length === 1) set(withPart(any, { tab: asked }));
@@ -520,7 +543,7 @@ function EntryForm({ view, entry, start, name, title, bill = null, links = false
           back(bill ? '/bills' : '/entries');
         }}>Cancel</button></div>
       {bill ? <p className="notice" data-bill={bill.date}>Bill date: <strong>{showDate(bill.date)}</strong>. {bill.paid ? `${showMoney(bill.paid, currency)} of ${showMoney(bill.amount, currency)} has been added.` : `Usual amount: ${showMoney(bill.amount, currency)}.`} NSBudget keeps a record, but does not make the payment.</p> : null}
-      {!entry && !bill && any.is === 'form' ? <PasteMessage view={view} f={any.f} set={(p) => set(withPart(any, p))} open={location.hash.includes('paste=1')} attach={(row) => { const fl = draft.value.files ?? noPending(); draft.set({ files: { ...fl, add: [...fl.add, row] } }); }} /> : null}
+      {!entry && !bill && any.is === 'form' ? <PasteMessage view={view} f={any.f} set={(p) => set(withPart(latest.current.any, p))} open={location.hash.includes('paste=1')} attach={(row) => { const fl = latest.current.files ?? noPending(); draft.set({ files: { ...fl, add: [...fl.add, row] } }); }} /> : null}
       {draft.changed && !job.busy ? <p className="help" data-draft>Not saved yet. Your typing is kept while the app is open.</p> : null}
       {old ? <div className="notice"><p>This entry has changed since you started editing it. Your typing has not been saved.</p>
         <button type="button" onClick={() => draft.clear(fresh(start))}>Use the newest version</button></div> : null}
@@ -609,6 +632,10 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
     })();
   }, []);
   const { currency } = view.settings;
+  /* a photo is read for a while: the form as it is then, not as it was when the photo was picked */
+  const now = useRef(f);
+  now.current = f;
+  const SPLIT_NOTE = ' This entry is split, so type the amount of each part.';
   const fill = (t: string): void => {
     const m = readMessage(t);
     if (!m.amount) { setNote('No amount was found in this message. Paste the whole message from your bank or UPI app.'); return; }
@@ -622,13 +649,16 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
     const core = nameKey(name);
     const known = core ? view.extras.find((x): x is ExtraOf<'payee'> => x.kind === 'payee' && nameKey(x.data.name) === core) : undefined;
     const cat = known?.data.account ? view.byId.get(known.data.account) : undefined;
-    const p: Partial<Form> = { amount: plainMoney(m.amount, currency), payee: name, ...(m.date && { date: m.date }), ...(m.ref && !f.note && { note: 'Ref ' + m.ref }), ...(acct && { account: acct.id }) };
-    if (m.dir === 'in') { p.tab = 'income'; if (cat?.type === 'income') p.income = cat.id; }
-    else { p.tab = 'spend'; if (cat?.type === 'expense') p.parts = [{ account: cat.id, amount: '' }]; }
+    const form = now.current;
+    const split = form.parts.length > 1;
+    const p: Partial<Form> = { amount: plainMoney(m.amount, currency), payee: name, ...(m.date && { date: m.date }), ...(m.ref && !form.note && { note: 'Ref ' + m.ref }), ...(acct && { account: acct.id }) };
+    /* a remembered category never replaces one already chosen */
+    if (m.dir === 'in') { p.tab = 'income'; if (cat?.type === 'income' && !form.income) p.income = cat.id; }
+    else { p.tab = 'spend'; if (cat?.type === 'expense' && !split && !form.parts[0]?.account) p.parts = [{ account: cat.id, amount: '' }]; }
     set(p);
     setOpen(false);
     setText('');
-    setNote(`Filled from ${from}: ${m.dir === 'in' ? 'money in' : 'money out'} ${showMoney(m.amount, currency)}${name ? ', ' + name : ''}${m.date ? ', ' + showDate(m.date) : ''}${acct ? ', ' + acct.name : m.last4 ? ` (no account ending ${m.last4} found: choose it)` : ''}. Check it and save.`);
+    setNote(`Filled from ${from}: ${m.dir === 'in' ? 'money in' : 'money out'} ${showMoney(m.amount, currency)}${name ?', ' + name : ''}${m.date ? ', ' + showDate(m.date) : ''}${acct ? ', ' + acct.name : m.last4 ? ` (no account ending ${m.last4} found: choose it)` : ''}. Check it and save.${split && p.tab === 'spend' ? SPLIT_NOTE : ''}`);
   };
   /* A bill photo (NSBudget only): the text is read on this device, the total, date and shop fill the form, the photo is attached. */
   const [reading, setReading] = useState('');
@@ -646,12 +676,14 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
         const pay = readPayScreen(text);
         if (pay?.amount) { use(pay, 'the payment screenshot'); return; }
         const b = readBill(text);
-        const p: Partial<Form> = { tab: 'spend', ...(b.amount && { amount: plainMoney(b.amount, currency) }), ...(b.shop && !f.payee && { payee: b.shop }), ...(b.date && { date: b.date }) };
+        const form = now.current;
+        const split = form.parts.length > 1;
+        const p: Partial<Form> = { tab: 'spend', ...(b.amount && { amount: plainMoney(b.amount, currency) }), ...(b.shop && !form.payee && { payee: b.shop }), ...(b.date && { date: b.date }) };
         const known = b.shop ? view.extras.find((x): x is ExtraOf<'payee'> => x.kind === 'payee' && nameKey(x.data.name) === nameKey(b.shop)) : undefined;
         const cat = known?.data.account ? view.byId.get(known.data.account) : undefined;
-        if (cat?.type === 'expense') p.parts = [{ account: cat.id, amount: '' }];
+        if (cat?.type === 'expense' && !split && !form.parts[0]?.account) p.parts = [{ account: cat.id, amount: '' }];
         set(p);
-        setNote(b.amount ? `Read from the photo: ${showMoney(b.amount, currency)}${b.shop ? ', ' + b.shop : ''}${b.date ? ', ' + showDate(b.date) : ''}. The photo is attached. Check it and save.` : 'The total could not be read from this photo. The photo is attached; type the amount. A sharp, straight photo in good light reads best.');
+        setNote(b.amount ? `Read from the photo: ${showMoney(b.amount, currency)}${b.shop ? ', ' + b.shop : ''}${b.date ? ', ' + showDate(b.date) : ''}. The photo is attached. Check it and save.${split ? SPLIT_NOTE : ''}` : 'The total could not be read from this photo. The photo is attached; type the amount. A sharp, straight photo in good light reads best.');
       } catch (e) {
         setNote('The photo could not be read: ' + ((e as Error).message || 'try again') + '.');
       } finally {
@@ -668,12 +700,19 @@ function PasteMessage({ view, f, set, open: startOpen, attach }: { view: Overvie
     const p: Partial<Form> = { tab: s.dir === 'in' ? 'income' : s.dir === 'move' ? 'move' : 'spend', ...(s.amount && { amount: plainMoney(s.amount, currency) }), ...(s.account && { account: s.account }), ...(s.payee && { payee: s.payee }), ...(s.to && { to: s.to }), ...(s.back && { date: addDays(today(), -1) }) };
     if (s.category && s.dir !== 'move') { if (s.dir === 'in') p.income = s.category; else p.parts = [{ account: s.category, amount: '' }]; }
     set(p);
-    setNote(s.amount ? `Heard: "${said}". Check it and save.` : `Heard: "${said}". No amount was heard; type it, or try again, for example "200 on tea, cash".`);
+    const split = p.tab === 'spend' && !p.parts && now.current.parts.length > 1;
+    setNote(s.amount ? `Heard: "${said}". Check it and save.${split ? SPLIT_NOTE : ''}` :`Heard: "${said}". No amount was heard; type it, or try again, for example "200 on tea, cash".`);
   };
   /* told to Gullu (Buddy.tsx): #/new?say=<what was said> fills the form the same way */
   useEffect(() => {
-    const said = new URLSearchParams(location.hash.split('?')[1] ?? '').get('say');
-    if (said) heard(said);
+    const [path = '', query = ''] = location.hash.split('?');
+    const ask = new URLSearchParams(query);
+    const said = ask.get('say');
+    if (!said) return;
+    heard(said);
+    /* taken out of the address, so it is not read again over later corrections */
+    ask.delete('say');
+    history.replaceState(history.state, '', path + (ask.toString() ? '?' + ask.toString() : ''));
   }, []);
   const listen = (): void => {
     if (!SR) return;

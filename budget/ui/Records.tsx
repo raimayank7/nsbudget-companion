@@ -42,18 +42,31 @@ function extraDetails(x: Extra, y: Extra, view: Overview): string[] {
   const LABELS: Record<string, string> = {
     name: 'Name', amount: 'Amount', from: x.kind === 'plan' ? 'Starts in' : 'Group', carry: 'Carry over', warn: 'Warning', every: 'How often', step: 'Repeat every', start: 'First date', end: 'Last date', what: 'Marked as',
     target: 'Goal amount', by: 'Date', note: 'Note', links: 'Linked accounts', account: 'Account or category', paid: 'Paid', cost: 'Cost, or interest and fees', units: 'Units', value: 'Value', date: 'Date', entry: 'Entry details',
+    price: 'Price', premium: 'Premium', cover: 'Cover', rent: 'Rent', deposit: 'Deposit', pay: 'Pay', rate: x.kind === 'register' ? 'Price of one' : 'Interest rate', allowance: 'Pocket money',
+    plan: 'Budget', goal: 'Goal amount', topup: 'Top-up', topupCap: 'Top-up limit', share: 'Share', ret: 'Expected return', other: 'Category', into: 'Goes into', repeat: 'Bill',
   };
+  const MONEY = ['amount', 'target', 'paid', 'cost', 'value', 'price', 'premium', 'cover', 'rent', 'deposit', 'pay', 'allowance', 'plan', 'goal', 'topupCap', 'share'];
   const VALUES: Record<string, string> = { no: 'No', left: 'Money left', both: 'Money left or overspent', none: 'When needed', day: 'Days', week: 'Weeks', month: 'Months', year: 'Years', paid: 'Paid', settled: 'Already added', skipped: 'Skipped' };
-  const word = (k: string, v: unknown): string => {
-    if (typeof v === 'number') return ['amount', 'target', 'paid', 'cost', 'value'].includes(k) ? showMoney(v, currency) : k === 'warn' ? `${v}%` : String(v);
+  const word = (k: string, v: unknown, data: Record<string, unknown>): string => {
+    if (v === undefined) return 'empty';
+    if (typeof v === 'number') {
+      /* percents are saved times 100 */
+      if ((k === 'rate' && x.kind === 'auto') || k === 'ret' || (k === 'topup' && data.topupHow !== 'amount')) return `${v / 100}%`;
+      return MONEY.includes(k) || k === 'rate' || k === 'topup' ? showMoney(v, currency) : k === 'warn' && x.kind === 'plan' ? `${v}%` : String(v);
+    }
     const s = String(v);
-    if (k === 'account') return s === 'all' ? 'All spending' : view.byId.get(s)?.name ?? (s || 'None');
+    if (['account', 'other', 'into'].includes(k)) return s === 'all' ? 'All spending' : view.byId.get(s)?.name ?? (s || 'None');
+    if (k === 'repeat') {
+      const bill = view.extras.find((b) => b.id === s);
+      return bill?.kind === 'repeat' ? bill.data.name : s ? 'A bill' : 'None';
+    }
     if (k === 'from' && x.kind === 'plan') return monthName(s);
     if (['carry', 'every', 'what'].includes(k)) return VALUES[s] ?? s;
     return /^\d{4}-\d\d-\d\d$/.test(s) ? showDate(s) : s || 'empty';
   };
   const [a, b] = [x.data, y.data] as unknown as Record<string, unknown>[];
-  return Object.keys(a!).filter((k) => JSON.stringify(a![k]) !== JSON.stringify(b![k])).map((k) => (typeof a![k] === 'object' ? `${LABELS[k] ?? 'Details'} changed.` : `${LABELS[k] ?? 'Details'}: ${word(k, a![k])} → ${word(k, b![k])}`));
+  return [...new Set([...Object.keys(a!), ...Object.keys(b!)])].filter((k) => JSON.stringify(a![k]) !== JSON.stringify(b![k]))
+    .map((k) => (typeof a![k] === 'object' || typeof b![k] === 'object' || (k === 'entry' && x.kind !== 'due') ? `${LABELS[k] ?? 'Details'} changed.` : `${LABELS[k] ?? 'Details'}: ${word(k, a![k], a!)} → ${word(k, b![k], b!)}`));
 }
 
 /* One item in plain words. The Companion uses this for changes that need a choice. */

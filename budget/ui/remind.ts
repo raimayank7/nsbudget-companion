@@ -41,7 +41,7 @@ export async function writeRemindList(view: Overview): Promise<void> {
   if (!remindOn() || !('caches' in window)) return;
   const day = today();
   const to = addDays(day, 13);
-  const flows = flowsOf(await listBills(day, to), view.extras, day, to, addDays(day, -1)).filter((f) => f.amount < 0);
+  const flows = flowsOf(await listBills(day, to), view.extras, day, to, day).filter((f) => f.amount < 0);
   /* the PIN row is read directly, so this file also builds in the Companion, which has no PIN of its own */
   const plain = hidden() || !!(await getDevice('pin').catch(() => null));
   const { currency } = view.settings;

@@ -86,6 +86,7 @@ export const hasKinds = (type: string): type is 'savings' | 'investment' => type
 /* The name a quick pick gives: the company plus what it is, keeping anything already typed after it. */
 export function pickedName(k: Kind, company: string, typed: string): string {
   if (k.whole) return company;
-  const rest = typed.trim();
+  /* a partly typed company ("HD" before tapping HDFC Bank) is replaced, not added after it */
+  const rest = company.toLowerCase().startsWith(typed.trim().toLowerCase()) ? '' : typed.trim();
   return rest && !rest.toLowerCase().startsWith(company.toLowerCase()) ? `${company} ${rest}` : `${company} ${k.suffix ?? ''}`.trim();
 }

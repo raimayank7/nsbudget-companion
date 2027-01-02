@@ -274,6 +274,7 @@ export const SAME: Record<string, string> = {
   plan: 'This already has a plan that starts in that month. Change that plan instead.',
   due: 'This bill date has already been marked.',
   payee: 'This name is already in your list.',
+  payinfo: 'This account already has payment details. Change those instead.',
 };
 
 /* ---- Bill dates ---- */
@@ -435,7 +436,7 @@ export function threadOf(account: Account, entries: Entry[], past: ExtraOf<'past
       const debts = e.lines.filter((l) => ['loan', 'borrowed', 'card', 'lent'].includes(find(l.account)?.type ?? '') && Math.sign(l.value) === Math.sign(own.value));
       if (debts.length === 1) cost = e.lines.filter((l) => find(l.account)?.type === (lent ? 'income' : 'expense')).reduce((n, l) => n + (lent ? -l.value : l.value), 0);
     }
-    const pays = off > 0 && !['write-off', 'adjust', 'opening', 'refund'].includes(e.kind);
+    const pays = off > 0 && !['write-off', 'adjust', 'opening', 'refund', 'advance-earned'].includes(e.kind);
     t.left += owed;
     const row = { id: e.id, date: e.date, entry: e, past: null, paid: pays ? off + cost : 0, more: Math.max(0, owed), off, cost, left: t.left };
     t.rows.push(row);

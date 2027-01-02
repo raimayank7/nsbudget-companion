@@ -10,9 +10,11 @@ export type YearSum = {
 };
 
 const kindOf = (name: string): YearSum['income'][number]['kind'] =>
-  /salary|wage|pay\b|bonus|stipend/i.test(name) ? 'salary' : /interest|dividend/i.test(name) ? 'interest' : /rent/i.test(name) ? 'rent' : 'other';
+  /cashback|reward/i.test(name) ? 'other' : /salary|\bwages?\b|(?<!\b(?:google|amazon|apple|samsung) )\bpay\b|bonus|stipend/i.test(name) ? 'salary'
+    : /interest|dividend/i.test(name) ? 'interest' : /\brent(al)?\b/i.test(name) ? 'rent' : 'other';
 const isTax = (name: string): boolean => /income tax|advance tax|\btds\b|self.assessment|capital gains tax/i.test(name);
-const isRefund = (name: string): boolean => /tax refund/i.test(name);
+/* only an income-tax refund: "City tax refund" and property or road tax refunds stay in income */
+const isRefund = (name: string): boolean => /\b(income[ -]?tax|tds) refunds?\b|^\s*tax refunds?\s*$/i.test(name);
 
 export function yearSummary(entries: Entry[], accounts: Named[], fy: { from: string; to: string }): YearSum {
   const by = new Map(accounts.map((a) => [a.id, a]));

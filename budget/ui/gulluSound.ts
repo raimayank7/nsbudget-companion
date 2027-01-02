@@ -7,6 +7,8 @@ let ctx: AudioContext | null = null;
 const audio = (): AudioContext | null => {
   if (!feel('gsound') || document.visibilityState !== 'visible') return null;
   try {
+    /* before any tap the browser keeps sound asleep: notes asked for then would all play later, together */
+    if (ctx?.state !== 'running' && navigator.userActivation && !navigator.userActivation.isActive) return null;
     ctx ??= new AudioContext();
     if (ctx.state === 'suspended') void ctx.resume();
     return ctx;

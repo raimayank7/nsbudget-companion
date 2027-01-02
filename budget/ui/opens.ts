@@ -9,7 +9,7 @@ const day = (): string => { const d = new Date(); return `${d.getFullYear()}-${S
 export const openDays = (): string[] => { try { return (localStorage.getItem(KEY) ?? '').split('|').filter(Boolean); } catch { return []; } };
 
 export function noteOpen(): void {
-  const t = day(), from = addDays(t, -730);
+  const t = day(), from = addDays(t, -36500);
   const have = openDays();
   if (have.includes(t)) return;
   try { localStorage.setItem(KEY, [...have.filter((d) => d >= from), t].join('|')); } catch { /* not kept, the app still works */ }

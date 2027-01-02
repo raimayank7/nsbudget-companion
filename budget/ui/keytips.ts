@@ -14,7 +14,7 @@ let typed = '';
 let layer: HTMLElement | null = null;
 
 const shown = (el: HTMLElement): boolean => {
-  if (!el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) && el.offsetParent === null) return false;
+  if (el.checkVisibility ? !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : el.offsetParent === null) return false;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
 };
@@ -41,9 +41,12 @@ function assign(list: HTMLElement[]): Map<HTMLElement, string> {
       used.add(k);
     }
   }
-  /* Other buttons get the first free letter of their name, then any free letter, then two letters. */
+  /* Other buttons get the first free letter of their name, then any free letter, then two letters. When two letters are
+     needed, their first letter is kept free, so no code is the start of another and every one can be typed. */
   const free = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-  let pair = 0;
+  const prefix = list.length > 26 ? [...free].reverse().find((c) => !used.has(c)) ?? 'Z' : '';
+  if (prefix) used.add(prefix);
+  const rest: HTMLElement[] = [];
   for (const el of list) {
     if (out.has(el)) continue;
     const words = label(el).replace(/[^A-Z0-9 ]/g, ' ');
@@ -53,9 +56,9 @@ function assign(list: HTMLElement[]): Map<HTMLElement, string> {
       used.add(want);
       continue;
     }
-    const code = 'Z' + 'ABCDEFGHIJKLMNOPQRSTUVWXY'[pair++ % 25] + (pair > 25 ? String(Math.floor(pair / 25)) : '');
-    out.set(el, code);
+    rest.push(el);
   }
+  rest.forEach((el, i) => out.set(el, (prefix || 'Z') + (rest.length <= 26 ? free[i]! : String(i + 1).padStart(2, '0'))));
   return out;
 }
 
@@ -105,6 +108,8 @@ export function startKeyTips(): () => void {
       return;
     }
     if (e.altKey) armed = false;
+    /* a Ctrl or Cmd shortcut is the browser's or the app's, never a tip letter */
+    if (layer && (e.ctrlKey || e.metaKey)) return hideTips();
     if (layer) {
       e.preventDefault();
       e.stopPropagation();
@@ -113,16 +118,16 @@ export function startKeyTips(): () => void {
       else if (/^[a-z0-9]$/i.test(e.key)) typed += e.key.toUpperCase();
       else return;
       const fit = tips.filter((t) => t.code.startsWith(typed));
-      for (const t of tips) t.box.classList.toggle('dim', !t.code.startsWith(typed));
       if (!fit.length) typed = typed.slice(0, -1);
-      else if (fit.length === 1 && fit[0]!.code === typed) use(fit[0]!.el);
+      for (const t of tips) t.box.classList.toggle('dim', !t.code.startsWith(typed));
+      if (fit.length === 1 && fit[0]!.code === typed) use(fit[0]!.el);
       return;
     }
     /* Alt + a menu letter goes straight there. Alt+N is handled by the page frame, which knows about unsaved forms. */
     if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Key[A-Z]$/.test(e.code) && e.code !== 'KeyN') {
       const letter = e.code.slice(3);
       const href = Object.keys(MENU_KEYS).find((h) => MENU_KEYS[h] === letter);
-      const link = href && [...document.querySelectorAll<HTMLAnchorElement>(`a[href="${href}"]`)].find((a) => shown(a));
+      const link = href && [...document.querySelectorAll<HTMLAnchorElement>(`a[href="${href}"]`)].find((a) => usable(a) && a.getClientRects().length > 0 && getComputedStyle(a).visibility !== 'hidden');   /* also below the fold of the side menu */
       if (link && !document.querySelector('dialog[open]')) {
         e.preventDefault();
         link.click();

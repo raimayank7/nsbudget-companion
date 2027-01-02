@@ -17,8 +17,8 @@ export const titleOf = (n: Note): string => n.title.trim() || n.body.trim().spli
 export const doneOf = (n: Note): string => (n.items.length ? `${n.items.filter((i) => i.done).length} of ${n.items.length} done` : '');
 /* A reminder is "due" on its day and after, until every item of a checklist is ticked. */
 export const dueOf = (n: Note, day = today()): boolean => !!n.remind && n.remind <= day && !(n.items.length && n.items.every((i) => i.done));
-/* newest change first; pinned and due notes at the top */
-export const order = (list: NoteX[]): NoteX[] => [...list].sort((a, b) => Number(b.data.pinned) - Number(a.data.pinned) || Number(dueOf(b.data)) - Number(dueOf(a.data)) || b.rev.localeCompare(a.rev));
+/* newest note first (the ID starts with the time it was made); pinned and due notes at the top */
+export const order = (list: NoteX[]): NoteX[] => [...list].sort((a, b) => Number(b.data.pinned) - Number(a.data.pinned) || Number(dueOf(b.data)) - Number(dueOf(a.data)) || b.id.localeCompare(a.id));
 
 export async function saveNote(item: NoteX, data: Partial<Note>, text: string): Promise<void> {
   const batch = newId();
@@ -53,9 +53,11 @@ export function NoteCard({ view, note, items = 4 }: { view: Overview; note: Note
 
 export function NotesCard({ view }: { view: Overview }) {
   if (!toolOn(view.settings, 'notes')) return null;
-  const list = order(notesOf(view).filter((x) => x.data.pinned || dueOf(x.data))).slice(0, 3);
+  /* only three fit on Home, so due reminders come before pinned notes; all of them are counted */
+  const all = order(notesOf(view).filter((x) => x.data.pinned || dueOf(x.data))).sort((a, b) => Number(dueOf(b.data)) - Number(dueOf(a.data)));
+  const list = all.slice(0, 3);
   if (!list.length) return null;
-  const due = list.filter((x) => dueOf(x.data)).length;
+  const due = all.filter((x) => dueOf(x.data)).length;
   return (
     <section aria-labelledby="h-notes" data-notes-card>
       <div className="head"><h2 id="h-notes"><NotebookPen className="hi" aria-hidden="true" />Notes{due ? <span className="tag due">{due} reminder{due === 1 ? '' : 's'}</span> : null}</h2><a href="#/notes">See all</a></div>

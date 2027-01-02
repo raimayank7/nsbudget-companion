@@ -8,15 +8,24 @@ import { apply, db, getDevice, newId, setDevice, type Command } from '../core/db
 import type { ExtraOf } from '../core/extras';
 import { saveFiles } from '../core/files';
 import type { Account } from '../core/model';
-import { readMoney, showDate, showMoney, today } from '../core/money';
+import { plainMoney, readMoney, showDate, showMoney, today } from '../core/money';
+import { periodOf, periodRange } from '../core/period';
 import type { Overview } from '../core/read';
 import { AttachPart, noPending, type Pending } from './Attach';
 import { Gullu } from './Gullu';
 import { Busy, Problem, refresh, saved, say, useData, useJob } from './kit';
 
 const items = (view: Overview, how: Auto['how']): ExtraOf<'auto'>[] => view.extras.filter((x): x is ExtraOf<'auto'> => x.kind === 'auto' && x.state === 'live' && x.data.how === how);
-const money = (n?: number): string => (n ? String(n / 100) : '');
-const monthStart = (d: string): string => d.slice(0, 8) + '01';
+const money = (n: number | undefined, currency: string): string => (n ? plainMoney(n, currency) : '');
+/* the person's own month, as budgets use */
+const monthStart = (d: string): string => periodRange(periodOf(d))[0];
+/* Empty means no amount. Text that cannot be read stops the save, so an amount is never erased by mistake. */
+const optional = (text: string, currency: string): number => {
+  if (!text.trim()) return 0;
+  const n = readMoney(text, currency, true);
+  if (n === null) throw new PlainError('Type the amount as a number, or leave it empty.');
+  return n;
+};
 
 /* Home: spending rules that are near or over their limit this month. */
 export function RuleCards({ view }: { view: Overview }) {
@@ -65,9 +74,12 @@ export function KeepParts({ view }: { view: Overview }) {
     const data: Auto = { name: doc.name.trim().slice(0, 80), how: 'doc', account: '', on: true, start: today() < doc.end ? today() : doc.end, end: doc.end, before: Math.min(365, Math.max(0, parseInt(doc.before || '30', 10) || 0)) };
     const months = parseInt(doc.months, 10) || 0;
     if (months) data.months = Math.min(600, months);
-    const amount = doc.amount ? readMoney(doc.amount, currency) ?? 0 : 0;
+    const amount = optional(doc.amount, currency);
     if (amount) data.amount = amount;
     saved(await apply(newId(), [put(doc.id, doc.rev, data)]));
+    /* keep the new revision, so Save can be pressed again if the photos fail */
+    const row = await db.extras.get(doc.id);
+    if (row) setDoc({ ...doc, rev: row.rev });
     await saveFiles(doc.id, doc.files.add, doc.files.remove);
     say('Saved. Home reminds you before it is due.');
     setDoc(null);
@@ -100,8 +112,12 @@ export function KeepParts({ view }: { view: Overview }) {
     const karat = Number(gold.karat) as 24 | 22 | 18 | 14;
     const r = last?.rate ?? 0;
     const value = r ? Math.round((parseFloat(gold.grams) * r * karat) / 24) : 0;
-    const cost = gold.cost ? readMoney(gold.cost, currency) ?? 0 : 0;
-    const data = { account, name: (gold.name.trim() || `${karat}K gold`).slice(0, 80), from: '', units: gold.grams.trim(), cost, value: value || cost, date: today(), karat };
+    const cost = optional(gold.cost, currency);
+    /* no rate on this device (new phone or restore): keep the saved value, scaled to a changed weight or purity */
+    const old = golds.find((x) => x.id === gold.id)?.data;
+    const weight = old ? parseFloat(old.units || '0') * old.karat! : 0;
+    const kept = old && weight ? Math.round((old.value * parseFloat(gold.grams) * karat) / weight) : 0;
+    const data = { account, name: (gold.name.trim() || `${karat}K gold`).slice(0, 80), from: old?.from ?? '', units: gold.grams.trim(), cost, value: value || kept || cost, date: !r && old ? old.date : today(), karat };
     commands.push(gold.rev ? { do: 'extra.edit', id: gold.id, rev: gold.rev, fields: { kind: 'holding', data } } : { do: 'extra.add', id: gold.id, fields: { kind: 'holding', data } });
     saved(await apply(newId(), commands));
     say(r ? 'Saved, valued at the last gold rate.' : 'Saved. Type today\'s gold rate to value it.');
@@ -121,6 +137,8 @@ export function KeepParts({ view }: { view: Overview }) {
   const field = <T,>(v: T, setV: (x: T) => void, k: keyof T & string, label: string, type = 'text', mode?: 'decimal' | 'numeric') => (
     <div className="field"><label htmlFor={'kp-' + k}>{label}</label><input id={'kp-' + k} name={'kp' + k} type={type} inputMode={mode} value={v[k] as string} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></div>
   );
+  /* one form at a time: they use the same field ids */
+  const closeForms = (): void => { setDoc(null); setRule(null); setGold(null); };
   const pick = (label: string, value: string, list: Account[], change: (v: string) => void, none: string) => (
     <div className="field"><label htmlFor="kp-pick">{label}</label><select id="kp-pick" name="kppick" value={value} onChange={(e) => change(e.target.value)}><option value="">{none}</option>{list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
   );
@@ -131,33 +149,33 @@ export function KeepParts({ view }: { view: Overview }) {
         <p className="help">Insurance, vehicle PUC, passport, driving licence, warranties: Home reminds you before the date. Keep a photo of each.</p>
         <ul className="auto-list">{docs.map((x) => { const end = expiryOf(x.data, now); return (
           <li key={x.id} data-doc={x.data.name}><span><strong>{x.data.name}</strong><small>{end < now ? 'Expired ' : 'Due '}{showDate(end)}{x.data.months ? ` · renews every ${x.data.months === 12 ? 'year' : x.data.months + ' months'}` : ''}{x.data.amount ? ` · ${showMoney(x.data.amount, currency)}` : ''}</small></span>
-            <span className="row tight"><button type="button" onClick={() => setDoc({ id: x.id, rev: x.rev, name: x.data.name, end: x.data.end ?? '', months: String(x.data.months ?? ''), before: String(x.data.before ?? 30), amount: money(x.data.amount), files: noPending() })}>Edit<span className="sr"> {x.data.name}</span></button>
+            <span className="row tight"><button type="button" onClick={() => { closeForms(); setDoc({ id: x.id, rev: x.rev, name: x.data.name, end: x.data.end ?? '', months: String(x.data.months ?? ''), before: String(x.data.before ?? 30), amount: money(x.data.amount, currency), files: noPending() }); }}>Edit<span className="sr"> {x.data.name}</span></button>
               <button type="button" className="plain-button" onClick={() => remove(x, 'Deleted.')}>Delete<span className="sr"> {x.data.name}</span></button></span></li>); })}</ul>
         {doc ? <div className="auto-form" data-doc-form>{field(doc, setDoc, 'name', 'Name, for example Car insurance')}{field(doc, setDoc, 'end', 'Expiry or renewal date', 'date')}
           <div className="field"><label htmlFor="kp-months">Renews</label><select id="kp-months" name="kpmonths" value={doc.months} onChange={(e) => setDoc({ ...doc, months: e.target.value })}><option value="">Once (no renewal)</option><option value="12">Every year</option><option value="6">Every 6 months</option><option value="3">Every 3 months</option><option value="120">Every 10 years</option></select></div>
           {field(doc, setDoc, 'before', 'Remind me this many days before', 'text', 'numeric')}{field(doc, setDoc, 'amount', 'Amount to pay (optional)', 'text', 'decimal')}
           <AttachPart entry={doc.rev ? doc.id : ''} value={doc.files} set={(files) => setDoc({ ...doc, files })} />
           <div className="row"><button type="button" className="main" onClick={saveDoc}>Save</button><button type="button" onClick={() => setDoc(null)}>Cancel</button></div></div>
-          : <button type="button" data-add-doc onClick={() => setDoc({ id: newId(), rev: '', name: '', end: '', months: '12', before: '30', amount: '', files: noPending() })}>Add a document or renewal</button>}
+          : <button type="button" data-add-doc onClick={() => { closeForms(); setDoc({ id: newId(), rev: '', name: '', end: '', months: '12', before: '30', amount: '', files: noPending() }); }}>Add a document or renewal</button>}
       </section>
 
       <section aria-labelledby="kp-r"><h2 id="kp-r"><Scale className="hi" aria-hidden="true" />Spending rules</h2>
         <p className="help">For example "Swiggy, at most ₹3,000 a month". Home warns you at 80% and when it is over. Choose a category, a shop name, or both.</p>
         <ul className="auto-list">{items(view, 'limit').map((x) => { const s = states?.find((r) => r.auto.id === x.id); return (
           <li key={x.id} data-rule-row={x.data.name}><span><strong>{x.data.name}</strong><small>{[x.data.other ? view.byId.get(x.data.other)?.name : '', x.data.match ? `"${x.data.match}"` : ''].filter(Boolean).join(' · ')} · this month {showMoney(s?.spent ?? 0, currency)} of {showMoney(x.data.amount ?? 0, currency)}{s?.over ? ' · over' : ''}</small></span>
-            <span className="row tight"><button type="button" onClick={() => setRule({ id: x.id, rev: x.rev, name: x.data.name, other: x.data.other ?? '', match: x.data.match ?? '', amount: money(x.data.amount) })}>Edit<span className="sr"> {x.data.name}</span></button>
+            <span className="row tight"><button type="button" onClick={() => { closeForms(); setRule({ id: x.id, rev: x.rev, name: x.data.name, other: x.data.other ?? '', match: x.data.match ?? '', amount: money(x.data.amount, currency) }); }}>Edit<span className="sr"> {x.data.name}</span></button>
               <button type="button" className="plain-button" onClick={() => remove(x, 'Deleted.')}>Delete<span className="sr"> {x.data.name}</span></button></span></li>); })}</ul>
         {rule ? <div className="auto-form" data-rule-form>{field(rule, setRule, 'name', 'Name (optional)')}{pick('Category', rule.other, spendCats, (other) => setRule({ ...rule, other }), 'Any category')}
           {field(rule, setRule, 'match', 'Shop or word in the note (optional), for example Swiggy')}{field(rule, setRule, 'amount', 'At most, each month', 'text', 'decimal')}
           <div className="row"><button type="button" className="main" onClick={saveRule}>Save</button><button type="button" onClick={() => setRule(null)}>Cancel</button></div></div>
-          : <button type="button" data-add-rule onClick={() => setRule({ id: newId(), rev: '', name: '', other: '', match: '', amount: '' })}>Add a spending rule</button>}
+          : <button type="button" data-add-rule onClick={() => { closeForms(); setRule({ id: newId(), rev: '', name: '', other: '', match: '', amount: '' }); }}>Add a spending rule</button>}
       </section>
 
       <section aria-labelledby="kp-g"><h2 id="kp-g"><Coins className="hi" aria-hidden="true" />Gold by weight</h2>
         <p className="help">Keep jewellery and coins by weight and purity. Type today's rate for 1 gram of 24 carat gold and NSBudget values them all (22K is 22/24 of it). Making charges are not counted.</p>
         <ul className="auto-list">{golds.map((x) => (
           <li key={x.id} data-gold={x.data.name}><span><strong>{x.data.name}</strong><small>{x.data.units} g · {x.data.karat}K · {view.byId.get(x.data.account)?.name} · worth {showMoney(x.data.value, currency)} ({showDate(x.data.date)})</small></span>
-            <span className="row tight"><button type="button" onClick={() => setGold({ id: x.id, rev: x.rev, name: x.data.name, account: x.data.account, grams: x.data.units, karat: String(x.data.karat) as Gold['karat'], cost: money(x.data.cost) })}>Edit<span className="sr"> {x.data.name}</span></button>
+            <span className="row tight"><button type="button" onClick={() => { closeForms(); setGold({ id: x.id, rev: x.rev, name: x.data.name, account: x.data.account, grams: x.data.units, karat: String(x.data.karat) as Gold['karat'], cost: money(x.data.cost, currency) }); }}>Edit<span className="sr"> {x.data.name}</span></button>
               <button type="button" className="plain-button" onClick={() => remove(x, 'Deleted.')}>Delete<span className="sr"> {x.data.name}</span></button></span></li>))}</ul>
         {golds.length ? <div className="row gold-rate"><div className="field"><label htmlFor="kp-rate">Today's rate, 1 gram 24K{last ? ` (last ${showMoney(last.rate, currency)} on ${showDate(last.date)})` : ''}</label><input id="kp-rate" name="kprate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} /></div>
           <button type="button" data-revalue onClick={revalue}>Value my gold</button></div> : null}
@@ -166,7 +184,7 @@ export function KeepParts({ view }: { view: Overview }) {
           <div className="field"><label htmlFor="kp-karat">Purity</label><select id="kp-karat" name="kpkarat" value={gold.karat} onChange={(e) => setGold({ ...gold, karat: e.target.value as Gold['karat'] })}><option value="24">24K (coins, bars)</option><option value="22">22K (most jewellery)</option><option value="18">18K</option><option value="14">14K</option></select></div>
           {field(gold, setGold, 'cost', 'What you paid (optional)', 'text', 'decimal')}
           <div className="row"><button type="button" className="main" onClick={saveGold}>Save</button><button type="button" onClick={() => setGold(null)}>Cancel</button></div></div>
-          : <button type="button" data-add-gold onClick={() => setGold({ id: newId(), rev: '', name: '', account: goldAccounts.find((a) => /gold/i.test(a.name))?.id ?? '', grams: '', karat: '22', cost: '' })}>Add gold</button>}
+          : <button type="button" data-add-gold onClick={() => { closeForms(); setGold({ id: newId(), rev: '', name: '', account: goldAccounts.find((a) => /gold/i.test(a.name))?.id ?? '', grams: '', karat: '22', cost: '' }); }}>Add gold</button>}
       </section>
       <Busy text={job.busy} /><Problem text={job.problem} />
     </>

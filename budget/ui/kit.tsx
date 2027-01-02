@@ -2,6 +2,7 @@
 import { note } from '../core/problems';
 import { Check, CheckCircle2, ChevronDown, CircleHelp, Ellipsis, Plus, Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type DependencyList, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { flushSync } from 'react-dom';
 import { apply, newId, onChange, undo, type Result } from '../core/db';
 import { PlainError, RuleError, type Account, type AccountType } from '../core/model';
 import { isSum, sumText } from '../core/calc';
@@ -11,7 +12,7 @@ import { CalculatorButton } from './Calculator';
 import { whichPlace } from '../install';
 import { typeName } from './entry';
 import { Mark } from './icons';
-import { buzz, change, feel, loads, type Move, onceReady, takeMove } from './motion';
+import { atOnce, buzz, change, feel, loads, type Move, onceReady, takeMove } from './motion';
 import { Sheet, shut } from './Sheet';
 
 /* ---- Pages. The address after # chooses the page, so the Back button works. ---- */
@@ -90,7 +91,7 @@ function show(): void {
     shownDepth = depth;
     watchPage.forEach((f) => f());
   };
-  if (moved) update();
+  if (moved) atOnce(update);
   else change(takeMove(moveFor(shown, to, depth - shownDepth)), update);
   moved = false;
 }
@@ -153,7 +154,7 @@ export function useData<T>(load: () => Promise<T>, deps: DependencyList): T | un
       const mine = ++turn;
       const job = load();
       loads(job);
-      job.then((v) => on && mine === turn && setValue(() => v), (e) => on && setError(e ?? new Error('Load failed')));
+      job.then((v) => on && mine === turn && setValue(() => v), (e) => on && mine === turn && setError(e ?? new Error('Load failed')));
     };
     get();
     const stop = onChange(get);
@@ -243,7 +244,7 @@ export function Messages() {
   return (
     /* one bar with the message and Undo inside it, like an Android snackbar (owner, 12 Dec 2026: two boxes looked like two pop-ups).
        Tapping the message closes it early. */
-    <div className="toast"><div role="status" data-toast className={m.text ? 'snack' : undefined}>{m.text ? <p key={m.n} className={m.text.length > 60 ? 'long' : undefined} onClick={() => say('')}>{/saved|added|undone/i.test(m.text) && !/not/i.test(m.text) ? <CheckCircle2 size={20} aria-hidden="true" /> : null}<span>{m.text}</span>
+    <div className="toast"><div role="status" data-toast className={m.text ? 'snack' : undefined}>{m.text ? <p key={m.n} className={m.text.length > 60 ? 'long' : undefined} onClick={() => say('')}>{/saved|added|undone/i.test(m.text) && !/\bnot\b/i.test(m.text) ? <CheckCircle2 size={20} aria-hidden="true" /> : null}<span>{m.text}</span>
       {m.batch ? <button type="button" className="plain-button" data-undo onClick={(e) => { e.stopPropagation(); void undo(m.batch).then((r) => say(r.ok ? 'Change undone.' : r.text), () => say('That could not be undone. Nothing was changed.')); }}>Undo</button> : null}</p> : null}</div></div>
   );
 }
@@ -321,7 +322,9 @@ export function Money({ label, help, currency, set, pad = 0, ...rest }: InputPro
     <Field label={label} help={help}>{(id, h) => (
       <div className="money"><span aria-hidden="true">{symbol(currency).trim()}</span>
         <input id={id} aria-describedby={h} inputMode="decimal" autoComplete="off" maxLength={60} placeholder="0.00" {...rest} onChange={(e) => set(e.target.value)} onBlur={finish} onKeyDown={(e) => {
-          if (e.key === 'Enter' && finish()) e.preventDefault();
+          /* Ctrl+S saves from inside the box: the sum is worked out and drawn first, so Save sees the result */
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') flushSync(() => void finish());
+          else if (e.key === 'Enter' && finish()) e.preventDefault();
         }} />
         <CalculatorButton value={rest.value} set={set} currency={currency} label={label} pad={pad} /></div>)}
     </Field>
@@ -335,8 +338,11 @@ export const When = ({ label = 'Date', ...rest }: Omit<InputProps, 'label'> & { 
 const moreKey = (name: string): string => 'nsbudget-more-' + name;
 export function More({ name, label = 'More options', open, children, data }: { name: string; label?: string; open?: boolean; children: ReactNode; data?: string }) {
   const kept = typeof localStorage !== 'undefined' && localStorage.getItem(moreKey(name)) === '1';
+  /* once filled it stays open: clearing the last box must not close the section while the person is in it */
+  const filled = useRef(false);
+  if (open) filled.current = true;
   return (
-    <details className="more" data-more={name} {...(data ? { [data]: '' } : {})} open={open || kept || undefined}>
+    <details className="more" data-more={name} {...(data ? { [data]: '' } : {})} open={filled.current || kept || undefined}>
       {/* only the person's own tap is remembered, not an opening because something inside was filled */}
       <summary onClick={(e) => { const was = (e.currentTarget.parentElement as HTMLDetailsElement).open; try { localStorage.setItem(moreKey(name), was ? '0' : '1'); } catch { /* private mode */ } }}>{label}</summary>
       {children}
@@ -533,12 +539,14 @@ export function stamp(now = new Date()): string {
    notifications like any app's file. */
 export async function giveFile(name: string, parts: BlobPart, type: string): Promise<{ given: boolean; text: string }> {
   const file = new File([parts], name, { type });
+  let unsure = false;
   if (whichPlace() === 'ios' && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
       return { given: true, text: 'The file was passed to the app you chose. Check that it was saved there.' };
     } catch (e) {
       if ((e as Error).name === 'AbortError') return { given: false, text: 'The file was not saved because sharing was closed.' };
+      unsure = true;
     }
   }
   const url = URL.createObjectURL(file);
@@ -547,5 +555,7 @@ export async function giveFile(name: string, parts: BlobPart, type: string): Pro
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  /* sharing failed on iPhone or iPad: a download there may save nothing, so it is not counted as saved */
+  if (unsure) return { given: false, text: 'Sharing did not open, so the file was sent to your downloads. Check that it is there, or try again.' };
   return { given: true, text: whichPlace() === 'android' ? `Saved in Downloads as ${name}.` : 'The file was sent to your downloads. Check that it is there.' };
 }

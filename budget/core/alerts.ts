@@ -6,12 +6,12 @@
    - new: a charge that looks like a new subscription (seen 2 or 3 times at a steady gap, first time within 100 days)
    Pure; amounts in paise. */
 import { bigOne, twins, unusual, type Seen } from './notice';
-import { findSubs, type Past } from './subs';
+import { findSubs, type Past, type Tracked } from './subs';
 
 export type Alert = { key: string; kind: 'twice' | 'big' | 'high' | 'new'; date: string; title: string; text: string; entry?: string; account?: string; amount: number };
 
 export function alertsOf(list: (Seen & Past)[], today: string, name: (id: string) => string, money: (n: number) => string,
-  isExpense: (id: string) => boolean, isMoney: (id: string) => boolean, add: (d: string, n: number) => string): Alert[] {
+  isExpense: (id: string) => boolean, isMoney: (id: string) => boolean, add: (d: string, n: number) => string, tracked: Tracked[] = []): Alert[] {
   const out: Alert[] = [];
   const from = add(today, -29);
   const recent = list.filter((e) => e.date >= from && e.date <= today);
@@ -34,9 +34,11 @@ export function alertsOf(list: (Seen & Past)[], today: string, name: (id: string
   }
   /* this week, against the 4 weeks before */
   const u = unusual(list, today, isExpense, add);
-  if (u) out.push({ key: `high:${u.account}:${today}`, kind: 'high', date: today, title: `${name(u.account)} is high this week`, text: `${money(u.now)} in the last 7 days. A usual week is about ${money(u.usual)}.`, account: u.account, amount: u.now });
+  /* the key names the week (its Monday), so "Looks fine" holds for the week and not only till midnight */
+  const monday = add(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7));
+  if (u) out.push({ key: `high:${u.account}:${monday}`, kind: 'high', date: today, title: `${name(u.account)} is high this week`, text: `${money(u.now)} in the last 7 days. A usual week is about ${money(u.usual)}.`, account: u.account, amount: u.now });
   /* new subscriptions */
-  for (const s of findSubs(list, isExpense, isMoney, today)) {
+  for (const s of findSubs(list, isExpense, isMoney, today, tracked)) {
     if (s.times > 3 || s.first < add(today, -100) || s.last < from) continue;
     const who = s.name || name(s.category);
     out.push({ key: `new:${s.key}`, kind: 'new', date: s.last, title: 'A new repeat charge?', text: `${who}: ${money(s.amount)} every ${s.every}, ${s.times} times since ${s.first}. About ${money(s.perYear)} a year. If you did not sign up for it, check with the bank or app.`, entry: s.lastId, account: s.category, amount: s.amount });

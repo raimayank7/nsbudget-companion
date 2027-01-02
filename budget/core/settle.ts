@@ -14,7 +14,7 @@ export function settleUp(sides: Side[]): Person[] {
   for (const s of sides) {
     if (!s.left) continue;
     const key = personKey(s.name) || s.id;
-    const p = by.get(key) ?? { key, name: s.name.replace(/\s*\((lent|borrowed)\)\s*/i, '').trim(), theyOwe: 0, youOwe: 0, net: 0, accounts: [] };
+    const p = by.get(key) ?? { key, name: s.name.replace(/\s*\((lent|borrowed|loan|owes me|i owe)\)\s*/i, '').trim(), theyOwe: 0, youOwe: 0, net: 0, accounts: [] };
     if (s.type === 'lent') p.theyOwe += s.left;
     else p.youOwe += s.left;
     p.accounts.push(s.id);

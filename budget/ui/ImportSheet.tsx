@@ -2,13 +2,14 @@
    such as Money Manager. Three checks before anything is added: which column is which, what each name becomes, and every line.
    All lines are added as one change that Undo takes back. The file is read on this device only. */
 import { Columns3, FileSpreadsheet, Rows3, Tags } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { apply, newId, type Command } from '../core/db';
 import { groupOf, SORT, type Account, type AccountType } from '../core/model';
 import { showDate, showMoney } from '../core/money';
 import { entriesBetween, type Overview } from '../core/read';
 import { CannotRead, sheetsOf } from '../import/files';
 import { nameKey, Sheet, type Columns, type Field, type NameChoice, type SheetLine } from '../import/sheet';
+import { Statement } from '../import/statement';
 import { Busy, count, go, Problem, saved, say, useJob } from './kit';
 
 const PAGE = 100;
@@ -33,6 +34,7 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
   const [off, setOff] = useState(new Set<number>());
   const [dups, setDups] = useState(new Set<number>());
   const [shown, setShown] = useState(PAGE);
+  const [checking, setChecking] = useState(false);
   const job = useJob();
   const { currency } = view.settings;
   const live = view.accounts.filter((a) => a.state === 'live');
@@ -41,29 +43,43 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
 
   const rows = sheets?.[which]?.rows ?? [];
   const lines = useMemo(() => (sheets ? Sheet.readLines(rows, head, cols) : []), [sheets, which, head, cols]);
-  const heads = (rows[head] ?? []).map((c, i) => String(c ?? '').trim() || `Column ${i + 1}`);
+  /* head is -1 for a sheet with no heading row: every row is a line, and the columns are numbered */
+  const heads = (head < 0 ? Array.from({ length: Math.max(0, ...rows.slice(0, 50).map((r) => r.length)) }, () => '') : rows[head] ?? []).map((c, i) => String(c ?? '').trim() || `Column ${i + 1}`);
 
   /* new columns or a new file: the names and the possible duplicates are worked out again */
   const refresh = (ls: SheetLine[]): void => {
     setNames(Sheet.nameChoices(ls, view.accounts));
     setOff(new Set());
     setShown(PAGE);
-    void findDups(ls);
   };
-  const findDups = async (ls: SheetLine[]): Promise<void> => {
-    const ds = ls.filter((l) => l.date).map((l) => l.date).sort();
-    if (!ds.length) return setDups(new Set());
+  /* A possible duplicate has the same account, amount and direction within 3 days, as in the statement import. Worked out again
+     when the columns or what a name becomes change; an older result never replaces a newer one. */
+  useEffect(() => {
+    let on = true;
+    setDups(new Set());
+    const ds = lines.filter((l) => l.date).map((l) => l.date).sort();
+    if (!ds.length) { setChecking(false); return; }
+    setChecking(true);
     const pad = (d: string, n: number): string => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
-    const near = await entriesBetween(pad(ds[0]!, -3), pad(ds[ds.length - 1]!, 3));
-    const used = new Set<string>();
-    const hit = new Set<number>();
-    for (const l of ls) {
-      const t = Date.parse(l.date);
-      const e = near.find((x) => !used.has(x.id) && Math.abs(Date.parse(x.date) - t) <= 3 * 864e5 && x.lines.some((y) => Math.abs(y.value) === l.amount));
-      if (e) { used.add(e.id); hit.add(l.i); }
-    }
-    setDups(hit);
-  };
+    void entriesBetween(pad(ds[0]!, -3), pad(ds[ds.length - 1]!, 3)).then((near) => {
+      if (!on) return;
+      const to = new Map(names.filter((n) => n.kind === 'account').map((n) => [nameKey(n.name), n.to] as const));
+      const used = new Set<string>();
+      const hit = new Set<number>();
+      /* same day first, so an earlier line cannot take the entry that is exactly a later line's */
+      for (const days of [0, 3]) for (const l of lines) {
+        const account = l.account ? to.get(nameKey(l.account)) : fallback;
+        if (!l.date || hit.has(l.i) || !account) continue;
+        const t = Date.parse(l.date);
+        const value = l.dir === 'in' ? l.amount : -l.amount;
+        const e = near.find((x) => !used.has(x.id) && Math.abs(Date.parse(x.date) - t) <= days * 864e5 && x.lines.some((y) => y.account === account && y.value === value));
+        if (e) { used.add(e.id); hit.add(l.i); }
+      }
+      setDups(hit);
+      setChecking(false);
+    }, () => { if (on) setChecking(false); });
+    return () => { on = false; };
+  }, [lines, names, fallback]);
 
   const open = (f: File): void => void job.run('Reading the file…', async () => {
     const all = await sheetsOf(f);
@@ -75,17 +91,19 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
   });
   const pick = (all: { name: string; rows: unknown[][] }[], i: number): void => {
     const f = Sheet.findColumns(all[i]!.rows);
-    if (f.cols.date === undefined || (f.cols.amount === undefined && f.cols.out === undefined && f.cols.in === undefined)) {
-      job.setProblem('NSBudget could not find the Date and Amount columns by their headings. Choose them below.');
-    }
+    job.setProblem(f.cols.date === undefined || (f.cols.amount === undefined && f.cols.out === undefined && f.cols.in === undefined)
+      ? 'NSBudget could not find the Date and Amount columns by their headings. Choose them below.' : '');
+    /* no heading row, and the first row already has a date: it is a line, not headings */
+    const at = f.head >= 0 ? f.head : (all[i]!.rows[0] ?? []).some((c) => Statement.date(c)) ? -1 : 0;
     setSheets(all);
     setWhich(i);
-    setHead(Math.max(0, f.head));
+    setHead(at);
     setCols(f.cols);
-    refresh(Sheet.readLines(all[i]!.rows, Math.max(0, f.head), f.cols));
+    refresh(Sheet.readLines(all[i]!.rows, at, f.cols));
     setFallback(own.find((a) => a.type === 'cash')?.id ?? own[0]?.id ?? '');
   };
   const setCol = (f: Field, v: string): void => {
+    job.setProblem('');
     const next = { ...cols };
     if (v === '') delete next[f];
     else next[f] = Number(v);
@@ -117,9 +135,17 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
     const ids = new Map<string, string>();
     const byId = new Map(view.accounts.map((a) => [a.id, a] as const));
     const made = { accounts: 0, cats: 0 };
+    /* only names that a ticked line uses become new accounts or categories */
+    const needed = new Set<string>();
+    for (const l of list) {
+      if (l.account) needed.add('account:' + nameKey(l.account));
+      if (l.other) needed.add((l.dir === 'move' ? 'account' : l.dir) + ':' + nameKey(l.other));
+    }
+    let skipped = 0;
     for (const n of names) {
       const k = n.kind + ':' + nameKey(n.name);
       if (n.to !== 'new') { ids.set(k, n.to); continue; }
+      if (!needed.has(k)) continue;
       const id = newId();
       const fields = { name: n.name.slice(0, 80), type: n.type, currency, from: '', locked: false, hidden: false, note: 'Added by an import' };
       commands.push({ do: 'account.add', id, fields });
@@ -131,14 +157,15 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
     for (const l of list) {
       const from = l.account ? idOf('account', l.account) : fallback;
       const other = l.dir === 'move' ? idOf('account', l.other) : l.other ? idOf(l.dir, l.other) || SORT : SORT;
-      if (!from || !other || from === other) continue;
+      if (!from || !other || from === other) { skipped++; continue; }
       commands.push({ do: 'entry.add', id: newId(), fields: Sheet.sheetEntry(l, from, other, byId) });
     }
     const n = commands.filter((c) => c.do === 'entry.add').length;
     if (!n) throw new CannotRead('None of the ticked lines could be added. Check the accounts chosen for them.');
     const batch = newId();
     saved(await apply(batch, commands));
-    say(`${count(n, 'entry', 'entries')} added from the sheet` + (made.accounts || made.cats ? ` (${[made.accounts ? count(made.accounts, 'new account') : '', made.cats ? count(made.cats, 'new category', 'new categories') : ''].filter(Boolean).join(', ')})` : '') + '.', batch);
+    say(`${count(n, 'entry', 'entries')} added from the sheet` + (made.accounts || made.cats ? ` (${[made.accounts ? count(made.accounts, 'new account') : '', made.cats ? count(made.cats, 'new category', 'new categories') : ''].filter(Boolean).join(', ')})` : '') + '.'
+      + (skipped ? ` ${count(skipped, 'line')} could not be added: a transfer needs two different accounts.` : ''), batch);
     setSheets(null);
     go('/entries');
   });
@@ -161,7 +188,7 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
   return (
     <>
       <h1 tabIndex={-1}>Check the sheet</h1>
-      <p className="lead">{count(lines.length, 'line')} found{lines.length ? `, ${showDate(good.map((l) => l.date).sort()[0] ?? '')} to ${showDate(good.map((l) => l.date).sort().pop() ?? '')}` : ''}. Nothing is added until you choose Add.</p>
+      <p className="lead">{count(lines.length, 'line')} found{good.length ? `, ${showDate(good.map((l) => l.date).sort()[0] ?? '')} to ${showDate(good.map((l) => l.date).sort().pop() ?? '')}` : ''}. Nothing is added until you choose Add.</p>
 
       <section aria-labelledby="sh-cols" className="sh-part">
         <h2 id="sh-cols"><Columns3 className="hi" aria-hidden="true" />1. Which column is which</h2>
@@ -198,7 +225,8 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
                     <select aria-label={`${n.name} becomes`} value={n.to} onChange={(e) => setName(n, { to: e.target.value })}>
                       <option value="new">Add as new {k === 'account' ? 'account' : 'category'}</option>
                       {k === 'account' ? own.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)
-                        : <><option value={SORT}>To sort later</option>{cats(k === 'out' ? 'expense' : 'income').map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</>}
+                        : <><option value={SORT}>To sort later</option>{cats(k === 'out' ? 'expense' : 'income').map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                          {k === 'in' ? <optgroup label="Money back (refund)">{cats('expense').map((a) => <option key={'r' + a.id} value={a.id}>{a.name}</option>)}</optgroup> : null}</>}
                     </select>
                     {k === 'account' && n.to === 'new' ? <select aria-label={`Kind of ${n.name}`} value={n.type} onChange={(e) => setName(n, { type: e.target.value as AccountType })}>{OWN_TYPES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</select> : null}
                   </li>
@@ -232,7 +260,7 @@ export function ImportSheet({ view, before }: { view: Overview; before?: ReactNo
         {shown < lines.length ? <p><button type="button" onClick={() => setShown(shown + PAGE)}>Show {Math.min(PAGE, lines.length - shown)} more lines</button></p> : null}
       </section>
       <div className="save-bar">
-        <button type="button" className="main" disabled={!!job.busy || !picked.length} onClick={add}>Add {count(picked.length, 'entry', 'entries')}</button>
+        <button type="button" className="main" disabled={!!job.busy || checking || !picked.length} onClick={add}>Add {count(picked.length, 'entry', 'entries')}</button>
         <button type="button" disabled={!!job.busy} onClick={() => setSheets(null)}>Cancel</button>
         <p className="help">All the lines, and any new accounts and categories, are added as one change. If something looks wrong afterwards, choose Undo, or find the change in History.</p>
       </div>

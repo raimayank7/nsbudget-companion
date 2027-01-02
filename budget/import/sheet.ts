@@ -1,9 +1,11 @@
 /* Import from your own sheet (owner 6 Dec 2026): any Excel or CSV with one entry a row, NSBudget's own template, or the export of another
-   budget app such as Money Manager. Nothing is saved here: the import screen shows the columns, the names and every line first.
+   budget app such as Money Manager. Nothing is saved here: the 
+import screen shows the columns, the names and every line first.
    - Columns are matched by their headings; the person can change each one.
    - Names (accounts, categories) are matched to the budget's own by name; a name that is not there becomes a new account or category,
      or goes To sort, as the person chooses.
    - Amounts are kept in paise, like everywhere in NSBudget. */
+import { toUnits } from '../core/money';
 import { groupOf, SORT, type Account, type AccountType, type EntryFields } from '../core/model';
 import { earn, moveBetween, refund, spend, unknownIn, unknownOut, type When } from '../core/rules';
 import { Statement } from './statement';
@@ -33,7 +35,13 @@ const HEAD: [Field, RegExp][] = [
   ['tags', /^(tags?|labels?|project|trip|event)$/],
 ];
 const clean = (v: unknown): string => String(v ?? '').replace(/\s+/g, ' ').trim();
-export const nameKey = (s: string): string => s.toLowerCase().replace(/[^a-z0-9ऀ-ൿ]+/g, '');
+/* letters of every script, so names in other scripts do not all become the same empty key */
+export const nameKey = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+/* Tags as the entry rules take them: 30 letters each, no two alike (ignoring case), no more than most. */
+const fitTags = (tags: string[], most: number): string[] => {
+  const seen = new Set<string>();
+  return tags.map((t) => t.replace(/,/g, ' ').trim().slice(0, 30).trim()).filter((t) => t && !seen.has(t.toLowerCase()) && !!seen.add(t.toLowerCase())).slice(0, most);
+};
 
 /* The heading row (one of the first 20) and which column is which. */
 export function findColumns(rows: unknown[][]): { head: number; cols: Columns; names: string[] } {
@@ -80,8 +88,10 @@ const typeOf = (v: string): 'in' | 'out' | 'move' | '' => {
   const t = v.toLowerCase();
   if (!t) return '';
   if (/transfer|move|self|contra/.test(t)) return 'move';
+  if (/received|^money\s*in\b/.test(t)) return 'in';
+  if (/^money\s*(out|paid|sent|spent)\b/.test(t)) return 'out';
   if (/^(exp|expense|spend|spent|spending|out|debit|dr|paid|payment|withdraw)/.test(t)) return 'out';
-  if (/^(inc|income|in|credit|cr|received|receipt|deposit|salary|refund)/.test(t)) return 'in';
+  if (/^(inc|income|in\b|inward|credit|cr|received|receipt|deposit|salary|refund)/.test(t)) return 'in';
   return '';
 };
 
@@ -91,28 +101,33 @@ export function readLines(rows: unknown[][], head: number, cols: Columns): Sheet
   const out: SheetLine[] = [];
   /* one Amount column with minus for money out: then a plus amount is money in */
   const signed = cols.amount !== undefined && rows.slice(head + 1).some((r) => r && num(at(r, 'amount')) < 0);
+  /* Dates are read day first, unless the column itself shows month first (a second number above 12 and never a first one). */
+  const pairs = rows.slice(head + 1).map((r) => /^\s*(\d{1,2})[-\/.](\d{1,2})[-\/.]\d{2,4}\b/.exec(typeof at(r ?? [], 'date') === 'string' ? (at(r ?? [], 'date') as string) : ''));
+  const monthFirst = pairs.some((m) => m && +m[2]! > 12) && !pairs.some((m) => m && +m[1]! > 12);
   rows.slice(head + 1).forEach((r, n) => {
     if (!r || !r.some((c) => clean(c))) return;
     const rawDate = at(r, 'date');
-    const date = Statement.date(rawDate) as string;
+    const date = Statement.date(monthFirst && typeof rawDate === 'string' ? rawDate.replace(/^(\s*)(\d{1,2})([-\/.])(\d{1,2})/, '$1$4$3$2') : rawDate) as string;
     let amount = num(at(r, 'amount'));
     const o = num(at(r, 'out')), i = num(at(r, 'in'));
     let dir = typeOf(clean(at(r, 'type')));
     if (!dir) dir = typeOf(/(dr|cr)\.?$/i.exec(clean(at(r, 'amount')))?.[1] ?? '');
     if (!(amount > 0 || amount < 0)) {
-      if (o > 0) { amount = o; if (!dir) dir = 'out'; } else if (i > 0) { amount = i; if (!dir) dir = 'in'; }
+      /* a minus inside a Money out or Money in column is only the sheet's way of writing it: the column says the direction */
+      if (o > 0 || o < 0) { amount = Math.abs(o); if (!dir) dir = 'out'; } else if (i > 0 || i < 0) { amount = Math.abs(i); if (!dir) dir = 'in'; }
     }
     if (!clean(rawDate) && !(amount > 0 || amount < 0)) return;
     if (!date && /^(total|grand total|sum|balance)\b/i.test(clean(r.find((c) => clean(c)) ?? ''))) return;
     /* no type: a minus amount is money out; plus is money in when the sheet has minus amounts, else money out (most sheets list spending) */
     if (!dir) dir = amount < 0 || !signed ? 'out' : 'in';
-    const paise = Math.round(Math.abs(amount) * 100);
-    const other = clean(at(r, dir === 'move' ? (cols.to !== undefined ? 'to' : 'category') : 'category'));
-    const tags = clean(at(r, 'tags')).split(/[,;#]/).map((t) => t.trim()).filter(Boolean).slice(0, 10);
-    const sub = clean(at(r, 'sub'));
-    if (sub && !tags.includes(sub)) tags.push(sub);
+    const paise = toUnits(Math.abs(amount));
+    let account = clean(at(r, 'account'));
+    let other = clean(at(r, dir === 'move' ? (cols.to !== undefined ? 'to' : 'category') : 'category'));
+    /* 'Transfer-In' (Money Manager): the money comes INTO the row's account */
+    if (dir === 'move' && account && other && /transfer[\s_-]*in\b/i.test(clean(at(r, 'type')))) [account, other] = [other, account];
+    const tags = fitTags([...clean(at(r, 'tags')).split(/[,;#]/), clean(at(r, 'sub'))], 10);
     const problem = !date ? 'The date could not be read.' : !paise ? 'No amount.' : paise > 1e12 ? 'The amount is too big.' : dir === 'move' && !other ? 'A transfer needs the account it went to.' : '';
-    out.push({ i: out.length, row: head + 2 + n, date, dir, amount: paise, account: clean(at(r, 'account')), other, sub, payee: clean(at(r, 'payee')).slice(0, 80), note: clean(at(r, 'note')).slice(0, 500), tags, problem });
+    out.push({ i: out.length, row: head + 2 + n, date, dir, amount: paise, account, other, sub: clean(at(r, 'sub')), payee: clean(at(r, 'payee')).slice(0, 80), note: clean(at(r, 'note')).slice(0, 500), tags, problem });
   });
   return out;
 }
@@ -127,8 +142,8 @@ export function guessType(name: string): AccountType {
   if (/cash|wallet\s*cash|petty/.test(n)) return 'cash';
   if (/credit\s*card|\bcard\b|amex|visa|master/.test(n)) return 'card';
   if (/paytm|phonepe|gpay|google pay|amazon pay|wallet|mobikwik/.test(n)) return 'wallet';
-  if (/loan|emi/.test(n)) return 'loan';
-  if (/saving|fd\b|fixed deposit|rd\b|ppf|nps|epf/.test(n)) return 'savings';
+  if (/loan|\bemi\b/.test(n)) return 'loan';
+  if (/saving|\bfd\b|fixed deposit|\brd\b|ppf|nps|epf/.test(n)) return 'savings';
   if (/mutual|fund|stock|shares|sip|demat|gold/.test(n)) return 'investment';
   return 'bank';
 }
@@ -143,7 +158,8 @@ export function nameChoices(lines: SheetLine[], accounts: Account[]): NameChoice
     const k = kind + ':' + nameKey(name);
     const had = map.get(k);
     if (had) { had.count++; return; }
-    const hit = kind === 'account' ? byName(own, name) : byName((a) => a.type === (kind === 'out' ? 'expense' : 'income') || (kind === 'in' && a.type === 'expense'), name);
+    /* money in takes the income category of that name; an expense one (a refund) only when there is no income one */
+    const hit = kind === 'account' ? byName(own, name) : byName((a) => a.type === (kind === 'out' ? 'expense' : 'income'), name) ?? (kind === 'in' ? byName((a) => a.type === 'expense', name) : undefined);
     map.set(k, { name, kind, to: hit ? hit.id : 'new', type: kind === 'account' ? guessType(name) : kind === 'out' ? 'expense' : 'income', count: 1 });
   };
   for (const l of lines) {
@@ -157,7 +173,7 @@ export function nameChoices(lines: SheetLine[], accounts: Account[]): NameChoice
 
 /* The entry for one line, once every name has an account id. */
 export function sheetEntry(l: SheetLine, from: string, other: string, byId: Map<string, Account>): EntryFields {
-  const w: When = { date: l.date, payee: l.payee, note: l.note, tags: [...l.tags, 'imported'].slice(0, 12) };
+  const w: When = { date: l.date, payee: l.payee, note: l.note, tags: fitTags([...fitTags(l.tags.filter((t) => t.toLowerCase() !== 'imported'), 9), 'imported'], 10) };
   if (l.dir === 'move') {
     const a = byId.get(from), b = byId.get(other);
     if (!a || !b) throw new Error('A transfer needs two accounts.');

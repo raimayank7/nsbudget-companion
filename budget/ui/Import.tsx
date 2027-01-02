@@ -16,6 +16,8 @@ import { Busy, count, go, Problem, saved, say, useJob } from './kit';
 
 const PAGE = 100;
 const STATEMENT_TYPES: Account['type'][] = ['bank', 'card', 'wallet', 'savings', 'loan'];
+/* the choice value for payments whose account the app does not show ('' already means all of them) */
+const UNNAMED = '?';
 
 /* Two kinds of import (owner 6 Dec 2026): a bank statement, or your own sheet / another app's export. */
 export function ImportPage({ view }: { view: Overview }) {
@@ -83,9 +85,9 @@ function StatementImport({ view, pick }: { view: Overview; pick: ReactNode }) {
     if (got.upi) {
       /* an app statement can mix payments from several banks and UPI Circle: start with the account used most */
       const list = upiAccounts(got.upi);
-      const first = list.length > 1 ? list[0]!.via : '';
+      const first = list.length > 1 ? list[0]!.via || UNNAMED : '';
       setVia(first);
-      const lines = linesOf(got.upi, first || undefined);
+      const lines = linesOf(got.upi, first === UNNAMED ? '' : first || undefined);
       await planFrom({ found: lines.length > 0, lines }, acct);
     } else await planFrom(readRows(got.rows), acct);
   });
@@ -93,7 +95,7 @@ function StatementImport({ view, pick }: { view: Overview; pick: ReactNode }) {
   const pickVia = (v: string): void => void job.run('Reading the statement…', async () => {
     if (!upi || !acct) return;
     setVia(v);
-    const lines = linesOf(upi, v || undefined);
+    const lines = linesOf(upi, v === UNNAMED ? '' : v || undefined);
     await planFrom({ found: lines.length > 0, lines }, acct);
   });
 
@@ -114,20 +116,34 @@ function StatementImport({ view, pick }: { view: Overview; pick: ReactNode }) {
     if (!picked.length) throw new CannotRead('Tick at least one line to add.');
     const commands: Command[] = picked.map((p) => ({ do: 'entry.add', id: newId(), fields: entryOf(p, acct, view.accounts) }));
     /* Remember the shops and people given a category here, so the next statement fills them in. */
-    const have = new Set(view.extras.filter((x) => x.kind === 'payee').map((x) => (x.data as { name: string }).name.trim().toLowerCase()));
-    const learnt = new Map<string, string>();
-    for (const p of picked) {
+    const have = new Map(view.extras.filter((x): x is ExtraOf<'payee'> => x.kind === 'payee').map((x) => [x.data.name.trim().toLowerCase(), x] as const));
+    const learnt = new Set<string>();
+    /* what the person chose goes before what was only guessed from the company's name */
+    for (const p of [...picked].sort((a, b) => Number(b.why === 'sorted') - Number(a.why === 'sorted'))) {
       const name = p.payee.trim();
-      if (!name || p.other === SORT || have.has(name.toLowerCase()) || learnt.has(name.toLowerCase())) continue;
+      if (!name || p.other === SORT || learnt.has(name.toLowerCase())) continue;
       if (p.why !== 'sorted' && p.why !== 'company') continue;
-      learnt.set(name.toLowerCase(), p.other);
-      commands.push({ do: 'extra.add', id: newId(), fields: { kind: 'payee', data: { name, from: '', account: p.other } } });
+      /* only a spending or income category is remembered: a move to an own account is not */
+      const type = view.byId.get(p.other)?.type;
+      if (type !== 'expense' && type !== 'income') continue;
+      learnt.add(name.toLowerCase());
+      const old = have.get(name.toLowerCase());
+      if (!old) commands.push({ do: 'extra.add', id: newId(), fields: { kind: 'payee', data: { name, from: '', account: p.other } } });
+      else if (p.why === 'sorted' && old.data.account !== p.other) commands.push({ do: 'extra.edit', id: old.id, rev: old.rev, fields: { kind: 'payee', data: { ...old.data, account: p.other } } });
     }
     /* In the Companion every change travels to the phone, which takes at most a few hundred at once: a long statement goes in parts */
     const PART = 250;
     let batch = newId();
     if (sentElsewhere() && commands.length > PART) {
-      for (let i = 0; i < commands.length; i += PART) saved(await apply(batch = newId(), commands.slice(i, i + PART)));
+      let done = 0;
+      try {
+        for (; done < commands.length; done += PART) saved(await apply(batch = newId(), commands.slice(done, done + PART)));
+      } catch (e) {
+        /* the parts already saved are unticked, so pressing Add again does not add them twice */
+        const gone = new Set(picked.slice(0, done).map((p) => p.key));
+        setPlans((list) => list && list.map((p) => (gone.has(p.key) ? { ...p, take: false, dup: true } : p)));
+        throw e;
+      }
       say(`${count(picked.length, 'entry', 'entries')} added from the statement, in ${Math.ceil(commands.length / PART)} parts. Each part can be undone in History on your phone.`);
     } else {
       saved(await apply(batch, commands));
@@ -152,9 +168,9 @@ function StatementImport({ view, pick }: { view: Overview; pick: ReactNode }) {
         <section aria-labelledby="imp-1">
           <h2 id="imp-1"><FileUp className="hi" aria-hidden="true" />1. Choose the account and the file</h2>
           <div className="field"><label htmlFor="imp-acct">Statement of</label>
-            <select id="imp-acct" name="account" value={account} onChange={(e) => setAccount(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+            <select id="imp-acct" name="account" value={account} disabled={!!job.busy} onChange={(e) => setAccount(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
           <div className="field"><label htmlFor="imp-file">Statement file</label>
-            <input id="imp-file" name="file" type="file" accept=".csv,.txt,.xlsx,.xls,.ods,.pdf,text/csv,application/pdf" onChange={(e) => {
+            <input id="imp-file" name="file" type="file" disabled={!!job.busy} accept=".csv,.txt,.xlsx,.xls,.ods,.pdf,text/csv,application/pdf" onChange={(e) => {
               const f = e.target.files?.[0] ?? null;
               setFile(f);
               setPassword(null);
@@ -197,11 +213,11 @@ function StatementImport({ view, pick }: { view: Overview; pick: ReactNode }) {
   return (
     <>
       <h1 tabIndex={-1}>Check the statement</h1>
-      <p className="lead">{acct?.name}{upi ? ` (${appName(upi.app)} statement)` : ''}: {count(plans.length, 'line')} from {showDate(plans[0]!.line.date)} to {showDate(plans[plans.length - 1]!.line.date)}. Nothing is added until you choose Add.</p>
+      <p className="lead">{acct?.name}{upi ? ` (${appName(upi.app)} statement)` : ''}: {count(plans.length, 'line')} from {showDate(plans.map((p) => p.line.date).sort()[0]!)} to {showDate(plans.map((p) => p.line.date).sort().pop()!)}. Nothing is added until you choose Add.</p>
       {upi && upiAccounts(upi).length > 1 ? (
         <div className="field imp-via"><label htmlFor="imp-via">Payments made through</label>
           <select id="imp-via" name="via" value={via} disabled={!!job.busy} onChange={(e) => pickVia(e.target.value)}>
-            {upiAccounts(upi).map((a) => <option key={a.via} value={a.via}>{a.via || 'Not shown'} ({count(a.count, 'payment')})</option>)}
+            {upiAccounts(upi).map((a) => <option key={a.via} value={a.via || UNNAMED}>{a.via || 'Not shown'} ({count(a.count, 'payment')})</option>)}
             <option value="">All of them ({count(upi.lines.length, 'payment')})</option>
           </select>
           <p className="help">This {appName(upi.app)} statement has payments from more than one account. Bring in only the ones from {acct?.name}, so nothing is counted twice. UPI Circle payments are paid from the other person's bank.</p></div>

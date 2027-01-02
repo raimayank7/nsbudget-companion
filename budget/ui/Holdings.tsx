@@ -53,7 +53,7 @@ export function Holdings({ view, account }: { view: Overview; account: Account }
             if (value === null) throw new RuleError('Type the current value as a number.');
             if (cost === null) throw new RuleError('Check the cost.');
             if (!f.date) throw new RuleError('Choose the date of this value.');
-            const fields = { kind: 'holding' as const, data: { account: account.id, name: f.name.trim(), from: edit?.data.from ?? '', units, cost, value, date: f.date } };
+            const fields = { kind: 'holding' as const, data: { account: account.id, name: f.name.trim(), from: edit?.data.from ?? '', units, cost, value, date: f.date, ...(edit?.data.karat && { karat: edit.data.karat }) } };
             saved(await apply(newId(), [edit ? { do: 'extra.edit', id: edit.id, rev: edit.rev, fields } : { do: 'extra.add', id: newId(), fields }]));
             say('Investment saved.');
             stop();

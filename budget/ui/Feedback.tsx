@@ -30,21 +30,26 @@ const VIDEO_NAME = 'NSBudget - Gullu and Nidhi.mp4';
 export const SHARE_TEXT = `I keep track of my money with NSBudget. It is free, needs no sign-up, and the data stays on my own phone. Try it: ${SITE_URL}`;
 
 /* ---------- sharing ---------- */
+let video: File | null = null;
 async function getVideo(): Promise<File> {
+  if (video) return video;
   const r = await fetch(VIDEO, { cache: 'force-cache' });
   if (!r.ok) throw new Error('video');
-  return new File([await r.blob()], VIDEO_NAME, { type: 'video/mp4' });
+  return (video = new File([await r.blob()], VIDEO_NAME, { type: 'video/mp4' }));
 }
 /* Phones: the share sheet with the video, so the person picks WhatsApp and then My status. Elsewhere the video is saved
    and WhatsApp opens with the message, so it can be attached by hand. */
-export async function shareVideo(): Promise<'shared' | 'saved' | 'failed'> {
+export async function shareVideo(): Promise<'shared' | 'saved' | 'failed' | 'again'> {
   let file: File;
   try { file = await getVideo(); } catch { return 'failed'; }
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: SHARE_TEXT }); return 'shared'; } catch (e) { return (e as Error)?.name === 'AbortError' ? 'shared' : 'failed'; }
+    try { await navigator.share({ files: [file], text: SHARE_TEXT }); return 'shared'; } catch (e) { const name = (e as Error)?.name;
+      /* fetching took so long that the browser no longer counts the tap */
+      return name === 'AbortError' ? 'shared' : name === 'NotAllowedError' ? 'again' : 'failed'; }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  open('https://wa.me/?text=' + encodeURIComponent(SHARE_TEXT), '_blank', 'noopener');
   return 'saved';
 }
 export function shareLink(): void {
@@ -141,6 +146,7 @@ function Happy({ name, close }: { name: string; close: () => void }) {
     const r = await shareVideo();
     setBusy(false);
     if (r === 'failed') return say('The video could not be opened. Check the internet and try again.');
+    if (r === 'again') return say('The video is ready. Tap Share the video again.');
     if (r === 'saved') say('The video is saved. In WhatsApp, open Updates, then add it to My status.');
     close();
   };
@@ -185,6 +191,7 @@ export function RecommendPage() {
     const r = await shareVideo();
     setBusy(false);
     if (r === 'failed') say('The video could not be opened. Check the internet and try again.');
+    if (r === 'again') say('The video is ready. Tap Share the video again.');
     if (r === 'saved') say('The video is saved. In WhatsApp, open Updates, then add it to My status.');
   };
   const copy = (): void => void navigator.clipboard?.writeText(SHARE_TEXT).then(() => say('Copied. Paste it in any chat.'), () => say('Could not copy.'));

@@ -2,7 +2,10 @@
    (owner 11 Dec 2026: rows looked uneven). Each group gets equal columns: all buttons in one row when they fit,
    otherwise the fewest even rows (4 as 2 + 2, 5 as 3 + 2, 3 as one under the other), never a lone button.
    The last row's buttons share the width, so both edges always line up. Works for any text size. */
-const GROUPS = '.chips:has(> label > input[type=radio]), .seg';
+/* no :has() here: a browser without it threw, and the whole app showed "Something went wrong" */
+const GROUPS = '.chips, .seg';
+const groups = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(GROUPS)]
+  .filter((g) => g.matches('.seg') || !!g.querySelector(':scope > label > input[type=radio]'));
 const GAP = 6;
 const seen = new WeakSet<Element>();
 
@@ -35,7 +38,7 @@ function fit(group: HTMLElement): void {
 const resize = typeof ResizeObserver === 'function' ? new ResizeObserver((all) => { for (const e of all) fit(e.target as HTMLElement); }) : null;
 
 function scan(): void {
-  for (const g of document.querySelectorAll<HTMLElement>(GROUPS)) {
+  for (const g of groups()) {
     if (seen.has(g)) continue;
     seen.add(g);
     fit(g);
@@ -47,7 +50,7 @@ function scan(): void {
 export function startRows(): void {
   scan();
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
-  const all = (): void => { for (const g of document.querySelectorAll<HTMLElement>(GROUPS)) fit(g); };
+  const all = (): void => { for (const g of groups()) fit(g); };
   void document.fonts?.ready.then(all);
   /* the text size and font choices in Settings change the buttons, not the width of their group */
   new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-size', 'data-font', 'style', 'class'] });

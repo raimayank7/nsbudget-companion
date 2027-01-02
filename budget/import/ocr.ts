@@ -72,7 +72,7 @@ async function payAmount(w: W, img: Blob, lines: Line[]): Promise<string> {
   } catch {
     return '';
   } finally {
-    await w.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' }).catch(() => undefined);
+    await w.setParameters({ tessedit_pageseg_mode: '6' /* the worker's own default */, tessedit_char_whitelist: '' }).catch(() => undefined);
   }
 }
 

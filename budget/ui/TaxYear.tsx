@@ -3,7 +3,7 @@
 import { ArrowDownLeft, FileCheck, PiggyBank, Printer, Receipt } from 'lucide-react';
 import { useState } from 'react';
 import type { ExtraOf } from '../core/extras';
-import { readMoney, showDate, showMoney, today } from '../core/money';
+import { decimals, readMoney, showDate, showMoney, today } from '../core/money';
 import { fyOf, taxSaved } from '../core/plans';
 import { entriesBetween, type Overview } from '../core/read';
 import { yearSummary } from '../core/taxyear';
@@ -20,8 +20,11 @@ export function TaxYearPage({ view }: { view: Overview }) {
   const fy = years.find((y) => y.name === pick) ?? now;
   const d = useData(async () => ({ fy: fy.name, entries: await entriesBetween(fy.from, fy.to) }), [fy.name, view]);
   const key = 'form16-' + fy.name;
-  const [f16, setF16] = useState<{ gross: string; tds: string }>(() => { try { return JSON.parse(getPref(key) || '') as { gross: string; tds: string }; } catch { return { gross: '', tds: '' }; } });
-  const set16 = (p: Partial<typeof f16>): void => { const n = { ...f16, ...p }; setF16(n); setPref(key, n.gross || n.tds ? JSON.stringify(n) : ''); };
+  /* each year has its own Form 16 figures */
+  const read16 = (): { key: string; gross: string; tds: string } => { try { const v = JSON.parse(getPref(key) || '') as { gross: string; tds: string }; return { key, gross: v.gross, tds: v.tds }; } catch { return { key, gross: '', tds: '' }; } };
+  const [typed16, setF16] = useState(read16);
+  const f16 = typed16.key === key ? typed16 : read16();
+  const set16 = (p: Partial<typeof f16>): void => { const n = { ...f16, ...p }; setF16(n); setPref(key, n.gross || n.tds ? JSON.stringify({ gross: n.gross, tds: n.tds }) : ''); };
   const items = view.extras.filter((x): x is ExtraOf<'auto'> => x.kind === 'auto' && x.state === 'live' && x.data.how === 'tax');
   const ready = d && d.fy === fy.name;
   const s = ready ? yearSummary(d.entries, view.accounts.map((a) => ({ id: a.id, name: a.name, type: a.type })), fy) : null;
@@ -29,6 +32,8 @@ export function TaxYearPage({ view }: { view: Overview }) {
   const salary = s ? s.income.filter((x) => x.kind === 'salary').reduce((n, x) => n + x.n, 0) : 0;
   const gross = f16.gross.trim() ? readMoney(f16.gross, currency, true) : null;
   const tds = f16.tds.trim() ? readMoney(f16.tds, currency, true) : null;
+  /* within 100 of the currency counts as the same */
+  const close = 100 * 10 ** decimals(currency);
   return (
     <div className="taxyear-page" data-taxyear={fy.name}>
       <div className="head"><h1 tabIndex={-1}>Tax year summary</h1><button type="button" className="noprint" onClick={() => print()}><Printer size={18} aria-hidden="true" /> Print or save as PDF</button></div>
@@ -56,8 +61,8 @@ export function TaxYearPage({ view }: { view: Overview }) {
           <div className="two-fields"><Money label="Gross salary in Form 16" name="tygross" currency={currency} value={f16.gross} set={(gross) => set16({ gross })} />
             <Money label="Tax deducted (TDS) in Form 16" name="tytds" currency={currency} value={f16.tds} set={(t) => set16({ tds: t })} /></div>
           {gross !== null || tds !== null ? <ul className="plain ty-check" data-form16>
-            {gross !== null ? <li>{Math.abs(gross - salary) < 100_00 ? 'Salary matches your entries.' : `Salary in your entries is ${showMoney(salary, currency)}, ${showMoney(Math.abs(gross - salary), currency)} ${salary < gross ? 'less' : 'more'} than Form 16. Gross salary includes tax, PF and other deductions; check that salary entries are added in full.`}</li> : null}
-            {tds !== null ? <li>{Math.abs(tds - s.totalTax) < 100_00 ? 'Tax paid matches your entries.' : `Tax paid in your entries is ${showMoney(s.totalTax, currency)}; Form 16 says ${showMoney(tds, currency)}.`}</li> : null}
+            {gross !== null ? <li>{Math.abs(gross - salary) < close ? 'Salary matches your entries.' : `Salary in your entries is ${showMoney(salary, currency)}, ${showMoney(Math.abs(gross - salary), currency)} ${salary < gross ? 'less' : 'more'} than Form 16. Gross salary includes tax, PF and other deductions; check that salary entries are added in full.`}</li> : null}
+            {tds !== null ? <li>{Math.abs(tds - s.totalTax) < close ? 'Tax paid matches your entries.' : `Tax paid in your entries is ${showMoney(s.totalTax, currency)}; Form 16 says ${showMoney(tds, currency)}.`}</li> : null}
           </ul> : null}
         </section>
         <Info title="About this page"><p>Income and tax come from the categories of your entries: a category with Income tax, Advance tax, TDS or Self assessment in its name counts as tax paid; Tax refund is shown apart. Section numbers are those of the Income-tax Act, 2025, which applies from 1 April 2026. Rules change: check with your tax filer.</p></Info>

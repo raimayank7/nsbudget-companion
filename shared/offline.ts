@@ -76,8 +76,9 @@ export async function startOffline(): Promise<void> {
     };
     seen(reg.waiting);
     seen(reg.installing);
-    if (reg.active) set(await check(reg.active));
+    /* listened for before the saved files are read back, which can take a while: an update may start meanwhile */
     reg.addEventListener('updatefound', () => seen(reg.installing));
+    if (reg.active) set(await check(reg.active));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void reg.update().catch(() => undefined);
     });
@@ -88,6 +89,8 @@ export async function startOffline(): Promise<void> {
 
 export function useUpdate(): void {
   reload = true;
+  /* another window may have applied it already: then no further change of worker will come, so load the new files now */
+  if (waiting && waiting.state !== 'installed') return location.reload();
   waiting?.postMessage('use-update');
 }
 
@@ -103,6 +106,10 @@ export async function checkForUpdate(): Promise<CheckResult> {
     if (!reg) return 'error';
     await reg.update();
     const busy = reg.installing;
+    if (!busy && reg.waiting && reg.active) {
+      waiting = reg.waiting;
+      set({ update: true });
+    }
     if (!busy) return state.update ? 'new' : 'none';
     /* a new version is downloading: wait until it is ready (or gives up) */
     return await new Promise<CheckResult>((ok) => {

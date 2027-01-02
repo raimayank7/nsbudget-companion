@@ -48,7 +48,8 @@ function lineKeys(lines) {
 var CHAN = {}; ('upi neft rtgs imps mmt inf inft clg trf trfr ach nach ecs bil onl ift ft chq cheque by to from ib int ft nft tpt mob mobile banking ' +
   'transfer transfered transferred inward outward fund funds bulk net online cms ref txn').split(' ').forEach(function (w) { CHAN[w] = 1; });
 var PURP = /^(salary|salaries|wages?|rent|advance|payment|pay|paid|upi pay|bill|bills|invoice|inv|fees?|emi|loan|refund|ac|a c|acct|account|self|na|n a|others?|misc|attninbinvoice|sent using.*|payment from.*|paid via.*|payment to.*|collect request.*|pay to.*|trf to.*|neft txn|imps txn)$/i;
-var BANKSEG = /\b(bank|bnk)\b|^(state bank|punjab national|kotak mahindra|axis|hdfc|icici|sbi|pnb|canara|union|indian|central|idbi|yes|indusind|federal|paytm payments|airtel payments|ptax|ybl|ibl|axl|okhdfcbank|okaxis|oksbi|okicici)\b/i;
+/* words that also begin ordinary firm names (Indian Oil, Central Stores) mean the bank only when they stand alone */
+var BANKSEG = /\b(bank|bnk)\b|^(state bank|punjab national|kotak mahindra|hdfc|icici|sbi|pnb|idbi|indusind|indian overseas|paytm payments|airtel payments|ptax|ybl|ibl|axl|okhdfcbank|okaxis|oksbi|okicici)\b|^(axis|canara|union|indian|central|yes|federal)$/i;
 var SUFFIX = { pvt: 1, private: 1, ltd: 1, limited: 1, llp: 1, co: 1, company: 1, corp: 1, corporation: 1, inc: 1, the: 1, and: 1, m: 1, s: 1, ms: 1, mrs: 1, mr: 1, sh: 1, shri: 1, smt: 1, lt: 1, pv: 1 };
 /* letters only, without the words every firm name carries: 'M/S Sharu Industries Pvt. Ltd.' -> 'sharuindustries' */
 function core(name) {
@@ -56,7 +57,7 @@ function core(name) {
   var k = w.filter(function (x) { return !SUFFIX[x]; }); if (!k.length) k = w;
   var c = k.join('');
   /* a name the bank printed as one word keeps its tail on: SHARUINDUSTRIESPRIVATELIMITED */
-  return c.replace(/(privatelimited|pvtltd|private|limited|pvt|ltd|llp|company|co)$/, '') || c;
+  return c.replace(/(privatelimited|pvtltd|private|limited|pvt|ltd|llp|company)$/, '') || c;
 }
 function title(s) { return String(s || '').toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }).replace(/\s+/g, ' ').trim(); }
 function isCode(seg) {

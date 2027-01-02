@@ -39,7 +39,8 @@ async function trash(item: { id: string; rev: string }, to: string): Promise<voi
   const batch = newId();
   saved(await apply(batch, [{ do: 'extra.trash', id: item.id, rev: item.rev }]));
   say('Moved to Trash.', batch);
-  back(to);
+  /* from an edit screen, back would show the item just removed */
+  if (location.hash.includes('edit=1')) swap(to); else back(to);
 }
 function NotFound({ to, name }: { to: string; name: string }) {
   return <><h1 tabIndex={-1}>Not found</h1><p>It may be in Trash.</p><a className="button" href={'#' + to}>Open {name}</a></>;
@@ -93,7 +94,8 @@ function CommitteeMonths({ view, item }: { view: Overview; item: ExtraOf<'commit
   const now = monthOf(today());
   const [turn, setTurn] = useState({ month: months.find((m) => !c.turns.some((t) => t.m === m)) ?? months[0]!, who: '' });
   const pot = committeePot(c);
-  const paidTotal = c.paid.length * c.share;
+  /* months outside the committee (after its first month or size was changed) are not counted */
+  const paidTotal = c.paid.filter((m) => months.includes(m)).length * c.share;
   const markPaid = (m: string, spend: boolean): void => void job.run('', async () => {
     await edit(item, { paid: [...c.paid, m].sort() }, `${monthName(m)} share marked paid.`);
     if (spend) location.hash = spendLink(c.share, `committee ${c.name}`, currency);
@@ -220,10 +222,12 @@ function GasLog({ view, item }: { view: Overview; item: ExtraOf<'cylinder'> }) {
   const job = useJob();
   const [d, setD] = useState({ date: today(), amount: c.price ? plainMoney(c.price, currency) : '', spend: true });
   const n = cylinderNext(c), days = cylinderDays(c);
+  /* a booking shows even before two deliveries are known */
+  const booked = !!c.booked && c.deliveries.every((x) => x.d <= c.booked);
   const save = (): void => void job.run('Saving…', async () => {
     const amt = d.amount.trim() ? need(readMoney(d.amount, currency, true), 'Type the amount as a number, or leave it empty.') : 0;
     if (c.deliveries.some((x) => x.d === d.date)) throw new RuleError('There is already a delivery on that day.');
-    await edit(item, { deliveries: [...c.deliveries, { d: d.date || today(), amt }].sort((a, b) => a.d.localeCompare(b.d)).slice(-500), booked: '' }, 'Delivery saved.');
+    await edit(item, { deliveries: [...c.deliveries, { d: d.date || today(), amt }].sort((a, b) => a.d.localeCompare(b.d)).slice(-500), booked: c.booked && (d.date || today()) < c.booked ? c.booked : '' }, 'Delivery saved.');
     if (amt && d.spend) location.hash = spendLink(amt, `gas cylinder ${c.name}`, currency);
   });
   const shown = c.deliveries.map((x, i) => ({ x, i })).reverse().slice(0, 40);
@@ -234,10 +238,10 @@ function GasLog({ view, item }: { view: Overview; item: ExtraOf<'cylinder'> }) {
       <dl className="between-list" data-gas-stats>
         <div><dt>One cylinder lasts</dt><dd data-gas-days={days ?? ''}>{days ? `About ${plural(days, 'day')}` : 'After two deliveries'}</dd></div>
         {n ? <div><dt>Runs out around</dt><dd>{showDate(n.empty)}</dd></div> : null}
-        {n && !n.booked ? <div><dt>Book by</dt><dd>{showDate(n.bookBy)}</dd></div> : null}
-        {n?.booked ? <div><dt>Booked on</dt><dd>{showDate(c.booked)}</dd></div> : null}
+        {n && !booked ? <div><dt>Book by</dt><dd>{showDate(n.bookBy)}</dd></div> : null}
+        {booked ? <div><dt>Booked on</dt><dd>{showDate(c.booked)}</dd></div> : null}
       </dl>
-      {!n?.booked ? <button type="button" className={cylinderBookNow(c) ? 'main' : ''} data-gas-booked disabled={!!job.busy} onClick={() => void job.run('', () => edit(item, { booked: today() }, 'Marked as booked.'))}><Check size={18} aria-hidden="true" /> Booked today</button> : null}
+      {!booked ?<button type="button" className={cylinderBookNow(c) ? 'main' : ''} data-gas-booked disabled={!!job.busy} onClick={() => void job.run('', () => edit(item, { booked: today() }, 'Marked as booked.'))}><Check size={18} aria-hidden="true" /> Booked today</button> : null}
       <form className="tool-add" onSubmit={(e) => { e.preventDefault(); save(); }} data-gas-form>
         <h2>Cylinder delivered</h2>
         <div className="grid"><When label="Date" name="gasdate" value={d.date} set={(date) => setD({ ...d, date })} />
@@ -317,14 +321,17 @@ function MeterLog({ item }: { item: ExtraOf<'meter'> }) {
   const job = useJob();
   const last = [...m.readings].sort((a, b) => a.d.localeCompare(b.d)).pop();
   const [d, setD] = useState({ date: today(), reading: '' });
+  const [newMeter, setNewMeter] = useState(false);
+  const lower = !!last && d.date > last.d && !!d.reading.trim() && Number(d.reading.replace(/,/g, '')) < last.r;
   const use = meterUse(m);
   const high = meterHigh(m);
   const save = (): void => void job.run('Saving…', async () => {
     const r = whole(d.reading, 0, 99_999_999, 'Type the meter reading as a whole number.');
     if (m.readings.some((x) => x.d === d.date)) throw new RuleError('There is already a reading on that day.');
-    if (last && d.date > last.d && r < last.r) throw new RuleError(`That is lower than the last reading (${last.r.toLocaleString('en-IN')}). Check the number.`);
+    if (lower && !newMeter) throw new RuleError(`That is lower than the last reading (${last!.r.toLocaleString('en-IN')}). Check the number, or tick "New or reset meter".`);
     await edit(item, { readings: [...m.readings, { d: d.date || today(), r }].sort((a, b) => a.d.localeCompare(b.d)).slice(-1000) }, 'Reading saved.');
     setD({ ...d, reading: '' });
+    setNewMeter(false);
   });
   return (
     <div className="tool-page meter">
@@ -334,6 +341,7 @@ function MeterLog({ item }: { item: ExtraOf<'meter'> }) {
       <form className="tool-add" onSubmit={(e) => { e.preventDefault(); save(); }} data-meter-form>
         <div className="grid"><When label="Date" name="meterdate" value={d.date} set={(date) => setD({ ...d, date })} />
           <Text label="Reading" name="meterreading" inputMode="numeric" maxLength={10} placeholder={last ? String(last.r) : ''} value={d.reading} set={(reading) => setD({ ...d, reading })} /></div>
+        {lower ? <Tick name="meternew" label="New or reset meter" on={newMeter} set={setNewMeter} /> : null}
         <Busy text={job.busy} /><Problem text={job.problem} />
         <button className="main" disabled={!!job.busy}><Plus size={18} aria-hidden="true" /> Save</button>
       </form>
@@ -391,7 +399,7 @@ export function LentListPage({ view }: { view: Overview }) {
     return <li key={x.id} className="between" data-lent={l.thing}>
       <a href={'#/lent/' + x.id} className="text"><strong>{l.thing}</strong><small>{l.dir === 'lent' ? 'Lent to' : 'Borrowed from'} {l.person} · {showDate(l.on)}</small>
         {l.back ? <small className="soft">Came back {showDate(l.back)}</small> : n !== null ? <small className={n < 0 ? 'warn-text' : 'soft'}>{n < 0 ? `${plural(-n, 'day')} late` : n === 0 ? 'Due back today' : `Due back ${showDate(l.by)}`}</small> : null}</a>
-      {!l.back ? <button type="button" data-lent-back={l.thing} disabled={!!job.busy} onClick={() => void job.run('', () => edit(x, { back: today() }, l.dir === 'lent' ? 'Marked as back.' : 'Marked as returned.'))}><Check size={18} aria-hidden="true" /> {l.dir === 'lent' ? 'Came back' : 'Returned'}</button> : null}
+      {!l.back ? <button type="button" data-lent-back={l.thing} disabled={!!job.busy} onClick={() => void job.run('', () => edit(x, { back: today() < l.on ? l.on : today() },l.dir === 'lent' ? 'Marked as back.' : 'Marked as returned.'))}><Check size={18} aria-hidden="true" /> {l.dir === 'lent' ? 'Came back' : 'Returned'}</button> : null}
     </li>;
   };
   return (
@@ -414,11 +422,11 @@ export function LentPage({ view, id }: { view: Overview; id: string }) {
   return <LentForm item={item} />;
 }
 
-type LentDraft = { thing: string; person: string; dir: Lent['dir']; on: string; by: string; back: string; note: string; saveId: string };
+type LentDraft = { thing: string; person: string; dir: Lent['dir']; on: string; by: string; note: string; saveId: string };
 function LentForm({ item }: { item: ExtraOf<'lent'> | null }) {
   const l = item?.data;
   const draft = useDraft<LentDraft>(item ? 'lent ' + item.id : 'new lent', () => ({
-    thing: l?.thing ?? '', person: l?.person ?? '', dir: l?.dir ?? 'lent', on: l?.on ?? today(), by: l?.by ?? '', back: l?.back ?? '', note: l?.note ?? '', saveId: newId(),
+    thing: l?.thing ?? '', person: l?.person ?? '', dir: l?.dir ?? 'lent', on: l?.on ?? today(), by: l?.by ?? '', note: l?.note ?? '', saveId: newId(),
   }));
   const d = draft.value;
   const job = useJob();
@@ -426,7 +434,8 @@ function LentForm({ item }: { item: ExtraOf<'lent'> | null }) {
     if (!d.thing.trim()) throw new RuleError('Type what it is, such as a book.');
     if (!d.person.trim()) throw new RuleError('Type the person.');
     if (d.by && d.by < d.on) throw new RuleError('The return date cannot be before the date it went.');
-    const data: Lent = { thing: d.thing.trim(), person: d.person.trim(), dir: d.dir, on: d.on || today(), by: d.by, back: d.back && d.back >= d.on ? d.back : '', note: d.note.trim() };
+    /* "Came back" is kept from the saved item, not from a draft that may be older */
+    const data: Lent = { thing: d.thing.trim(), person: d.person.trim(), dir: d.dir, on: d.on || today(), by: d.by, back: l?.back && l.back >= d.on ? l.back : '', note: d.note.trim() };
     await store(item, 'lent', data, d.saveId, item ? 'Saved.' : `${data.thing} added.`);
     draft.clear();
     back('/lent');
@@ -494,7 +503,8 @@ function EventVendors({ view, item }: { view: Overview; item: ExtraOf<'event'> }
     const paid = d.paid.trim() ? need(readMoney(d.paid, currency, true), 'Type the advance as a number, or leave it empty.') : 0;
     if (paid > cost) throw new RuleError('The advance cannot be more than the cost.');
     const v: EventVendor = { name: d.name.trim(), what: d.what.trim(), cost, paid, due: paid < cost ? d.due : '' };
-    await edit(item, { vendors: [...e.vendors, v].slice(-100) }, `${v.name} added.`);
+    if (e.vendors.length >= 100) throw new RuleError('You can keep up to 100 vendors. Remove one first.');
+    await edit(item, { vendors: [...e.vendors, v] }, `${v.name} added.`);
     setD(blank);
     if (paid && d.spend) location.hash = spendLink(paid, `${v.name} advance for ${e.name}`, currency);
   });
@@ -612,7 +622,9 @@ function MedicineStock({ view, item }: { view: Overview; item: ExtraOf<'medicine
   const bought = (): void => void job.run('Saving…', async () => {
     const count = whole(d.count, 1, 10_000, 'Type how many tablets you bought.');
     const amt = d.amount.trim() ? need(readMoney(d.amount, currency, true), 'Type the amount as a number, or leave it empty.') : 0;
-    await edit(item, { left: Math.min(100_000, left + count), counted: today() }, `${count} added.`);
+    /* while some are left, add to the counted number and keep the count date, so part tablets are not lost */
+    const keep = medicineLeft(m) > 0 && m.left + count <= 100_000;
+    await edit(item, keep ? { left: m.left + count } : { left: Math.min(100_000, left + count), counted: today() }, `${count} added.`);
     setD({ ...d, count: '' });
     if (amt && d.spend) location.hash = spendLink(amt, `medicine ${m.name}`, currency);
   });
@@ -635,23 +647,27 @@ function MedicineStock({ view, item }: { view: Overview; item: ExtraOf<'medicine
   );
 }
 
-type MedDraft = { name: string; forWho: string; left: string; perDay: string; warn: string; price: string; note: string; saveId: string };
+/* left is null until it is typed, so an edit does not write back an old count */
+type MedDraft = { name: string; forWho: string; left: string | null;perDay: string; warn: string; price: string; note: string; saveId: string };
 function MedicineForm({ view, item }: { view: Overview; item: ExtraOf<'medicine'> | null }) {
   const { currency } = view.settings;
   const m = item?.data;
   const draft = useDraft<MedDraft>(item ? 'medicine ' + item.id : 'new medicine', () => ({
-    name: m?.name ?? '', forWho: m?.forWho ?? '', left: m ? String(Math.floor(medicineLeft(m))) : '', perDay: m?.perDay ?? '1', warn: m ? String(m.warn) : '5',
+    name: m?.name ?? '', forWho: m?.forWho ?? '', left: null, perDay: m?.perDay ?? '1', warn: m ? String(m.warn) : '5',
     price: m?.price ? plainMoney(m.price, currency) : '', note: m?.note ?? '', saveId: newId(),
   }));
   const d = draft.value;
   const job = useJob();
+  const now = m ? String(Math.floor(medicineLeft(m))) : '';
   const save = (): void => void job.run('Saving…', async () => {
     if (!d.name.trim()) throw new RuleError('Type the medicine name.');
-    const left = whole(d.left, 0, 100_000, 'Type how many tablets are left now.');
+    const left = whole(d.left ?? now, 0, 100_000, 'Type how many tablets are left now.');
     if (!isQty(d.perDay.trim()) || Number(d.perDay) <= 0) throw new RuleError('Type how many a day, such as 1, 2 or 0.5.');
     const warn = whole(d.warn, 1, 60, 'Type the days before to remind you, from 1 to 60.');
     const price = d.price.trim() ? need(readMoney(d.price, currency, true), 'Type the price as a number, or leave it empty.') : 0;
-    const data: Medicine = { name: d.name.trim(), forWho: d.forWho.trim(), left, perDay: d.perDay.trim(), counted: today(), warn, price, note: d.note.trim() };
+    /* the count and its date stay unless the number left or the daily dose was changed */
+    const same = !!m && (d.left === null || d.left.trim() === now) && Number(d.perDay) === Number(m.perDay);
+    const data: Medicine = { name: d.name.trim(), forWho: d.forWho.trim(), left: same ? m.left : left, perDay: d.perDay.trim(), counted: same ? m.counted : today(), warn, price, note: d.note.trim() };
     const id = await store(item, 'medicine', data, d.saveId, item ? 'Saved.' : `${data.name} added.`);
     draft.clear();
     if (item) back('/medicine/' + id); else swap('/medicine/' + id);
@@ -663,7 +679,7 @@ function MedicineForm({ view, item }: { view: Overview; item: ExtraOf<'medicine'
         <div className="grid">
           <Text label="Medicine" name="medname" maxLength={60} value={d.name} set={(name) => draft.set({ name })} />
           <Text label="For (optional)" name="medfor" maxLength={40} placeholder="Such as Papa" value={d.forWho} set={(forWho) => draft.set({ forWho })} />
-          <Text label="Tablets left now" name="medleft" inputMode="numeric" maxLength={6} value={d.left} set={(left) => draft.set({ left })} />
+          <Text label="Tablets left now" name="medleft" inputMode="numeric" maxLength={6} value={d.left ?? now} set={(left) => draft.set({ left })} />
           <Text label="Taken a day" name="medperday" inputMode="decimal" maxLength={5} value={d.perDay} set={(perDay) => draft.set({ perDay })} />
           <Text label="Remind me days before" name="medwarn" inputMode="numeric" maxLength={2} value={d.warn} set={(warn) => draft.set({ warn })} />
           <Money label="Usual price (optional)" name="medprice" currency={currency} value={d.price} set={(price) => draft.set({ price })} />

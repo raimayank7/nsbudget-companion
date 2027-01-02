@@ -35,8 +35,12 @@ export function HomeParts({ view }: { view?: Overview }) {
   const list = all.filter((x) => !view || (x.part !== 'notes' || toolOn(view.settings, 'notes')) && (x.part !== 'tools' || ['register', 'insurance', 'wishlist', 'shagun', 'warranty', 'staff', 'rent', 'vehicle', 'pocket', 'committee', 'gas', 'meter', 'lent', 'event', 'medicine'].some((t) => toolOn(view.settings, t))));
   const [news, setNews] = useState('');
   const save = (next: typeof list, text: string): void => {
-    saveHome(next);
-    setList(next);
+    /* parts of features that are off are not listed: they keep their place and their switch */
+    const shownParts = new Set(list.map((x) => x.part));
+    let i = 0;
+    const whole = all.map((x) => (shownParts.has(x.part) ? next[i++]! : x));
+    saveHome(whole);
+    setList(whole);
     setNews(text);
     buzz();
   };
@@ -134,7 +138,7 @@ export function DeviceChoices({ view }: { view: Overview }) {
 
 const NAMES: Record<string, string> = { '#/': 'Home', '#/entries': 'Entries', '#/accounts': 'Accounts', '#/reports': 'Reports', '#/calendar': 'Calendar', '#/budgets': 'Budgets', '#/bills': 'Bills',
   '#/goals': 'Goals', '#/debts': 'Loans and lending', '#/categories': 'Categories', '#/names': 'Shops and people', '#/backup': 'Backup', '#/companion': 'Companion', '#/connection': 'Connection',
-  '#/history': 'History', '#/import': 'Import entries', '#/summary': 'Month summary', '#/recurring': 'Recurring entries', '#/automatic': 'Recurring entries', '#/planning': 'Planning', '#/streak': 'Streak', '#/wardrobe': 'Wardrobe', '#/receive': 'Receive money', '#/offers': 'Offers', '#/trash': 'Trash', '#/settings': 'Settings', '#/more': 'More', '#/new': 'New entry' };
+  '#/history': 'History', '#/import': 'Import entries', '#/summary': 'Month summary', '#/recurring': 'Recurring entries', '#/automatic': 'Recurring entries', '#/planning': 'Planning', '#/streak': 'Streak', '#/wardrobe': 'Wardrobe', '#/receive': 'Receive money', '#/offers': 'Offers', '#/ahead': 'Look ahead', '#/trash': 'Trash', '#/settings': 'Settings', '#/more': 'More', '#/new': 'New entry' };
 
 /* The keys, like the list in a desktop program's Help menu. Menu items that this app does not have are left out. */
 function Shortcuts() {

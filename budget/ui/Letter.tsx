@@ -6,8 +6,8 @@ import { Mail, TrendingUp, X } from 'lucide-react';
 import { useState } from 'react';
 import { addDays, addMonths } from '../core/extras';
 import { groupOf } from '../core/model';
-import { showMoney, today } from '../core/money';
-import { periodOf } from '../core/period';
+import { showMoney, today, toUnits } from '../core/money';
+import { periodOf, periodRange } from '../core/period';
 import { monthName } from './Plans';
 import { entriesBetween, type Overview } from '../core/read';
 import { findSubs, type Sub, type Tracked } from '../core/subs';
@@ -20,8 +20,10 @@ export function LetterCard({ view }: { view: Overview }) {
   const month = periodOf(now);
   const last = addMonths(month + '-01', -1).slice(0, 7);
   const [seen, setSeen] = useState(() => getPref('letter-seen'));
-  const had = useData(async () => (await entriesBetween(last + '-01', last + '-31')).length > 0, [last, view]);
-  if (seen === last || Number(now.slice(8)) > 10 || !had) return null;
+  const [from, to] = periodRange(last);
+  const had = useData(async () => (await entriesBetween(from, to)).length > 0, [from, to, view]);
+  /* the first 10 days of the person's own month, which may start on payday */
+  if (seen === last || now > addDays(periodRange(month)[0], 9) || !had) return null;
   const open = (): void => { setPref('letter-seen', last); setSeen(last); };
   return (
     <a className="card letter-card" href={'#/summary?month=' + last + '&letter=1'} data-letter-card onClick={open}>
@@ -43,7 +45,8 @@ export function PriceWatch({ view }: { view: Overview }) {
     /* a recurring entry already set up still counts here: its price going up is worth knowing */
     const tracked: Tracked[] = [];
     const recent = addDays(now, -45);   /* the latest charge within about six weeks: news, not history */
-    return findSubs(list, isExpense, isMoney, now, tracked).filter((s) => s.amount > s.prev && s.last >= recent);
+    return findSubs(list, isExpense, isMoney, now, tracked)   /* a rise of at least 2% and one rupee: paise on a bill that varies are not news */
+      .filter((s) => s.amount - s.prev >= Math.max(toUnits(1), s.prev * 0.02) && s.last >= recent);
   }, [view]);
   const show = (subs ?? []).filter((s) => !gone.includes(s.key + ':' + s.amount)).slice(0, 2);
   if (!show.length) return null;

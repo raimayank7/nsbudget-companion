@@ -68,8 +68,11 @@ export function fromRows(rows: unknown[][]): UpiStatement | null {
     for (const r of rows.slice(h + 1)) {
       const get = (i: number): string => (i >= 0 ? clean(r?.[i]) : '');
       const via = paytm ? get(accI) : get(instI).replace(/^(paid by|credited to|debited from)\s*/i, '');
-      const note = [get(noteI), get(tagI).replace(/^#\s*\W*\s*/, ''), get(comI)].filter((x) => x && !/^payment$/i.test(x)).join(' · ');
-      const l = line(dayOf(r?.[dI]), get(tI).replace(/^time:/, ''), get(wI), money(r?.[aI]), get(typeI), { ref: get(refI).replace(/^int:/, ''), upi: get(upiI), via, note });
+      const note = [get(noteI), get(tagI).replace(/^#\s*[^\p{L}\p{N}]*/u, ''), get(comI)].filter((x) => x && !/^payment$/i.test(x)).join(' · ');
+      /* the reader's dates are UTC wall time, and a day number's time of day must not round into the next day */
+      const d = r?.[dI];
+      const day = d instanceof Date && !isNaN(+d) ? d.toISOString() : typeof d === 'number' ? Math.floor(d + 1e-7) : d;
+      const l = line(dayOf(day), get(tI).replace(/^time:/, ''), get(wI), money(r?.[aI]), get(typeI), { ref: get(refI).replace(/^int:/, ''), upi: get(upiI), via, note });
       if (l) out.push(l);
     }
     return out.length ? { app: paytm ? 'paytm' : 'phonepe', lines: out } : null;
@@ -134,7 +137,10 @@ function withYear(s: string, period: { from: string; to: string } | null, today:
   return iso(ys[0]!, mo, day);
 }
 
-export function fromPdf(pages: PdfLine[][], today = new Date().toISOString().slice(0, 10)): UpiStatement | null {
+const localToday = (n = new Date()): string => iso(n.getFullYear(), n.getMonth() + 1, n.getDate());
+/* a figure with a currency or a sign: a wide one is right-aligned and can start well left of the Amount heading */
+const MONEYISH = /^\s*(?:[+-]?\s*(?:₹|rs\.?|inr)|[+-])\s*[+-]?\s*\d[\d,]*(\.\d+)?\s*$/i;
+export function fromPdf(pages: PdfLine[][], today = localToday()): UpiStatement | null {
   const all = pages.flat();
   const text = all.map((l) => l.items.map((i) => i.s).join(' ')).join('\n');
   const app = whichApp(text);
@@ -152,7 +158,8 @@ export function fromPdf(pages: PdfLine[][], today = new Date().toISOString().sli
       const txt = l.items.map((i) => i.s).join(' ');
       if (/^page \d+ of \d+/i.test(txt.trim()) || /^(note|disclaimer)\b.*\b(statement|google|paytm|phonepe)\b/i.test(txt)) { cur = null; continue; }
       const parts: Partial<Record<Col, string>> = {};
-      for (const it of l.items) { const c = colOf(cols, it.x); parts[c] = parts[c] ? parts[c] + ' ' + it.s : it.s; }
+      const last = cols[cols.length - 1]!;
+      for (const it of l.items) { const c = last.col === 'amt' && it.x2 > last.x + 8 && MONEYISH.test(it.s) ? 'amt' : colOf(cols, it.x); parts[c] = parts[c] ? parts[c] + ' ' + it.s : it.s; }
       if (parts.date && DSTART.test(parts.date)) { cur = { date: [], what: [], note: [], acc: [], type: [], amt: [] }; blocks.push(cur); }
       if (!cur) continue;
       for (const c of Object.keys(parts) as Col[]) cur[c].push(parts[c]!);
@@ -175,7 +182,7 @@ export function fromPdf(pages: PdfLine[][], today = new Date().toISOString().sli
     const ref = grab(/upi ref no:?\s*(\d+)/i) || grab(/upi transaction id:?\s*(\d+)/i) || grab(/utr no\.?:?\s*(\d+)/i) || grab(/transaction id:?\s*(\S+)/i);
     const upi = grab(/upi id:?\s*(\S+)/i);
     const via = clean(b.acc.join(' ')) || grab(/(?:paid by|credited to|debited from)\s+(.+?)(?=\s+(?:upi|transaction|utr)\b|$)/i);
-    const note = [grab(/note:?\s*(.+?)(?=\s+tag:|$)/i, notes), grab(/tag:?\s*#?\s*\W*\s*(.+)$/i, notes)].filter((x) => x && !/^payment$/i.test(x)).join(' · ');
+    const note = [grab(/note:?\s*(.+?)(?=\s+tag:|$)/i, notes), grab(/tag:?[^\p{L}\p{N}]*(.+)$/iu, notes)].filter((x) => x && !/^payment$/i.test(x)).join(' · ');
     const l = line(date, time, clean(what.join(' ')), money(b.amt.join(' ')), b.type.join(' '), { ref, upi, via, note });
     if (l) lines.push(l);
   }

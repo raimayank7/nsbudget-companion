@@ -26,7 +26,7 @@ export function CheckUpdate({ version, whatsNew = '' }: { version: string; whats
       </p>
       {ready ? (
         <div className="notice news" role="status" data-update-found>
-          <p><strong>A new version is ready.</strong> What you are typing is kept.{whatsNew ? <> <a href={whatsNew}>See what's new</a></> : null}</p>
+          <p><strong>A new version is ready.</strong> Save anything you are typing first.{whatsNew ? <> <a href={whatsNew}>See what's new</a></> : null}</p>
           <button type="button" className="main" data-use-update onClick={useUpdate}>Use it now</button>
         </div>
       ) : found ? <p role="status" data-check-result={found}>{SAY[found]}</p> : null}

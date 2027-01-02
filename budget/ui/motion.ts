@@ -127,14 +127,18 @@ const finish = (): void => {
    ('Win32' there, 'MacIntel' / 'iPhone' / 'iPad' on Apple devices) tells them apart. */
 const webkit = typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.userAgent) && /^Win/.test(navigator.platform) && !/(Chrome|Chromium|Edg|OPR|SamsungBrowser)\//.test(navigator.userAgent);
 
-export function change(move: Move, update: () => void): void {
+/* Changes the screen with no movement (the phone has already moved it), and still runs what waits for the new screen. */
+export function atOnce(update: () => void): void {
   const mine = ++turn;
   after = null;
-  if (webkit || typeof document.startViewTransition !== 'function' || document.hidden) {
-    update();
-    void settled().then(() => mine === turn && finish());
-    return;
-  }
+  update();
+  void settled().then(() => mine === turn && finish());
+}
+
+export function change(move: Move, update: () => void): void {
+  if (webkit || typeof document.startViewTransition !== 'function' || document.hidden) return atOnce(update);
+  const mine = ++turn;
+  after = null;
   const root = document.documentElement;
   root.dataset.move = move;
   let ran = false;

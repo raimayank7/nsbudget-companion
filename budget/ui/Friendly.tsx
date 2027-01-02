@@ -43,8 +43,10 @@ export function cheer(key: string): void {
   if (place) { pop.classList.add('with-place'); pop.style.backgroundImage = `url(${placeUrl(place)})`; }
   pop.setAttribute('aria-hidden', 'true');
   document.body.append(pop);
-  createRoot(pop).render(<Gullu mood="cheer" size={168} />);
-  setTimeout(() => pop.remove(), 1900);
+  const root = createRoot(pop);
+  root.render(<Gullu mood="cheer" size={168} />);
+  /* after Nidhi's 2.2 s rise; unmounting stops the helper's timers */
+  setTimeout(() => { root.unmount(); pop.remove(); }, 2300);
   const start = performance.now();
   const frame = (t: number): void => {
     const k = (t - start) / 1400;

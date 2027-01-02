@@ -9,12 +9,12 @@ let encodeQR: Encode | null = null;
 const loadQR = async (): Promise<Encode> => (encodeQR ??= (await import('qr')).default);
 import { PlainError } from '../core/model';
 import { Check, Copy, Eye, EyeOff, Landmark, Pencil, QrCode as QrIcon, Share2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { apply, newId } from '../core/db';
 import { isIfsc, isUpi, type ExtraOf, type PayInfo } from '../core/extras';
 import { lookupIfsc, type Branch } from '../core/ifsc';
 import type { Account } from '../core/model';
-import { readMoney, showMoney } from '../core/money';
+import { plainMoney, readMoney, showMoney } from '../core/money';
 import type { Overview } from '../core/read';
 import { masked, payText, upiLink } from '../core/upi';
 import { Busy, giveFile, Problem, refresh, saved, say, useJob } from './kit';
@@ -80,13 +80,26 @@ function PayForm({ account, item, done }: { account: Account; item?: ExtraOf<'pa
   /* the branch of a full IFSC, looked up as soon as it is typed (owner 9 Dec 2026); empty Bank and Branch boxes are filled in */
   const [found, setFound] = useState<{ code: string; b: Branch | null | 'offline' } | null>(null);
   const code = fixIfsc(f.ifsc);
+  /* what was filled in from an IFSC, so a corrected code replaces it; and the version the form was opened with */
+  const filled = useRef({ bank: '', branch: '' });
+  const [opened] = useState(item);
   useEffect(() => {
     if (!isIfsc(code) || found?.code === code) return;
     let live = true;
     lookupIfsc(code).then((b) => {
       if (!live) return;
       setFound({ code, b });
-      if (b) setF((x) => ({ ...x, bank: !x.bank.trim() || x.bank.trim() === account.name ? b.bank : x.bank, branch: x.branch.trim() ? x.branch : [b.branch, b.place].filter(Boolean).join(', ') }));
+      if (!b) return;
+      const was = filled.current;
+      const branch = [b.branch, b.place].filter(Boolean).join(', ');
+      filled.current = { bank: b.bank, branch };
+      /* saved words that belong to the old code, and were not typed again */
+      const moved = !!opened?.data.ifsc && code !== opened.data.ifsc;
+      setF((x) => ({
+        ...x,
+        bank: !x.bank.trim() || x.bank.trim() === account.name || x.bank === was.bank || (moved && x.bank === opened!.data.bank) ? b.bank : x.bank,
+        branch: !x.branch.trim() || x.branch === was.branch || (moved && x.branch === opened!.data.branch) ? branch : x.branch,
+      }));
     }, () => live && setFound({ code, b: 'offline' }));
     return () => { live = false; };
   }, [code]);
@@ -103,13 +116,13 @@ function PayForm({ account, item, done }: { account: Account; item?: ExtraOf<'pa
     if (data.ifsc && !isIfsc(data.ifsc)) throw new PlainError('An IFSC has 11 characters: 4 letters, a zero, then 6 letters or digits, such as SBIN0001234.');
     if (data.upi && !isUpi(data.upi)) throw new PlainError('A UPI ID looks like name@bank, such as asha.rai@oksbi or 9876543210@paytm.');
     if (!data.holder && !data.number && !data.upi) throw new PlainError('Type at least the name, the account number or the UPI ID.');
-    saved(await apply(newId(), [item ? { do: 'extra.edit', id: item.id, rev: item.rev, fields: { kind: 'payinfo', data } } : { do: 'extra.add', id: newId(), fields: { kind: 'payinfo', data } }]));
+    saved(await apply(newId(), [opened ? { do: 'extra.edit', id: opened.id, rev: opened.rev, fields: { kind: 'payinfo', data } } :{ do: 'extra.add', id: newId(), fields: { kind: 'payinfo', data } }]));
     say('Payment details saved.');
     refresh();
     done();
   });
   const remove = (): void => void job.run('', async () => {
-    if (item) saved(await apply(newId(), [{ do: 'extra.trash', id: item.id, rev: item.rev }]));
+    if (opened) saved(await apply(newId(), [{ do: 'extra.trash', id: opened.id, rev: opened.rev }]));
     say('Payment details removed.');
     refresh();
     done();
@@ -166,9 +179,13 @@ export function ReceiveBox({ view, only, pick = false }: { view: Overview; only:
   const [msg, setMsg] = useState('');
   const p = payOf(view, account)?.data;
   const a = view.byId.get(account);
-  const paise = amount ? readMoney(amount, currency) ?? 0 : 0;
+  /* UPI takes only rupees, so a budget in another currency makes the QR without an amount */
+  const rupees = currency === 'INR';
+  const read = rupees && amount.trim() ? readMoney(amount, currency) : 0;
+  const bad = read === null;
+  const paise = read ?? 0;
   const name = p?.holder || view.settings.name;
-  const link = p ? upiLink({ upi: p.upi, name, amount: paise, note }) : '';
+  const link = p && !bad ? upiLink({ upi: p.upi, name, amount: paise, note }) : '';
   const [qrReady, setQrReady] = useState(!!encodeQR);
   useEffect(() => { if (!encodeQR) void loadQR().then(() => setQrReady(true)); }, []);
   const qr = useMemo(() => {
@@ -184,7 +201,8 @@ export function ReceiveBox({ view, only, pick = false }: { view: Overview; only:
       <div className="receive">
         <div className="receive-form">
           {withUpi.length > 1 ? <div className="field"><label htmlFor="rc-acc">Into</label><select id="rc-acc" name="rcacc" value={account} onChange={(e) => setAccount(e.target.value)}>{withUpi.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div> : null}
-          <div className="field"><label htmlFor="rc-amount">Amount (optional)</label><input id="rc-amount" name="rcamount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Let them type it" /></div>
+          {rupees ? <div className="field"><label htmlFor="rc-amount">Amount (optional)</label><input id="rc-amount" name="rcamount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Let them type it" />
+            {bad ? <p className="problem" role="alert">Type the amount as a number, such as 500.</p> : null}</div> : null}
           <div className="field"><label htmlFor="rc-note">Note (optional)</label><input id="rc-note" name="rcnote" maxLength={50} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Such as Rent December" /></div>
         </div>
         {qr && p ? (
@@ -195,9 +213,9 @@ export function ReceiveBox({ view, only, pick = false }: { view: Overview; only:
         ) : null}
       </div>
       <div className="row tight recv-actions">
-        <button type="button" className="main" data-receive-share onClick={() => void qrPicture(link, [name, p!.upi, ...(paise ? ['Amount ' + showMoney(paise, currency)] : []), ...(note ? [note] : [])]).then((b) => giveFile(`Pay ${name}.png`, b, 'image/png')).then((r) => setMsg(r.given ? '' : r.text))}><Share2 size={18} aria-hidden="true" /> Share the QR</button>
+        <button type="button" className="main" data-receive-share disabled={bad} onClick={() => void qrPicture(link, [name, p!.upi, ...(paise ? ['Amount ' + showMoney(paise, currency)] : []), ...(note ? [note] : [])]).then((b) => giveFile(`Pay ${name}.png`, b, 'image/png')).then((r) => setMsg(r.given ? '' : r.text))}><Share2 size={18} aria-hidden="true" /> Share the QR</button>
         <button type="button" onClick={() => void navigator.clipboard.writeText(p!.upi).then(() => setMsg('UPI ID copied.'), () => setMsg('Could not copy here.'))}><Copy size={18} aria-hidden="true" /> Copy UPI ID</button>
-        <a className="button" data-receive-got href={`#/new?tab=income&account=${account}${paise ? `&say=${encodeURIComponent(`received ${(paise / 100).toFixed(2)} in ${a?.name ?? ''}`)}` : ''}`}><Check size={18} aria-hidden="true" /> Got it? Add as income</a>
+        <a className="button" data-receive-got href={`#/new?tab=income&account=${account}${paise ? `&say=${encodeURIComponent(`received ${plainMoney(paise, currency)} in ${a?.name ?? ''}`)}` : ''}`}><Check size={18} aria-hidden="true" /> Got it? Add as income</a>
       </div>
       {msg ? <p className="soft" role="status">{msg}</p> : null}
       <p className="help">Check in your bank or UPI app that the money has arrived before you treat it as received.</p>

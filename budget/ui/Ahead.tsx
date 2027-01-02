@@ -17,8 +17,12 @@ export function useAhead(view: Overview, days: number): Ahead | undefined {
   const day = today();
   return useData(async () => {
     const to = addDays(day, days - 1);
-    const bills = await listBills(day, to);
-    return ahead(view.ready, flowsOf(bills, view.extras, day, to, day), day, days);
+    /* a payment of the last month that is still open is still to be paid, so it counts today */
+    const bills = await listBills(addDays(day, -31), to);
+    /* the same accounts as "Ready to spend" (read.ts) */
+    const ready = (id: string): boolean => { const a = view.byId.get(id); return !!a && !a.apart && !a.locked && ['cash', 'bank', 'wallet', 'savings'].includes(a.type); };
+    const owed = (id: string): number => Math.max(0, -(view.balances.get(id) ?? 0));
+    return ahead(view.ready, flowsOf(bills, view.extras, day, to, day, { ready, owed }), day, days);
   }, [view, day, days]);
 }
 
@@ -29,7 +33,15 @@ export function useAlerts(view: Overview): Alert[] | undefined {
     const list = await entriesBetween(addMonths(now, -13), now);
     const type = (id: string) => view.byId.get(id)?.type;
     const isMoney = (id: string): boolean => { const t = type(id); return !!t && (groupOf(t) === 'own' || groupOf(t) === 'owe'); };
-    return alertsOf(list, now, (id) => view.byId.get(id)?.name ?? 'One category', (n) => showMoney(n, currency), (id) => type(id) === 'expense', isMoney, addDays);
+    /* repeating bills already entered are not told as new subscriptions */
+    const tracked = view.extras.flatMap((x) => {
+      if (x.state !== 'live') return [];
+      if (x.kind === 'auto') return x.data.on && x.data.how === 'regular' ? [{ name: x.data.name, category: x.data.other ?? '', amount: x.data.amount ?? 0 }] : [];
+      if (x.kind !== 'repeat') return [];
+      const cat = x.data.entry.lines.find((l) => l.value > 0 && type(l.account) === 'expense');
+      return [{ name: x.data.name, category: cat?.account ?? '', amount: cat?.value ?? 0 }];
+    });
+    return alertsOf(list, now, (id) => view.byId.get(id)?.name ?? 'One category', (n) => showMoney(n, currency), (id) => type(id) === 'expense', isMoney, addDays, tracked);
   }, [view]);
 }
 

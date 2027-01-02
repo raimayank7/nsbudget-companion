@@ -41,7 +41,7 @@ export const PROMO = 'https://promo.niveshsahayak.in/';   /* owner 8 Dec 2026: b
    jump while the person reads it. Still nothing about the person is used: only chance and the last card's name on this device. */
 const LAST = 'nsbudget-offer-last';
 const chosen = new Map<string, Offer>();
-const lastShown = (): string[] => { try { return JSON.parse(localStorage.getItem(LAST) ?? '[]') as string[]; } catch { return []; } };
+const lastShown = (): string[] => { try { const x: unknown = JSON.parse(localStorage.getItem(LAST) ?? '[]'); return Array.isArray(x) ? x as string[] : []; } catch { return []; } };
 export function sponsorFor(spot: number | string, list = SPONSORS, rnd = Math.random): Offer {
   const key = String(spot) + ':' + list.map((o) => o.id).join(',');
   const had = chosen.get(key);
@@ -49,7 +49,9 @@ export function sponsorFor(spot: number | string, list = SPONSORS, rnd = Math.ra
   const taken = new Set([...chosen.values()].map((o) => o.id));
   const before = lastShown();
   const fresh = list.filter((o) => !taken.has(o.id) && !before.includes(o.id));
-  const pool = fresh.length ? fresh : list.filter((o) => !taken.has(o.id)).length ? list.filter((o) => !taken.has(o.id)) : list;
+  const free = list.filter((o) => !taken.has(o.id));
+  const notLast = free.filter((o) => o.id !== before[0]);   /* all shown lately: still not the very last one again */
+  const pool = fresh.length ? fresh : notLast.length ? notLast : free.length ? free : list;
   const o = pool[Math.floor(rnd() * pool.length)]!;
   chosen.set(key, o);
   try { localStorage.setItem(LAST, JSON.stringify([...new Set([o.id, ...before])].slice(0, Math.max(1, Math.min(3, list.length - 1))))); } catch { /* private window: chance alone */ }
@@ -148,7 +150,7 @@ type Details = { what: string[]; who: string[]; get: string[]; fees: string[]; a
    about it and are part of the app, so reading it asks no website for anything. */
 function OfferPage({ o }: { o: Offer }) {
   const [all, setAll] = useState<Record<string, Details> | null>(null);
-  useEffect(() => { void import('../data/offerinfo.json').then((m) => setAll(m.default as Record<string, Details>)); }, []);
+  useEffect(() => { void import('../data/offerinfo.json').then((m) => setAll(m.default as Record<string, Details>), () => setAll({})); }, []);
   const d = all?.[o.id];
   const company = d?.by.split(' · ')[0] ?? '';
   const List = ({ title, items, kind }: { title: string; items: string[]; kind?: 'get' | 'check' | 'steps' }) => {

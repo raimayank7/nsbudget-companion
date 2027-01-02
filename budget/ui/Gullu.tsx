@@ -26,6 +26,7 @@ export function useLife(mood: Mood, poke: number, lively: boolean, cue?: Cue | n
     if (mood === 'wave') l.act('wave');
     if (mood === 'cheer') l.act('cheer');
     if (mood === 'worry') l.act('worry');
+    if (talking) l.setTalking(true);   /* a new engine must know it is already talking */
     return () => { l.destroy(); life.current = null; };
   }, [mood, lively]);
   useEffect(() => { if (poke) life.current?.act('hop'); }, [poke]);

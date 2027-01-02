@@ -13,20 +13,21 @@ const HIDE = 'nsbudget-subs-hidden';
 const EVERY: Record<Sub['every'], string> = { week: 'every week', month: 'every month', quarter: 'every 3 months', year: 'every year' };
 const hidden = (): string[] => { try { return JSON.parse(localStorage.getItem(HIDE) ?? '[]') as string[]; } catch { return []; } };
 
-export function SubsFound({ view, onTrack }: { view: Overview; onTrack: (entryId: string) => void }) {
+export function SubsFound({ view, onTrack }: { view: Overview; onTrack: (entryId: string, every: Sub['every']) => void }) {
   const [subs, setSubs] = useState<Sub[] | null>(null);
   const [hide, setHide] = useState(hidden);
   const { currency } = view.settings;
   useEffect(() => {
     let live = true;
     const now = today();
-    void entriesBetween(addMonths(now, -13), now).then((list) => {
+    /* two years, so a yearly charge is still seen twice just before it renews */
+    void entriesBetween(addMonths(now, -25), now).then((list) => {
       if (!live) return;
       const type = (id: string) => view.byId.get(id)?.type;
       const isExpense = (id: string): boolean => type(id) === 'expense';
       const isMoney = (id: string): boolean => { const t = type(id); return !!t && (groupOf(t) === 'own' || groupOf(t) === 'owe'); };
       const tracked: Tracked[] = [
-        ...view.extras.filter((x): x is ExtraOf<'auto'> => x.kind === 'auto' && x.state === 'live' && x.data.how === 'regular')
+        ...view.extras.filter((x): x is ExtraOf<'auto'> => x.kind === 'auto' && x.state === 'live' && x.data.on && x.data.how === 'regular')
           .map((x) => ({ name: x.data.name, category: x.data.other ?? '', amount: x.data.amount ?? 0 })),
         ...view.extras.filter((x): x is ExtraOf<'repeat'> => x.kind === 'repeat' && x.state === 'live').map((x) => {
           const cat = x.data.entry.lines.find((l) => l.value > 0 && isExpense(l.account));
@@ -48,7 +49,7 @@ export function SubsFound({ view, onTrack }: { view: Overview; onTrack: (entryId
   return (
     <section aria-labelledby="subs-h" className="subs" data-subs>
       <h2 id="subs-h"><Repeat className="hi" aria-hidden="true" />Found in your spending</h2>
-      <p className="help">Charges that came back at a steady gap in the last 13 months, such as streaming, a gym or a recharge. Together about <strong>{showMoney(total, currency)} a year</strong>. Track one to have NSBudget add it on its date, or cancel what you no longer use.</p>
+      <p className="help">Charges that came back at a steady gap in the last 2 years, such as streaming, a gym or a recharge. Together about <strong>{showMoney(total, currency)} a year</strong>. Track one to have NSBudget add it on its date, or cancel what you no longer use.</p>
       <ul className="auto-list">{shown.map((s) => {
         const name = s.name || view.byId.get(s.category)?.name || 'A repeat charge';
         const cat = view.byId.get(s.category)?.name;
@@ -60,7 +61,7 @@ export function SubsFound({ view, onTrack }: { view: Overview; onTrack: (entryId
               {s.amount > s.prev ? <small className="warn" data-sub-rise>Went up from {showMoney(s.prev, currency)} to {showMoney(s.amount, currency)}.</small> : null}
             </div>
             <div className="row">
-              <button type="button" className="main" data-sub-track onClick={() => onTrack(s.lastId)}>Track it</button>
+              <button type="button" className="main" data-sub-track onClick={() => onTrack(s.lastId, s.every)}>Track it</button>
               <button type="button" data-sub-hide onClick={() => notOne(s.key)}>Not a subscription</button>
             </div>
           </li>

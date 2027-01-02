@@ -50,6 +50,7 @@ if (typeof (globalThis as Any).structuredClone !== 'function') {
     if (seen.has(v)) return seen.get(v);
     if (v instanceof Date) return new Date(v.getTime());
     if (v instanceof RegExp) return new RegExp(v.source, v.flags);
+    if (v instanceof DataView) return new DataView(v.buffer.slice(0), v.byteOffset, v.byteLength);
     if (ArrayBuffer.isView(v)) return (v as unknown as { slice(): unknown }).slice();
     if (v instanceof ArrayBuffer) return v.slice(0);
     if (typeof Blob !== 'undefined' && v instanceof Blob) return v;
@@ -61,6 +62,24 @@ if (typeof (globalThis as Any).structuredClone !== 'function') {
     return out;
   };
   (globalThis as Any).structuredClone = (v: unknown) => clone(v);
+}
+
+/* Safari before 15.4 has no dialog element: the panels open and close by the 'open' attribute instead. */
+const Dialog = (globalThis as unknown as { HTMLDialogElement?: { prototype: object } }).HTMLDialogElement;
+if (typeof document !== 'undefined' && !(Dialog && 'showModal' in Dialog.prototype)) {
+  const proto = (Dialog ?? HTMLElement).prototype;
+  const show = function (this: HTMLElement): void { this.setAttribute('open', ''); };
+  define(proto, 'showModal', show);
+  define(proto, 'show', show);
+  define(proto, 'close', function (this: HTMLElement) {
+    if (!this.hasAttribute('open')) return;
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  });
+  if (!('open' in proto)) Object.defineProperty(proto, 'open', { configurable: true, get(this: HTMLElement) { return this.hasAttribute('open'); } });
+  const css = document.createElement('style');
+  css.textContent = 'dialog:not([open]){display:none!important}dialog[open]{display:block;position:fixed;z-index:1000;left:0;right:0;bottom:0;margin:0 auto;max-height:90vh;overflow:auto}';
+  document.head.appendChild(css);
 }
 
 export {};

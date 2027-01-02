@@ -62,14 +62,16 @@ export function HelperPage({ view }: { view: Overview }) {
     return () => { window.clearTimeout(later); removeEventListener('resize', again); visualViewport?.removeEventListener('resize', again); };
     /* measured again once the helper is chosen: before that the page is the 'who should help' screen */
   }, [chosen]);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [log.length]);
+  /* the newest line's time: the log stops growing at 60 lines */
+  const newest = log.at(-1)?.at ?? '';
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [newest]);
   /* the helper talks while a new answer appears (owner 10 Dec 2026: talking clips): about as long as reading it out, 1.2 to 5 seconds */
   const [talking, setTalking] = useState(false);
-  const seen = useRef(log.length);
+  const seen = useRef(newest);
   useEffect(() => {
     const last = log[log.length - 1];
-    const fresh = log.length > seen.current && last?.who === 'helper';
-    seen.current = log.length;
+    const fresh = newest > seen.current && last?.who === 'helper';
+    seen.current = newest;
     if (!fresh) return;
     const words = [last.title, last.intro, last.text, ...(last.steps ?? [])].join(' ').length;
     setTalking(true);
@@ -94,7 +96,7 @@ export function HelperPage({ view }: { view: Overview }) {
     rec.onresult = (e) => send(e.results[0]![0].transcript);
     rec.onend = rec.onerror = () => setListening(false);
     setListening(true);
-    rec.start();
+    try { rec.start(); } catch { setListening(false); }
   };
   if (!chosen) return <ChooseHelper />;
   const pl = placeOf();
@@ -132,8 +134,8 @@ export function HelperPage({ view }: { view: Overview }) {
             <h2 id="h-chat"><MessageCircle className="hi" aria-hidden="true" />Chat</h2>
             <div className="chat">
               {!log.length ? <p className="soft chat-empty">Nothing here yet. Try "200 on tea, cash", "add HDFC bank account with 20000", "rename Cash to Cash in hand" or "How do I make a backup?". I always ask before I change anything.</p> : null}
-              <ol className="plain chat-list">{log.map((l, i) => (
-                <li key={i} className={'chat-line ' + l.who} data-chat-line={l.who}>
+              <ol className="plain chat-list">{log.map((l) => (
+                <li key={l.at} className={'chat-line ' + l.who} data-chat-line={l.who}>
                   {l.who === 'helper' ? <span className="chat-face" aria-hidden="true"><HelperFace size={28} /></span> : null}
                   <div className="chat-msg">
                     <div className="chat-bubble">
@@ -186,7 +188,7 @@ export function HelperPage({ view }: { view: Overview }) {
 
 /* The first time (owner 9 Dec 2026): pick who helps you. Changeable later in Settings › Your helper. */
 function ChooseHelper() {
-  const pick = (h: Helper): void => { setHelper(h); document.querySelector<HTMLElement>('.helper-page h1')?.focus(); };
+  const pick = (h: Helper): void => { setHelper(h); setTimeout(() => document.querySelector<HTMLElement>('[data-helper-page] h1')?.focus(), 0); };   /* after the new screen is drawn */
   return (
     <div className="helper-page choose-helper" data-choose-helper>
       <h1 tabIndex={-1}>Choose your helper</h1>
@@ -211,6 +213,8 @@ function ActCard({ line, view }: { line: Line; view: Overview }) {
   const live = view.accounts.filter((a) => a.state === 'live');
   const money = live.filter(isMoney), cats = (inc: boolean) => live.filter((a) => a.type === (inc ? 'income' : 'expense'));
   const need = missing(act);
+  /* a box stays after it is filled, so the choice is seen and can be changed */
+  const asked = missing(line.act!);
   const f = act.kind === 'entry' ? act.form : null;
   const set = (p: Partial<NonNullable<typeof f>>): void => { if (act.kind === 'entry') setAct({ ...act, form: { ...act.form, ...p } }); };
   const pick = (label: string, value: string, list: typeof live, on: (v: string) => void, key: string) => (
@@ -228,14 +232,14 @@ function ActCard({ line, view }: { line: Line; view: Overview }) {
   const label = act.kind === 'trash' ? 'Move to Trash' : act.kind === 'rename' ? 'Rename' : act.kind === 'entry' ? 'Save' : 'Add';
   return (
     <div className="act-card" data-act={act.kind}>
-      {f && need.includes('amount') ? <label className="act-pick"><span>Amount</span><input inputMode="decimal" value={f.amount ?? ''} onChange={(e) => set({ amount: e.target.value })} data-act-pick="amount" /></label> : null}
-      {f && (need.includes('account') || f.account === '') ? pick(f.tab === 'income' ? 'Into' : 'From', f.account ?? '', money, (v) => set({ account: v }), 'account') : null}
-      {f && f.tab === 'move' && need.includes('to') ? pick('To', f.to ?? '', money, (v) => set({ to: v }), 'to') : null}
-      {f && f.tab === 'spend' && need.includes('category') ? pick('Category', f.parts?.[0]?.account ?? '', cats(false), (v) => set({ parts: [{ account: v, amount: '' }] }), 'category') : null}
-      {f && f.tab === 'income' && need.includes('category') ? pick('What was it for?', f.income ?? '', cats(true), (v) => set({ income: v }), 'category') : null}
+      {f && asked.includes('amount') ? <label className="act-pick"><span>Amount</span><input inputMode="decimal" value={f.amount ?? ''} onChange={(e) => set({ amount: e.target.value })} data-act-pick="amount" /></label> : null}
+      {f && (asked.includes('account') || f.account === '') ? pick(f.tab === 'income' ? 'Into' : 'From', f.account ?? '', money, (v) => set({ account: v }), 'account') : null}
+      {f && f.tab === 'move' && asked.includes('to') ? pick('To', f.to ?? '', money, (v) => set({ to: v }), 'to') : null}
+      {f && f.tab === 'spend' && asked.includes('category') ? pick('Category', f.parts?.[0]?.account ?? '', cats(false), (v) => set({ parts: [{ account: v, amount: '' }] }), 'category') : null}
+      {f && f.tab === 'income' && asked.includes('category') ? pick('What was it for?', f.income ?? '', cats(true), (v) => set({ income: v }), 'category') : null}
       {problem ? <p className="problem" role="alert">{problem}</p> : null}
       <div className="row">
-        <button type="button" className={act.kind === 'trash' ? 'danger' : 'main'} disabled={busy || missing(act).length > 0} onClick={() => void go()} data-act-yes>{label}</button>
+        <button type="button" className={act.kind === 'trash' ? 'danger' : 'main'} disabled={busy || need.length > 0} onClick={() => void go()} data-act-yes>{label}</button>
         <button type="button" disabled={busy} onClick={() => setLine(line.at, { state: 'no' })} data-act-no-button>Not now</button>
         {act.kind === 'entry' ? <a className="chat-go" href={'#/new?say=' + encodeURIComponent(act.said)}>Open the full entry</a> : null}
       </div>

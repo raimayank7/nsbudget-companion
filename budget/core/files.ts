@@ -76,7 +76,10 @@ export async function prepare(file: File): Promise<Omit<FileRow, 'entry'>> {
       if (type === 'image/other') throw new FileError(`"${name}" could not be read as a photo. Attach a JPEG, PNG or PDF.`);
     }
   }
-  if (blob.size > MAX_SIZE) throw new FileError(`"${name}" is larger than 5 MB. Attach a smaller file.`);
+  /* a file a backup would refuse must never be saved: an empty one, or a picture that could not be turned into a JPEG */
+  if (!blob.size) throw new FileError(`"${name}" is empty. Attach the file again.`);
+  if (type === 'image/other') throw new FileError(`"${name}" could not be read as a photo. Attach a JPEG, PNG or PDF.`);
+  if (blob.size > MAX_SIZE)throw new FileError(`"${name}" is larger than 5 MB. Attach a smaller file.`);
   return { id: id(), name: type === 'image/jpeg' && !/\.jpe?g$/i.test(name) && file.type !== type ? name.replace(/\.\w{2,5}$/, '').slice(0, 116) + '.jpg' : name, type, size: blob.size, made: new Date().toISOString(), blob };
 }
 
@@ -96,14 +99,15 @@ export async function saveFiles(entry: string, add: Omit<FileRow, 'entry'>[], re
 export async function dropOrphans(): Promise<number> {
   if (!can) return 0;
   const gone: string[] = [];
-  const known = new Set<string>([...(await db.entries.toCollection().primaryKeys()), ...(await db.extras.toCollection().primaryKeys())]);
-  await db.files.each((f) => {
-    if (!known.has(f.entry)) gone.push(f.id);
+  /* one transaction: an entry saved with its files meanwhile (another tab) is not taken for an orphan */
+  await db.transaction('rw', db.entries, db.extras, db.files, async () => {
+    const known = new Set<string>([...(await db.entries.toCollection().primaryKeys()), ...(await db.extras.toCollection().primaryKeys())]);
+    await db.files.each((f) => {
+      if (!known.has(f.entry)) gone.push(f.id);
+    });
+    if (gone.length) await db.files.bulkDelete(gone);
   });
-  if (gone.length) {
-    await db.files.bulkDelete(gone);
-    filesChanged();
-  }
+  if (gone.length) filesChanged();
   return gone.length;
 }
 

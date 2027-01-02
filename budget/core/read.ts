@@ -1,7 +1,7 @@
 /* Reads used by the screens. Nothing here changes the budget. */
 import { db, entryWriteCount, onChange, SETUP, type HistoryRow, type Thing } from './db';
 import { addDays, billDates, holdingsOf, type BillDate, type Extra, type ExtraOf } from './extras';
-import { today } from './money';
+import { setCurrency, today } from './money';
 import { periodOf, setStarts } from './period';
 import { groupOf, SORT, type Account, type Entry, type Settings, type Value } from './model';
 
@@ -48,6 +48,7 @@ export async function overview(asked?: string): Promise<Overview | null> {
     const settings = await db.settings.get('settings');
     if (!settings) return null;
     setStarts(settings);
+    setCurrency(settings.currency);
     const month = asked ?? periodOf(today());
     const [accounts, totals, values, entries, trashE, trashA, trashV, trashX, extras] = await Promise.all([
       db.accounts.toArray(), db.totals.toArray(), db.values.where('state').equals('live').toArray(), db.entries.count(),

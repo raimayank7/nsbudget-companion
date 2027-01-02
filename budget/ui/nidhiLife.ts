@@ -166,6 +166,7 @@ export class NidhiLife {
   }
 
   private frame = (now: number): void => {
+    if (calm()) { this.raf = 0; this.settle(); return; }   /* movement turned off while it ran */
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.t += dt;

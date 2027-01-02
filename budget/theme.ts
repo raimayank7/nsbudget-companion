@@ -45,7 +45,12 @@ export const FONTS = [
 export type Look = 'palette' | 'font';
 const FIRST: Record<Look, string> = { palette: 'teal', font: 'classic' };
 
+/* choices the browser would not store: they hold until the app is closed */
+const unsaved: Partial<Record<Look, string>> = {};
+
 export function getLook(what: Look): string {
+  const now = unsaved[what];
+  if (now) return now;
   try {
     return localStorage.getItem('nsbudget-' + what) || FIRST[what];
   } catch {
@@ -57,8 +62,9 @@ export function setLook(what: Look, value: string): void {
   try {
     if (value === FIRST[what]) localStorage.removeItem('nsbudget-' + what);
     else localStorage.setItem('nsbudget-' + what, value);
+    delete unsaved[what];
   } catch {
-    /* The choice still works until the app is closed. */
+    unsaved[what] = value;   /* The choice still works until the app is closed. */
   }
   startLook();
 }

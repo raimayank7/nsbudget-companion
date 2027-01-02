@@ -1,4 +1,5 @@
-/* What each line of a bank statement becomes in NSBudget. Nothing is saved here; the import screen shows every line first.
+/* What each line of a bank statement becomes in NSBudget. Nothing is saved here; the 
+import screen shows every line first.
    Rules (owner's plan, 30 Nov 2026):
    - Each line gets a category only when NSBudget is fairly sure: a shop or person you set up before, a known company (Swiggy is Eating
      out), or plain bank words (ATM cash, interest, charges). Everything else goes to To sort, which is not spending or income yet.
@@ -6,6 +7,7 @@
    - A line that looks like an entry already in NSBudget (same account, amount and direction, within 3 days) is shown, but not ticked.
      Nothing is ever removed by itself.
    - Amounts are kept in paise, like everywhere in NSBudget. */
+import { toUnits } from '../core/money';
 import { brandOf } from '../data/brands';
 import { groupOf, SORT, type Account, type EntryFields } from '../core/model';
 import { earn, move, refund, spend, unknownIn, unknownOut, type When } from '../core/rules';
@@ -44,7 +46,7 @@ export function balanceCheck(lines: Line[]): { checked: number; ok: number } {
   return { checked, ok };
 }
 
-const paise = (rupees: number): number => Math.round(rupees * 100);
+const paise = (rupees: number): number => toUnits(rupees);
 
 /* The first category whose name fits one of these words, for money in or out. */
 function category(accounts: Account[], type: 'expense' | 'income', names: string[]): string {
@@ -74,15 +76,27 @@ export function plan(lines: Line[], c: Context): Plan[] {
   /* core() keeps Latin letters only: other names are matched as written, and no name matches nothing. */
   const nameKey = (name: string): string => (Payee.core(name) as string) || name.trim().toLowerCase();
   const knownBy = new Map(c.known.filter((k) => k.account && nameKey(k.name)).map((k) => [nameKey(k.name), k] as const));
-  /* Each saved entry can be the match for one line only. */
+  /* Each saved entry can be the match for one line only. The closest dates are paired first, so an earlier line cannot take the
+     entry that is exactly a later line's. */
+  const byValue = new Map<number, number[]>();
+  c.saved.forEach((s, j) => { const list = byValue.get(s.value); if (list) list.push(j); else byValue.set(s.value, [j]); });
+  const pairs: [number, number, number][] = [];
+  lines.forEach((line, n) => {
+    const value = line.cr > 0 ? paise(line.cr) : -paise(line.dr);
+    const t = Date.parse(line.date);
+    for (const j of byValue.get(value) ?? []) {
+      const apart = Math.abs(Date.parse(c.saved[j]!.date) - t);
+      if (apart <= 3 * 864e5) pairs.push([apart, n, j]);
+    }
+  });
+  pairs.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  const dupLines = new Set<number>();
   const used = new Set<number>();
-  const isDup = (date: string, value: number): boolean => {
-    const t = Date.parse(date);
-    const i = c.saved.findIndex((s, j) => !used.has(j) && s.value === value && Math.abs(Date.parse(s.date) - t) <= 3 * 864e5);
-    if (i < 0) return false;
-    used.add(i);
-    return true;
-  };
+  for (const [, n, j] of pairs) {
+    if (dupLines.has(n) || used.has(j)) continue;
+    dupLines.add(n);
+    used.add(j);
+  }
   return lines.map((line, n) => {
     const dir = line.cr > 0 ? 'in' : 'out';
     const amount = paise(line.cr || line.dr);
@@ -120,7 +134,8 @@ export function plan(lines: Line[], c: Context): Plan[] {
         pick(cash);
         payee = 'Cash deposit';
       }
-      else if (dir === 'out' && /\b(credit\s*card|card\s*payment|cc\s*payment|cred\s*club|billdesk.*card)\b/.test(w) && cards.length === 1) pick(cards[0]!.id);
+      /* 'debit card payment' is a purchase, not a card bill */
+      else if (dir === 'out' && (/\b(credit\s*card|cc\s*payment|cred\s*club|billdesk.*card)\b/.test(w) || (/\bcard\s*payment\b/.test(w) && !/debit|\bpos\b|purchase/.test(w))) && cards.length === 1) pick(cards[0]!.id);
       else if (dir === 'in' && (found.purpose === 'salary' || /\bsalary\b|\bsal\b/.test(w))) pick(category(c.accounts, 'income', ['salary']));
       else if (dir === 'in' && /\b(int(erest)?\.?\s*(credit|paid|pd|cr)|credit\s*interest|savings?\s*interest|fd\s*interest)\b/.test(w)) pick(category(c.accounts, 'income', ['interest']));
       else if (dir === 'out' && /\b(sms\s*(chg|charge)s?|chrg|chgs?|annual\s*maint|debit\s*card\s*(fee|annual)|min(imum)?\s*bal|cheque\s*book|chq\s*book|penal|annual\s*fee)\b|(?:^|[^e]|(?:^|[^r])e)charges?\b/.test(w)) pick(category(c.accounts, 'expense', ['bank charges', 'bank fees', 'fees and charges', 'charges']));
@@ -132,7 +147,7 @@ export function plan(lines: Line[], c: Context): Plan[] {
         why = 'company';
       }
     }
-    const dup = isDup(line.date, dir === 'in' ? amount : -amount);
+    const dup = dupLines.has(n);
     return { line, key: keys[n]!, payee, amount, dir, other: other || SORT, why, dup, take: !dup && amount > 0 };
   });
 }

@@ -25,8 +25,9 @@ const pdfReady = (): boolean => typeof (globalThis as Record<string, unknown>).I
 
 async function pdfRows(file: File, password?: string): Promise<Read> {
   if (!pdfReady()) throw new CannotRead('This browser is too old to read PDF statements. Download the statement from your bank as Excel or CSV and import that, or update the browser.');
-  const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).href;
+  /* the 'legacy' build brings its own stand-ins for the newest built-ins, which most phones do not have yet */
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).href;
   const data = new Uint8Array(await file.arrayBuffer());
   /* PDF.js 6 no longer turns font data into code (the CVE-2024-4367 problem), and the app's rules block that too. */
   const task = pdfjs.getDocument({ data, ...(password !== undefined && { password }) });
@@ -94,8 +95,10 @@ export async function statementOf(file: File, password?: string): Promise<Read> 
 /* Every sheet of a workbook, for importing your own sheet (a CSV is one sheet). */
 export async function sheetsOf(file: File): Promise<{ name: string; rows: unknown[][] }[]> {
   const name = file.name.toLowerCase();
-  if (/\.(csv|txt|tsv)$/.test(name) || file.type.startsWith('text/')) return [{ name: file.name, rows: Statement.csvRows(await file.text()) as unknown[][] }];
-  if (!/\.(xlsx|xls|xlsm|ods)$/.test(name)) throw new CannotRead('Choose an Excel or CSV file.');
+  /* an Excel file under a .csv name (PhonePe) is read as Excel */
+  const excel = await isExcel(file);
+  if (!excel && (/\.(csv|txt|tsv)$/.test(name) || file.type.startsWith('text/'))) return [{ name: file.name, rows: Statement.csvRows(await file.text()) as unknown[][] }];
+  if (!excel && !/\.(xlsx|xls|xlsm|ods)$/.test(name)) throw new CannotRead('Choose an Excel or CSV file.');
   const { read } = await import('hucre');
   let book;
   try {

@@ -18,7 +18,7 @@
 import VIDEOS from '../data/videos.json';
 import FACE from '../data/facepatch.json';
 import { OUTFIT_POSES } from '../core/wardrobe';
-import { setOutfit } from './wardrobe';
+import { outfitFailed } from './wardrobe';
 
 export type Who = 'gullu' | 'nidhi';
 export const POSES: Record<Who, string[]> = {
@@ -47,11 +47,14 @@ const isWebKit = (): boolean => {
 };
 const saveData = (): boolean => !!(navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData;
 /* which clips this browser can draw: see-through WebM, the stacked MP4 (WebKit), or none (saving data) */
+/* asked once: Safari allows only a few WebGL contexts and drops the oldest, which may be the one drawing the helper */
+let gl1: boolean | null = null;
+const hasGl = (): boolean => { if (gl1 === null) { try { gl1 = !!document.createElement('canvas').getContext('webgl'); } catch { gl1 = false; } } return gl1; };
 export function clipKind(): '' | 'webm' | 'mp4' {
   if (typeof document === 'undefined' || saveData()) return '';
   const v = document.createElement('video');
   if (!isWebKit() && v.canPlayType('video/webm; codecs="vp9"')) return 'webm';
-  if (v.canPlayType('video/mp4; codecs="avc1.4D401E"')) { try { return document.createElement('canvas').getContext('webgl') ? 'mp4' : ''; } catch { return ''; } }
+  if (v.canPlayType('video/mp4; codecs="avc1.4D401E"')) return hasGl() ? 'mp4' : '';
   return '';
 }
 export const calm = (): boolean => 'still' in document.documentElement.dataset || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -60,6 +63,8 @@ export const canvasInSvg = (): boolean => !isWebKit();
 
 /* ---- pictures: loaded once per page, shared by every helper ---- */
 const pics = new Map<string, HTMLImageElement & { ok?: boolean; bad?: boolean }>();
+/* a picture that failed while offline is tried again when the line is back */
+globalThis.addEventListener?.('online', () => { for (const [url, i] of pics) if (i.bad) pics.delete(url); });
 function pic(url: string): HTMLImageElement & { ok?: boolean; bad?: boolean } {
   let i = pics.get(url);
   if (!i) {
@@ -75,7 +80,7 @@ function pic(url: string): HTMLImageElement & { ok?: boolean; bad?: boolean } {
 }
 
 /* ---- hidden video decoders, shared: at most two ---- */
-type Dec = { url: string; v: HTMLVideoElement; used: number; ready: boolean };
+type Dec = { url: string; v: HTMLVideoElement; used: number; ready: boolean; failed?: number };
 const decs: Dec[] = [];
 let shelf: HTMLElement | null = null;
 /* the clip each helper has on its canvas now: never let go while it is shown */
@@ -86,7 +91,11 @@ const found = (url: string): Dec | null => decs.find((x) => x.url === url) ?? nu
    helper is showing is let go (the browser keeps its file, so it comes back quickly). With no room, nothing loads now. */
 function decoder(url: string, loop: boolean): Dec | null {
   const d = found(url);
-  if (d) { d.used = performance.now(); return d; }
+  if (d) {
+    d.used = performance.now();
+    if (d.failed && d.used - d.failed > 10_000) { d.failed = 0; d.v.load(); }   /* a clip that failed is tried again */
+    return d;
+  }
   const shown = new Set(showing.values());
   while (decs.length >= 2) {
     const free = decs.filter((x) => !shown.has(x.url));
@@ -108,7 +117,7 @@ function decoder(url: string, loop: boolean): Dec | null {
   Object.assign(v.style, { width: '320px', height: '320px', transform: 'scale(0.005)', transformOrigin: '0 0' });
   const nd: Dec = { url, v, used: performance.now(), ready: false };
   v.addEventListener('loadeddata', () => { nd.ready = true; });
-  v.addEventListener('error', () => { nd.ready = false; });
+  v.addEventListener('error', () => { nd.ready = false; nd.failed = performance.now(); });
   v.src = url;
   shelf.appendChild(v);
   decs.push(nd);
@@ -136,6 +145,8 @@ function joined(v: HTMLVideoElement): HTMLCanvasElement | null {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.clearColor(0, 0, 0, 0);
+      /* a lost context is built afresh at the next frame */
+      joinCanvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); joinCanvas = null; joinGl = null; });
       joinGl = gl;
     }
   }
@@ -245,7 +256,7 @@ export class HelperStage {
     /* a new action takes over from a wave or cheer clip still playing: with one canvas there is never a moment showing both */
     if (this.once && now < this.onceUntil) { this.find(this.once)?.v.pause(); this.once = ''; this.onceUntil = 0; }
     /* only a real wave or cheer plays its clip; small moments that borrow the pose (a stretch, a point) show the picture */
-    if (action === x[0] && ONCE_CLIPS.has(action) && this.pick(this.base) === 'happy' && this.hasClip(action)) {
+    if (action === x[0] && ONCE_CLIPS.has(action) && ['happy', action].includes(this.pick(this.base)) && this.hasClip(action)) {
       const d = this.load(x[0]);
       if (d?.ready) {
         try { d.v.currentTime = 0; } catch { /* not ready */ }
@@ -300,24 +311,40 @@ export class HelperStage {
     this.raf = requestAnimationFrame(this.tick);
     const anchor = this.svg.querySelector<SVGGraphicsElement>('[data-anchor]');
     const c = this.canvas();
-    if (!anchor || !c) return;
+    if (!anchor || !c) {
+      /* movement turned off: nothing is drawn, so nothing plays on unseen and no canvas stays over the picture */
+      if (this.shown) {
+        this.shown = null; this.lastKey = '';
+        showing.delete(this);
+        this.pauseUnshown();
+        this.overlay?.remove(); this.overlay = null;
+      }
+      return;
+    }
     const now = performance.now();
     const want = this.wanted(now);
     /* start loading what is wanted (and the next likely clips) so it is ready when asked */
     if ('clip' in want) { if (!this.shown || !('clip' in this.shown) || this.shown.clip !== want.clip) this.load(want.clip); } else pic(this.picUrl(want.pic));
     if (this.ready(want)) this.shown = want;
-    else if (this.shown && !this.ready(this.shown)) this.shown = null;
+    else {
+      if (this.shown && !this.ready(this.shown)) this.shown = null;
+      /* the clip wanted is not there (loading, offline): a finished wave or worry picture gives way to the resting one */
+      const rest: Look = { pic: this.pick(this.base) };
+      if ('clip' in want && this.shown && 'pic' in this.shown && this.shown.pic !== rest.pic && this.ready(rest)) this.shown = rest;
+    }
     if (!this.shown) {
       /* nothing ready yet: the first picture, as soon as it has loaded */
       const first: Look = { pic: this.pick(this.base) };
       if (this.ready(first)) this.shown = first;
       else { this.checkOutfit(); return; }
     }
-    /* clips play only while they are on the canvas */
+    /* clips play only while they are on a canvas, this one's or another helper's */
+    if ('clip' in this.shown) showing.set(this, this.clipUrl(this.shown.clip)); else showing.delete(this);
+    const onCanvas = new Set(showing.values());
     for (const d of decs) {
       const mine = 'clip' in this.shown && d.url === this.clipUrl(this.shown.clip);
       if (mine) { d.used = now; if (d.v.paused && !(ONCE_CLIPS.has((this.shown as { clip: string }).clip) && d.v.ended)) void d.v.play().catch(() => undefined); }
-      else if (d.url.includes(`/${this.who}-`) && !d.v.paused) d.v.pause();
+      else if (!onCanvas.has(d.url) && !d.v.paused) d.v.pause();
     }
     /* size: the canvas is as sharp as the helper is big on screen. Measured twice a second, not every frame (measuring makes
        the browser work out the page layout again); in steps of 48 px, so breathing and swaying never resize it (a resize clears it) */
@@ -336,7 +363,6 @@ export class HelperStage {
     /* what is on the canvas, for anyone checking (tests): clip:wave, pic:cheer, pic:happy+blink */
     const look = 'clip' in this.shown ? `clip:${this.shown.clip}` : `pic:${this.shown.pic}${this.shown.patch ? '+' + this.shown.patch : ''}`;
     if (this.svg.dataset.look !== look) this.svg.dataset.look = look;
-    if ('clip' in this.shown) showing.set(this, this.clipUrl(this.shown.clip)); else showing.delete(this);
     this.draw(c, this.shown);
   };
 
@@ -381,6 +407,11 @@ export class HelperStage {
     }
   }
 
+  private pauseUnshown(): void {
+    const onCanvas = new Set(showing.values());
+    for (const d of decs) if (!onCanvas.has(d.url)) d.v.pause();
+  }
+
   /* a new copy of the helper (another mood) or another outfit: draw afresh */
   redraw(): void { this.lastKey = ''; this.shown = null; }
 
@@ -393,12 +424,12 @@ export class HelperStage {
     document.removeEventListener('visibilitychange', this.onVis);
     showing.delete(this);
     this.overlay?.remove();
-    for (const d of decs) if (d.url.includes(`/${this.who}-`)) d.v.pause();
+    this.pauseUnshown();
     delete (this.svg as Stage).__stage;
   }
 
   /* outfit pictures missing: back to the everyday look */
   checkOutfit(): void {
-    if (this.outfit && pic(this.picUrl(this.pick(this.base))).bad) setOutfit(this.who, '');
+    if (this.outfit && pic(this.picUrl(this.pick(this.base))).bad) outfitFailed(this.who, this.outfit);
   }
 }

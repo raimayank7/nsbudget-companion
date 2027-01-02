@@ -4,6 +4,8 @@
    - one spend much bigger than usual for its category: "That was a big one"
    - a bill due within 3 days.
    Pure, so it can be tested; amounts in paise. */
+import { isMoneyIn } from './cashflow';
+
 type Ln = { account: string; value: number };
 export type Seen = { id: string; date: string; kind: string; payee: string; lines: Ln[] };
 
@@ -40,9 +42,13 @@ export function unusual(entries: Seen[], today: string, isExpense: (id: string) 
     const into = e.date >= weekFrom ? now : old;
     for (const [a, v] of spentBy(e, isExpense)) into.set(a, (into.get(a) ?? 0) + v);
   }
+  /* a budget younger than the 4 weeks is divided by the weeks it really has */
+  const started = entries.reduce((d, e) => (e.date < d ? e.date : d), weekFrom);
+  let weeks = 4;
+  while (weeks > 1 && started > add(weekFrom, -7 * (weeks - 1))) weeks--;
   let best: { account: string; now: number; usual: number } | null = null;
   for (const [account, v] of now) {
-    const usual = Math.round((old.get(account) ?? 0) / 4);
+    const usual = Math.round((old.get(account) ?? 0) / weeks);
     if (usual > 0 && v >= usual * 2 && v - usual >= 50_000 && (!best || v / usual > best.now / best.usual)) best = { account, now: v, usual };
   }
   return best;
@@ -60,8 +66,8 @@ export function bigOne(last: Seen, earlier: Seen[], isExpense: (id: string) => b
   return amount >= usual * 3 && amount >= 200_000 ? { account, amount, usual } : null;
 }
 
-/* a bill due in the next 3 days, the nearest first */
-export function dueSoon<B extends { date: string; status: string }>(bills: B[], today: string, add: (d: string, n: number) => string): B | null {
+/* a bill due in the next 3 days, the nearest first; money coming in (a salary or rent received set as a bill) is not one */
+export function dueSoon<B extends { date: string; status: string; repeat?: { data?: { entry?: { kind: string } } } }>(bills: B[], today: string, add: (d: string, n: number) => string): B | null {
   const until = add(today, 3);
-  return bills.filter((b) => b.date >= today && b.date <= until && (b.status === 'open' || b.status === 'part')).sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null;
+  return bills.filter((b) => b.date >= today && b.date <= until && (b.status === 'open' || b.status === 'part') && !isMoneyIn(b.repeat?.data?.entry?.kind ?? '')).sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null;
 }

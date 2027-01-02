@@ -48,7 +48,8 @@ const STEP: Record<NonNullable<Auto['every']>, number> = { week: 0, month: 1, qu
 export function amountOn(a: Auto, date: string): number {
   const base = a.amount ?? 0;
   if (!a.topup || !a.topupEvery) return base;
-  const months = (+date.slice(0, 4) - +a.start.slice(0, 4)) * 12 + (+date.slice(5, 7) - +a.start.slice(5, 7)) - (+date.slice(8) < +a.start.slice(8) ? 1 : 0);
+  /* a month is full on the start's day, or on the last day of a shorter month */
+  const months = (+date.slice(0, 4) - +a.start.slice(0, 4)) * 12 + (+date.slice(5, 7) - +a.start.slice(5, 7)) - (date < onDay(date.slice(0, 7), +a.start.slice(8)) ? 1 : 0);
   let steps = Math.max(0, Math.floor(months / a.topupEvery));
   if (a.topupMonth) {
     /* every year in that month, after the start month */
@@ -70,7 +71,8 @@ export function datesOf(a: Auto, to: string): string[] {
   const every = a.how === 'regular' ? a.every ?? 'month' : 'month';
   const count = a.how === 'regular' ? 2000 : a.months || 2000;
   const day = a.day ?? +a.start.slice(8);
-  for (let k = 0; k < count; k++) {
+  /* count is of dates really given: a day before the start in the first month is not one of the instalments */
+  for (let k = 0; k <= 2000 && out.length < count; k++) {
     const d = every === 'week' ? addDays(a.start, 7 * k) : onDay(addMonths(a.start, k * STEP[every]).slice(0, 7), day);
     if (d > to || (a.end && d > a.end)) break;
     if (d >= a.start) out.push(d);
@@ -113,13 +115,22 @@ const onDay = (month: string, day: number): string => {
 
 export type Due = { date: string; fields: EntryFields | null; text: string };
 
-/* Everything this item would have added up to today, oldest first. The engine leaves out the dates already added. */
-export function dueOf(x: ExtraOf<'auto'>, entries: Entry[], now = today()): Due[] {
+/* Everything this item would have added up to today, oldest first. The engine leaves out the dates already added.
+   compound: the interest found here will be saved together, so each quarter or year also earns on the ones before it. */
+export function dueOf(x: ExtraOf<'auto'>, entries: Entry[], now = today(), compound = false): Due[] {
   const a = x.data;
   if (!a.on) return [];
   const w = (date: string, note: string): When => ({ date, note: note + ' · Worked out by NSBudget', tags: [TAG], due: `${x.id}:${date}` });
   const out: Due[] = [];
   const left = (d: string): boolean => !!a.skip?.includes(d) || (!!a.pauseFrom && d >= a.pauseFrom && (!a.pauseTo || d <= a.pauseTo));
+  /* interest worked out in this run but not saved yet, so the next quarter or year earns on it too */
+  const saved = new Set([...entries.map((e) => e.due), ...(a.gone ?? [])]);
+  const unsaved: [string, number][] = [];
+  const withUnsaved = (bal: (day: string) => number) => (d: string): number => unsaved.reduce((n, [on, v]) => (on < d ? n + v : n), bal(d));
+  const pay = (date: string, income: string, v: number, text: string): void => {
+    if (compound && date >= a.start && !saved.has(`${x.id}:${date}`)) unsaved.push([date, v]);
+    add(date, () => earn(w(date, text), a.account, income, v), text);
+  };
   const add = (date: string, make: () => EntryFields | null, text: string): void => {
     if (date > now || date < a.start) return;
     if ((a.how === 'regular' || a.how === 'move' || a.how === 'emi' || a.kind === 'rd' && text === 'RD instalment') && left(date)) return;
@@ -141,7 +152,7 @@ export function dueOf(x: ExtraOf<'auto'>, entries: Entry[], now = today()): Due[
       for (let k = 0; k < months; k++) { const d = addMonths(a.start, k); if (a.into) add(d, () => move(w(d, 'RD instalment'), a.into!, a.account, a.amount ?? 0), 'RD instalment'); }
       add(end, () => earn(w(end, 'RD interest'), a.account, income, rdMaturity(a.amount ?? 0, r(a), months) - (a.amount ?? 0) * months), 'RD interest');
     } else if (a.kind === 'savings') {
-      const bal = balances(entries, a.account);
+      const bal = withUnsaved(balances(entries, a.account));
       /* quarters end in March, June, September and December */
       let qStart = `${a.start.slice(0, 4)}-${String(Math.floor((+a.start.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, '0')}-01`;
       for (;;) {
@@ -150,30 +161,32 @@ export function dueOf(x: ExtraOf<'auto'>, entries: Entry[], now = today()): Due[
         let n = 0;
         for (let d = qStart < a.start ? a.start : qStart; d <= qEnd; d = addDays(d, 1)) n += Math.max(0, bal(d)) * (r(a) / 36500);
         const v = Math.round(n);
-        if (v > 0) add(qEnd, () => earn(w(qEnd, 'Savings interest'), a.account, income, v), 'Savings interest');
+        if (v > 0) pay(qEnd, income, v, 'Savings interest');
         qStart = addMonths(qStart, 3);
       }
     } else if (a.kind === 'epf') {
       /* EPF: interest on each month's closing balance, added once a year on 31 March */
-      const bal = balances(entries, a.account);
+      const bal = withUnsaved(balances(entries, a.account));
       for (let y = +a.start.slice(0, 4) + (a.start.slice(5, 7) > '03' ? 1 : 0); `${y}-03-31` < now; y++) {
         let sum = 0;
-        for (let k = 0; k < 12; k++) { const m = addMonths(`${y - 1}-04-01`, k).slice(0, 7); sum += Math.max(0, bal(onDay(m, 31))); }
+        /* only months from the item's start, as for savings */
+        for (let k = 0; k < 12; k++) { const m = addMonths(`${y - 1}-04-01`, k).slice(0, 7); if (m >= a.start.slice(0, 7)) sum += Math.max(0, bal(onDay(m, 31))); }
         const v = Math.round((sum * r(a)) / 1200);
-        if (v > 0) add(`${y}-03-31`, () => earn(w(`${y}-03-31`, 'EPF interest'), a.account, income, v), 'EPF interest');
+        if (v > 0) pay(`${y}-03-31`, income, v, 'EPF interest');
       }
     } else if (a.kind === 'ppf') {
-      const bal = balances(entries, a.account);
+      const bal = withUnsaved(balances(entries, a.account));
       for (let y = +a.start.slice(0, 4) + (a.start.slice(5, 7) > '03' ? 1 : 0); `${y}-03-31` < now; y++) {
         const lows: number[] = [];
         for (let k = 0; k < 12; k++) {
           const m = addMonths(`${y - 1}-04-01`, k).slice(0, 7);
           let low = Infinity;
+          if (m < a.start.slice(0, 7)) { lows.push(0); continue; }
           for (let d = `${m}-05`; d <= onDay(m, 31); d = addDays(d, 1)) low = Math.min(low, bal(d));
           lows.push(low === Infinity ? 0 : low);
         }
         const v = ppfYear(lows, r(a));
-        if (v > 0) add(`${y}-03-31`, () => earn(w(`${y}-03-31`, 'PPF interest'), a.account, income, v), 'PPF interest');
+        if (v > 0) pay(`${y}-03-31`, income, v, 'PPF interest');
       }
     }
   } else if (a.how === 'regular') {
@@ -188,7 +201,9 @@ export function dueOf(x: ExtraOf<'auto'>, entries: Entry[], now = today()): Due[
     /* principal of EMIs worked out in this run that are not saved yet */
     const have = new Set(entries.map((e) => e.due));
     let pending = 0;
-    for (let k = 0; k < months; k++) {
+    /* when the day is before the start's day, month 0 has no instalment and one more month is due at the end */
+    const first = onDay(a.start.slice(0, 7), a.day ?? +a.start.slice(8)) < a.start ? 1 : 0;
+    for (let k = first; k < months + first; k++) {
       const d = onDay(addMonths(a.start, k).slice(0, 7), a.day ?? +a.start.slice(8));
       if (d > now) break;
       if (a.how === 'move') add(d, () => move(w(d, a.name), a.other ?? '', a.account, amountOn(a, d)), a.name);
@@ -232,7 +247,7 @@ export function toAdd(autos: ExtraOf<'auto'>[], entries: Entry[], now = today())
   const month = (due: string): string => due.slice(0, -3);
   const months = new Set([...have].map(month));
   const monthly = (a: Auto): boolean => a.how === 'move' || a.how === 'emi' || (a.how === 'regular' && a.every !== 'week');
-  return autos.filter((x) => x.state === 'live').flatMap((x) => dueOf(x, entries, now).filter((d) => d.fields && !have.has(d.fields.due) && !(monthly(x.data) && months.has(month(d.fields.due)))).map((due) => ({ auto: x, due })));
+  return autos.filter((x) => x.state === 'live').flatMap((x) => dueOf(x, entries, now, true).filter((d) => d.fields && !have.has(d.fields.due) && !(monthly(x.data) && months.has(month(d.fields.due)))).map((due) => ({ auto: x, due })));
 }
 
 /* Reminders for Home: card bills, salary day, FD maturing in a week, and the yearly rise of a bill. */
@@ -248,11 +263,15 @@ export function remindersOf(autos: ExtraOf<'auto'>[], entries: Entry[], now = to
       const stmt = onDay(m, a.day) <= now ? onDay(m, a.day) : onDay(addMonths(m + '-01', -1).slice(0, 7), a.day);
       let dueOn = onDay(stmt.slice(0, 7), a.due);
       if (dueOn <= stmt) dueOn = onDay(addMonths(stmt.slice(0, 7) + '-01', 1).slice(0, 7), a.due);
-      const owed = -balances(entries, a.account)(stmt);
+      /* less what has been paid (or refunded) to the card since the statement */
+      const paid = entries.filter((e) => e.state === 'live' && e.date > stmt && e.date <= now).reduce((n, e) => n + e.lines.reduce((m, l) => (l.account === a.account && l.value > 0 ? m + l.value : m), 0), 0);
+      const owed = -balances(entries, a.account)(stmt) - paid;
       if (owed > 0 && dueOn >= now && dueOn <= soon) out.push({ id: x.id, text: `${a.name}: bill due`, date: dueOn, href: `#/account/${a.account}`, amount: owed });
     } else if (a.how === 'salary' && a.day && a.repeat) {
-      const d = onDay(now.slice(0, 7), a.day);
-      if (d <= now && addDays(d, 3) >= now) out.push({ id: x.id, text: `Salary day: add ${a.name}`, date: d, href: `#/new?use=${a.repeat}&date=${d}` });
+      /* the latest payday, which may be at the end of last month */
+      let d = onDay(now.slice(0, 7), a.day);
+      if (d > now) d = onDay(addMonths(now.slice(0, 7) + '-01', -1).slice(0, 7), a.day);
+      if (d >= a.start && addDays(d, 3) >= now) out.push({ id: x.id, text: `Salary day: add ${a.name}`, date: d, href: `#/new?use=${a.repeat}&date=${d}` });
     } else if (a.how === 'doc') {
       const end = expiryOf(a, now);
       if (end && end >= addDays(now, -30) && end <= addDays(now, a.before ?? 30)) out.push({ id: x.id, text: end < now ? `${a.name}: expired` : `${a.name}: renew by`, date: end, href: '#/planning', amount: a.amount });
@@ -270,7 +289,8 @@ export function reachDate(a: Auto, balanceNow: number, now = today()): string {
   let bal = balanceNow;
   if (bal >= a.goal) return now;
   const monthly = (a.ret ?? 0) / 120000;
-  const dates = datesOf({ ...a, months: 0, end: '' }, addMonths(now, 600)).filter((d) => d > now);
+  const limit = addMonths(now, 600);
+  const dates = datesOf(a, limit).filter((d) => d > now && !a.skip?.includes(d) && !(a.pauseFrom && d >= a.pauseFrom && (!a.pauseTo || d <= a.pauseTo)));
   let last = now;
   for (const d of dates) {
     const gap = Math.max(0, Math.round((Date.parse(d) - Date.parse(last)) / (30.44 * 864e5)));
@@ -278,6 +298,8 @@ export function reachDate(a: Auto, balanceNow: number, now = today()): string {
     last = d;
     if (bal >= a.goal) return d;
   }
+  /* a SIP that has stopped (or is paused for good): only the return grows the money from then on */
+  if (monthly > 0 && bal > 0) for (let d = addMonths(last, 1); d <= limit; d = addMonths(d, 1)) { bal *= 1 + monthly; if (bal >= a.goal) return d; }
   return '';
 }
 

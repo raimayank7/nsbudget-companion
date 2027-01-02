@@ -138,7 +138,18 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
   const total = sums?.[side] ?? 0;
   const top = rows[0]?.n ?? 0;
   const positive = rows.reduce((n, r) => n + Math.max(0, r.n), 0);
-  const last = periodOf(to) < periodOf(now) ? periodOf(to) : periodOf(now);
+  /* a year ends in its own December, even when months start late and 31 December counts as January */
+  const end = by === 'year' ? at.slice(0, 4) + '-12' : periodOf(to);
+  const last = end < periodOf(now) ? end : periodOf(now);
+  /* a date half typed (year 0002, 0020…) is kept in its box until it is complete */
+  const [typing, setTyping] = useState({ from: ['', ''], to: ['', ''] });
+  const box = (k: 'from' | 'to', value: string) => ({
+    value: typing[k][1] === value && typing[k][0] ? typing[k][0]! : value,
+    set: (x: string): void => {
+      setTyping((t) => ({ ...t, [k]: [x, value] }));
+      if (isDay(x)) open({ [k]: x });
+    },
+  });
   const months = ready ? monthly(ready.totals, view.byId, last, isWide ? 12 : 6) : [];
   /* what you own minus what you owe over a longer time (owner 6 Dec 2026): 6 months to 5 years */
   const [span, setSpan] = useState(() => Number(localStorage.getItem('nsbudget-net-span')) || (isWide ? 12 : 6));
@@ -146,14 +157,14 @@ export function ReportsPage({ view, ask }: { view: Overview; ask: URLSearchParam
   const netChange = nets.length > 1 ? nets.at(-1)!.net - nets[0]!.net : 0;
   const title = by === 'month' ? monthName(periodOf(at)) : by === 'year' ? at.slice(0, 4) : `${showDate(from)} to ${showDate(to)}`;
   const link = (r: { key: string; name: string }): string => {
-    const q = new URLSearchParams({ from, to, ...(group === 'payee' || group === 'tag' ? { find: r.name } : group === 'who' ? { who: r.name } : { in: r.key }) });
+    const q = new URLSearchParams({ from, to, ...(group === 'payee' || group === 'tag' ? { find: r.name, typed: '1' } : group === 'who' ? { who: r.name } : { in: r.key }) });
     return `#/entries?${q.toString()}`;
   };
   return (
     <>
       <div className="head"><h1 tabIndex={-1}>Reports</h1><button type="button" className="noprint" onClick={() => print()}><Printer size={18} aria-hidden="true" /> Print</button></div>
       <fieldset className="tabs four-tabs"><legend className="sr">Time period</legend>{BYS.map(([id, text]) => <label key={id}><input type="radio" name="by" value={id} checked={by === id} onChange={() => open({ by: id })} /><span>{text}</span></label>)}</fieldset>
-      {by === 'dates' ? <div className="grid pair"><When label="From" name="rfrom" value={from} set={(x) => isDay(x) && open({ from: x })} /><When label="To" name="rto" value={to} set={(x) => isDay(x) && open({ to: x })} /></div> : (
+      {by === 'dates' ? <div className="grid pair"><When label="From" name="rfrom" {...box('from', from)} /><When label="To" name="rto" {...box('to', to)} /></div> : (
         <div className="month">
           <button type="button" className="icon" disabled={from <= '1901-01-01'} onClick={() => step(-1)}><ChevronLeft size={20} aria-hidden="true" /><span className="sr">Before</span></button>
           <h2 aria-live="polite">{title}{by === 'month' && monthDates(periodOf(at)) ? <small data-dates>{monthDates(periodOf(at))}</small> : null}</h2>
@@ -203,13 +214,20 @@ export function YearHeat({ view }: { view: Overview }) {
   const { currency } = view.settings;
   const end = today();
   const start = addDays(end, -364);
-  const data = useData(async () => {
+  const loaded = useData(async () => {
     const by = new Map<string, number>();
-    for (const e of await entriesBetween(start, end)) { const n = amountOf(e, view.byId, 'expense'); if (n > 0) by.set(e.date, (by.get(e.date) ?? 0) + n); }
-    return by;
+    /* the months take refunds off and use the person's own month start, like the chart above */
+    const months = new Map<string, number>();
+    for (const e of await entriesBetween(start, end)) {
+      const n = amountOf(e, view.byId, 'expense');
+      if (n > 0) by.set(e.date, (by.get(e.date) ?? 0) + n);
+      if (n) months.set(periodOf(e.date), (months.get(periodOf(e.date)) ?? 0) + n);
+    }
+    return { by, months };
   }, [view, end]);
   const [pick, setPick] = useState('');
-  if (!data) return null;
+  if (!loaded) return null;
+  const { by: data, months } = loaded;
   const values = [...data.values()].sort((a, b) => a - b);
   if (!values.length) return null;
   const q = (f: number): number => values[Math.min(values.length - 1, Math.floor(values.length * f))]!;
@@ -220,8 +238,6 @@ export function YearHeat({ view }: { view: Overview }) {
   const pad = new Date(start + 'T00:00:00Z').getUTCDay();
   const cells: (string | null)[] = [...Array(pad).fill(null), ...Array.from({ length: 365 }, (_, i) => addDays(start, i))];
   const busiest = [...data].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const months = new Map<string, number>();
-  for (const [d, n] of data) months.set(d.slice(0, 7), (months.get(d.slice(0, 7)) ?? 0) + n);
   const shown = pick || busiest[0]![0];
   return (
     <section aria-labelledby="r-heat" data-heat>

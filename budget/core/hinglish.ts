@@ -6,7 +6,9 @@ export type Lang = 'en' | 'hi' | 'hinglish';
 
 const DEV = /[ऀ-ॿ]/;
 /* Hinglish when any word is a Hindi word written in English letters (words that are also English do not count) */
-const ALSO_ENGLISH = new Set(['me', 'main', 'do', 'par', 'li', 'dia', 'fees', 'recharge', 'petrol', 'diesel', 'tuition', 'rickshaw', 'ration', 'is', 'the', 'ki', 'ka', 'ne', 'rs', 'rupees', 'lakh', 'lac', 'atta', 'dhaba', 'kal']);
+const ALSO_ENGLISH = new Set(['me', 'main', 'do', 'par', 'li', 'dia', 'fees', 'recharge', 'petrol', 'diesel', 'tuition', 'rickshaw', 'ration', 'is', 'the', 'ki', 'ka', 'ne', 'rs', 'rupees', 'lakh', 'lac', 'atta', 'dhaba', 'kal', 'tin', 'tees', 'bees', 'das', 'aya', 'teen', 'char']);
+/* lookup tables have no inherited members, so a word such as "constructor" is not found in them */
+const table = <T,>(o: Record<string, T> = {}): Record<string, T> => Object.assign(Object.create(null) as Record<string, T>, o);
 export function langOf(t: string): Lang {
   if (DEV.test(t)) return 'hi';
   const words = t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
@@ -17,28 +19,28 @@ export function langOf(t: string): Lang {
 }
 
 /* numbers said in words */
-const NUM: Record<string, number> = {
+const NUM: Record<string, number> = table({
   ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, chhah: 6, saat: 7, aath: 8, nau: 9, das: 10, gyarah: 11, barah: 12,
   pandrah: 15, bees: 20, tees: 30, chalis: 40, chaalis: 40, pachas: 50, pachaas: 50, saath: 60, sattar: 70, assi: 80, nabbe: 90,
   'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'छः': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, 'ग्यारह': 11, 'बारह': 12,
   'पंद्रह': 15, 'बीस': 20, 'तीस': 30, 'चालीस': 40, 'पचास': 50, 'साठ': 60, 'सत्तर': 70, 'अस्सी': 80, 'नब्बे': 90,
   dedh: 1.5, 'डेढ़': 1.5, 'डेढ': 1.5, dhai: 2.5, dhaai: 2.5, 'ढाई': 2.5,
-};
-const TIMES: Record<string, number> = { sau: 100, 'सौ': 100, hazaar: 1000, hazar: 1000, hajar: 1000, hajaar: 1000, 'हज़ार': 1000, 'हजार': 1000, lakh: 100000, lac: 100000, 'लाख': 100000 };
+});
+const TIMES: Record<string, number> = table({ sau: 100, 'सौ': 100, hazaar: 1000, hazar: 1000, hajar: 1000, hajaar: 1000, 'हज़ार': 1000, 'हजार': 1000, lakh: 100000, lac: 100000, 'लाख': 100000 });
 const HALF = new Set(['saadhe', 'sadhe', 'साढ़े', 'साढे']);
 
 /* two words together */
-const PAIRS: Record<string, string> = {
+const PAIRS: Record<string, string> = table({
   'is mahine': 'this month', 'is mahina': 'this month', 'iss mahine': 'this month', 'इस महीने': 'this month',
   'pichhle mahine': 'last month', 'pichle mahine': 'last month', 'pichhla mahina': 'last month', 'पिछले महीने': 'last month',
   'is hafte': 'this week', 'iss hafte': 'this week', 'इस हफ्ते': 'this week', 'इस हफ़्ते': 'this week',
   'is saal': 'this year', 'iss saal': 'this year', 'इस साल': 'this year',
   'ke liye': 'for', 'के लिए': 'for', 'kab hai': 'when due', 'कब है': 'when due', 'kitna bacha': 'how much left', 'कितना बचा': 'how much left', 'kitne bache': 'how much left', 'कितने बचे': 'how much left',
   'sabse zyada': 'most', 'sabse jyada': 'most', 'sabse jyaada': 'most', 'sabse zyaada': 'most', 'सबसे ज़्यादा': 'most', 'सबसे ज्यादा': 'most',
-};
+});
 
 /* one word: [English, kind]. kind 'post' marks the little words after a name in Hindi word order (se, mein, ko, pe). */
-const W: Record<string, string> = {};
+const W: Record<string, string> = table();
 const add = (english: string, ...words: string[]): void => words.forEach((w) => { W[w] = english; });
 add('spent', 'kharch', 'kharcha', 'kharche', 'kharchi', 'खर्च', 'खर्चा', 'खर्चे', 'diye', 'diya', 'dia', 'दिए', 'दिये', 'दिया', 'bhara', 'bhari', 'bhare', 'भरा', 'भरी', 'भरे',
   'kharida', 'kharidi', 'kharide', 'खरीदा', 'खरीदी', 'खरीदे', 'liya', 'li', 'liye', 'लिया', 'ली', 'लिए', 'udaye', 'udaya', 'उड़ाए');
@@ -83,7 +85,7 @@ const DROP = new Set(['hoon', 'hu', 'hun', 'हूँ', 'हूं', 'kar', 'क
 const digits = (s: string): string => s.replace(/[०-९]/g, (d) => String('०१२३४५६७८९'.indexOf(d)));
 
 /* everyday English words that point to the usual categories (used only to find a category, never to tell the language) */
-const EVERYDAY: Record<string, string> = {};
+const EVERYDAY: Record<string, string> = table();
 const day = (to: string, ...words: string[]): void => words.forEach((w) => { EVERYDAY[w] = to; });
 day('eating', 'food', 'lunch', 'dinner', 'breakfast', 'snacks', 'coffee', 'pizza', 'burger', 'swiggy', 'zomato', 'restaurant', 'cafe');
 day('travel', 'fuel', 'cab', 'taxi', 'uber', 'ola', 'rapido', 'bus', 'train', 'metro', 'auto', 'flight', 'toll', 'parking');
@@ -103,6 +105,9 @@ export function toEnglish(said: string): string {
     const t = toks[i]!, two = t + ' ' + (toks[i + 1] ?? '');
     if (PAIRS[two]) { out.push(PAIRS[two]!); i++; continue; }
     /* a number: digits or words, then sau / hazaar / lakh (paanch sau, dedh hazaar, 2 lakh, saadhe teen sau) */
+    /* "ke saath" is "with": saath is 60 only before sau or hazaar or rupees, or when no other number is typed */
+    const next = toks[i + 1] ?? '';
+    if (t === 'saath' && TIMES[next] === undefined && !/^(rupaye|rupay|rupees|rupaiye|rs)$/.test(next) && /\d/.test(digits(said))) continue;
     let n = /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NUM[t];
     let half = 0;
     if (n === undefined && HALF.has(t) && (NUM[toks[i + 1] ?? ''] !== undefined || /^\d+$/.test(toks[i + 1] ?? ''))) {
@@ -110,7 +115,21 @@ export function toEnglish(said: string): string {
     }
     if (n !== undefined) {
       let v = n + half;
-      while (TIMES[toks[i + 1] ?? ''] !== undefined) { v *= TIMES[toks[i + 1]!]!; i++; }
+      let last = 0;
+      while (TIMES[toks[i + 1] ?? ''] !== undefined) { last = TIMES[toks[i + 1]!]!; v *= last; i++; }
+      /* the smaller parts that follow are added: "ek hazaar paanch sau", "do sau pachas", "ek lakh bees hazaar" */
+      while (last) {
+        let j = i + 1, extra = 0;
+        if (HALF.has(toks[j] ?? '')) { extra = 0.5; j++; }
+        const word = toks[j] ?? '';
+        let m = /^\d+$/.test(word) ? parseFloat(word) : word === 'do' || word === 'saath' ? undefined : NUM[word];
+        if (word === 'do' && TIMES[toks[j + 1] ?? ''] !== undefined) m = 2;
+        if (m === undefined) break;
+        const times = TIMES[toks[j + 1] ?? ''];
+        if (times !== undefined && times < last) { v += (m + extra) * times; last = times; i = j + 1; }
+        else if (times === undefined && !extra && NUM[word] !== undefined && m >= 10 && m < last) { v += m; i = j; break; }
+        else break;
+      }
       /* "do" is also English: only a number when sau / hazaar / lakh follows */
       if (t === 'do' && v === 2) { out.push('do'); continue; }
       out.push(String(Math.round(v * 100) / 100));
@@ -132,6 +151,8 @@ export function hindiRoles(said: string, names: { id: string; name: string }[]):
   for (const a of [...names].sort((x, y) => y.name.length - x.name.length)) {
     /* the whole name, or one of its words said alone ("HDFC" for "HDFC Bank") when no other account has that word */
     const forms = [low(a.name), ...low(a.name).split(' ').filter((w) => w.length >= 3 && names.filter((b) => low(b.name).split(' ').includes(w)).length === 1)];
+    /* the sentence was translated, so a name that is itself a Hindi word ("Bachat", "Nakad") is looked for translated too */
+    forms.push(...forms.map((n) => low(toEnglish(n))).filter((n, i) => n && n !== forms[i]));
     const m = forms.map((n) => e.match(new RegExp(` ${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (from|in|to|on) `))).find(Boolean);
     if (!m) continue;
     if (m[1] === 'from' && !from) from = a.id;

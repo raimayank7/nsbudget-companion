@@ -8,7 +8,7 @@
    cannot load, the helper goes back to its everyday look. */
 import { useEffect, useRef, useState } from 'react';
 import { OUTFIT_POSES } from '../core/wardrobe';
-import { setOutfit } from './wardrobe';
+import { outfitFailed } from './wardrobe';
 import { HelperStage, POSES, artUrl, calm, canvasInSvg, clipKind, type Who } from './helperStage';
 
 /* the last picture each helper showed in this visit (see above) */
@@ -61,7 +61,7 @@ export function HelperArt({ who, mood, outfit = '', video = false, lively = true
       ) : (
         <image data-pose={first} href={artUrl(who, name + first)} x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"
           onLoad={(e) => { const s = e.currentTarget.ownerSVGElement; if (s) s.dataset.art = '1'; shown.set(holdKey, artUrl(who, name + first)); e.currentTarget.ownerSVGElement?.querySelectorAll('[data-hold]').forEach((h) => h.setAttribute('opacity', '0')); }}
-          onError={(e) => { if (outfit) { setOutfit(who, ''); return; } const s = e.currentTarget.ownerSVGElement; if (s) delete s.dataset.art; }} />
+          onError={(e) => { if (outfit) { outfitFailed(who, outfit); return; } const s = e.currentTarget.ownerSVGElement; if (s) delete s.dataset.art; }} />
       )}
     </g>
   );

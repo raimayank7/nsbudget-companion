@@ -17,14 +17,14 @@ export function FirstSteps({ view }: { view: Overview }) {
   const steps = useData(async (): Promise<Step[] | null> => {
     if (!hooks.backedUp) return null;
     const [entries, backedUp] = await Promise.all([
-      db.entries.where('state').equals('live').filter((e) => e.kind !== 'opening' && !e.tags.includes('auto')).count(),
+      db.entries.where('state').equals('live').filter((e) => e.kind !== 'opening' && !(e.tags.includes('auto') && !!e.due)).count(),   /* "auto" typed by a person (auto-rickshaw) counts */
       hooks.backedUp(),
     ]);
     const live = view.extras.filter((x) => x.state === 'live');
     return [
       { key: 'entry', text: 'Add your first spending or income', to: '#/new', done: entries > 0 },
       { key: 'budget', text: 'Set a monthly budget for one category', to: '#/budget/new', done: live.some((x) => x.kind === 'plan') },
-      { key: 'recurring', text: 'Add something that repeats, such as rent or salary', to: '#/recurring', done: live.some((x) => x.kind === 'auto' || x.kind === 'repeat') },
+      { key: 'recurring', text: 'Add something that repeats, such as rent or salary', to: '#/recurring', done: live.some((x) => (x.kind === 'repeat' && x.data.every !== 'none') || (x.kind === 'auto' && ['regular', 'move', 'emi', 'interest', 'salary', 'card', 'rise', 'value'].includes(x.data.how))) },
       { key: 'backup', text: 'Save your first backup', to: '#/backup', done: backedUp },
     ];
   }, [view.extras]);

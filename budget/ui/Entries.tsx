@@ -102,6 +102,9 @@ function Swipe({ entry, name, children }: { entry: Entry; name: string; children
         await closeRow(row.current);
         const r = await apply(batch, [{ do: 'entry.trash', id: entry.id, rev: entry.rev }]).catch(() => null);
         if (r?.ok) return say('Moved to Trash.', batch);
+        /* the row was closed for the delete; show it again */
+        row.current?.getAnimations().forEach((a) => a.cancel());
+        if (row.current) row.current.style.overflow = '';
         setBusy(false);
         turn(false);
         say(r ? r.text : 'That did not work. Nothing was changed.');
@@ -236,6 +239,7 @@ export function EntryList({ view, account = '', search = '', filter = NONE, open
   const words = useDeferredValue(search);
   const found = useData(() => listEntries(limit, words, account, view.byId, filter), [limit, words, account, view, filter]);
   if (!found) return <Loading />;
+  if (!found.entries.length && account === SORT && !words.trim()) return <p className="empty">Nothing left to sort.</p>;
   if (!found.entries.length) return words.trim() || Object.keys(filter).length ? <p className="empty">No entries match your search.</p> : <EmptyPicture name="plant" title="No entries yet."><p className="empty">Add your first spending or income with the + button.</p></EmptyPicture>;
   return (
     <>
@@ -256,7 +260,7 @@ const EMPTY: Typed = { quick: '', from: '', to: '', kind: '', account: '', tag: 
 export function EntriesPage({ view, account, beside = false, open = '', ask }: { view: Overview; account: string; beside?: boolean; open?: string; ask?: URLSearchParams }) {
   const isWide = useWide();
   const [search, setSearch] = useKept('search', ask?.get('find') ?? '');
-  const [t, setT] = useKept<Typed>('filters', { ...EMPTY, from: ask?.get('from') ?? '', to: ask?.get('to') ?? '', account: ask?.get('in') ?? '', who: ask?.get('who') ?? '' });
+  const [t, setT] = useKept<Typed>('filters', { ...EMPTY, from: ask?.get('from') ?? '', to: ask?.get('to') ?? '', account: ask?.get('in') ?? (account === SORT ? '' : account), who: ask?.get('who') ?? '' });
   const set = (p: Partial<Typed>): void => setT({ ...t, ...p });
   const { currency } = view.settings;
   const used = useData(usedWords, []);
@@ -269,9 +273,10 @@ export function EntriesPage({ view, account, beside = false, open = '', ask }: {
   }), [t, least, most]);
   const on = Object.keys(filter).length + (t.account ? 1 : 0) - (t.quick && !t.kind ? 1 : 0);
   /* plain words (9 Dec 2026): "food last month over 500" becomes filters; "Search the words as typed" turns it off */
-  const [asTyped, setAsTyped] = useState(false);
+  /* typed=1: a shop or tag name from Reports, searched as it is */
+  const [asTyped, setAsTyped] = useKept('typed', ask?.get('typed') === '1');
   const plain = useMemo(() => (asTyped || sort ? null : readSearch(search, today(), view.accounts.filter((a) => a.type === 'expense' || a.type === 'income'))), [search, asTyped, sort, view]);
-  const useFilter = useMemo<Filter>(() => (plain ? { ...filter, ...(plain.from && { from: plain.from, to: plain.to }), ...(plain.least !== undefined && { least: plain.least }), ...(plain.most !== undefined && { most: plain.most }), ...(plain.kinds && { kinds: plain.kinds }) } : filter), [plain, filter]);
+  const useFilter = useMemo<Filter>(() => (plain ? { ...filter, ...(plain.from && { from: plain.from, to: plain.to }), ...(plain.least !== undefined && { least: plain.least }), ...(plain.most !== undefined && { most: plain.most }), ...(plain.kinds && { kinds: plain.kinds[0] === 'income' && plain.kinds.length === 1 ? QUICK.find(([id]) => id === 'in')![2] : plain.kinds }) } : filter), [plain, filter]);
   const period = useData(async () => (t.from && t.to && t.from <= t.to && !sort ? entriesBetween(t.from, t.to) : null), [t.from, t.to, sort]);
   const month = periodOf(today());
   const last = moveMonth(month, -1);

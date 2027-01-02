@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { apply, db, newId } from '../core/db';
 import { threadOf, type ExtraOf, type Thread } from '../core/extras';
 import { groupOf, OPENING, RuleError, type Account } from '../core/model';
-import { readMoney, showDate, showMoney, today } from '../core/money';
+import { hidden, readMoney, setHidden, showDate, showMoney, today } from '../core/money';
 import { listBills, type Overview } from '../core/read';
 import { choices, DEBTS, hasThread, KIND_NAMES, shown, typeName } from './entry';
 import { threadCsv } from './files';
@@ -21,7 +21,7 @@ export function DebtsPage({ view }: { view: Overview }) {
   const list = (title: string, types: string[]) => {
     const all = choices(view.accounts, (a) => types.includes(a.type), '').concat(view.accounts.filter((a) => a.hidden && types.includes(a.type) && left(a)));
     return (
-      <section className="list" aria-label={title}><h2><span>{title}</span><Amount n={all.reduce((n, a) => n + left(a), 0)} currency={currency} /></h2>
+      <section className="list" aria-label={title}><h2><span>{title}</span><Amount n={all.reduce((n, a) => n + (a.apart ? 0 : left(a)), 0)} currency={currency} /></h2>
         {all.length ? <ul className="rows">{all.map((a) => (
           <li key={a.id}><a className="item" href={'#/debt/' + a.id} data-debt={a.name}><Mark name={a.name} from={a.from} type={a.type} look={a.look} /><span className="text"><strong>{a.name}</strong><small>{a.name === typeName(a.type) ? '' : typeName(a.type)}</small></span>
             <Amount n={left(a)} currency={currency} /><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>))}</ul> : <p className="empty">Nothing here.</p>}
@@ -71,8 +71,8 @@ export function DebtPage({ view, id }: { view: Overview; id: string }) {
       <p className="crumb">{typeName(a.type)}</p>
       <div className="head"><h1 tabIndex={-1}>{a.name}</h1><a className="button noprint" href={'#/account/' + id}>Open account</a></div>
       <section className="hero">
-        <p>{lent ? 'Owed to you' : t.left < 0 ? 'They owe you' : 'You owe'}</p>
-        <p className="huge" data-left={t.left}><Amount n={lent ? t.left : Math.abs(t.left)} currency={currency} /></p>
+        <p>{lent ? (t.left < 0 ? 'You owe them' : 'Owed to you') : t.left < 0 ? 'They owe you' : 'You owe'}</p>
+        <p className="huge" data-left={t.left}><Amount n={Math.abs(t.left)} currency={currency} /></p>
         <dl>
           <div><dt>{lent ? 'Paid back, with interest' : 'Total paid'}</dt><dd data-paid={t.paid}><Amount n={t.paid} currency={currency} /></dd></div>
           <div><dt>Off the balance</dt><dd data-off={t.off}><Amount n={t.off} currency={currency} /></dd></div>
@@ -175,7 +175,16 @@ function SettleUp({ view }: { view: Overview }) {
   if (!people.length) return null;
   const pay = view.extras.find((x): x is ExtraOf<'payinfo'> => x.kind === 'payinfo' && x.state === 'live' && !!(x.data as PayInfo).upi);
   const me = pay ? { name: pay.data.holder || view.settings.name, upi: pay.data.upi } : null;
-  const money = (n: number): string => showMoney(n, currency);
+  /* the message carries the real figure, even while amounts are hidden on the screen */
+  const money = (n: number): string => {
+    const was = hidden();
+    setHidden(false);
+    const text = showMoney(n, currency);
+    setHidden(was);
+    return text;
+  };
+  /* the account on the side of what is owed, not just the first one */
+  const pick = (ids: string[], type: string): string => sides.filter((s) => ids.includes(s.id) && s.type === type).sort((a, b) => b.left - a.left)[0]?.id ?? ids[0]!;
   return (
     <section aria-labelledby="d-settle" data-settle>
       <h2 id="d-settle"><Handshake className="hi" aria-hidden="true" />Settle up with friends</h2>
@@ -188,7 +197,7 @@ function SettleUp({ view }: { view: Overview }) {
             <div className="row tight">
               {p.net > 0 ? <a className="button" data-settle-ask href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noopener noreferrer"><WhatsAppMark /> Ask on WhatsApp</a> : null}
               {p.net > 0 ? <button type="button" onClick={() => void navigator.clipboard.writeText(text).then(() => say('Message copied.'), () => say('Could not copy here.'))}>Copy message</button> : null}
-              <a className="button" href={'#/debt/' + p.accounts[0]}>Record a payment</a>
+              <a className="button" href={'#/debt/' + pick(p.accounts, p.net > 0 ? 'lent' : 'borrowed')}>Record a payment</a>
             </div>
           </li>);
       })}</ul>

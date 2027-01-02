@@ -30,6 +30,7 @@ function useNidhi(mood: Mood, poke: number, lively: boolean, cue?: Cue | null, t
     const l = new NidhiLife(ref.current, { mood, lively });
     life.current = l;
     if (mood === 'wave' || mood === 'cheer' || mood === 'worry') l.act(mood);
+    if (talking) l.setTalking(true);   /* a new engine must know she is already talking */
     return () => { l.destroy(); life.current = null; };
   }, [mood, lively]);
   useEffect(() => { if (poke) life.current?.act('hop'); }, [poke]);

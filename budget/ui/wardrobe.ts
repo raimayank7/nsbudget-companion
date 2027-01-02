@@ -10,7 +10,16 @@ const put = (k: string, v: string): void => {
 };
 
 /* '' = the helper's everyday look; an outfit whose pictures are gone from the app counts as everyday */
-export const outfitOf = (who: Who): string => { const id = get('outfit-' + who); const o = OUTFITS.find((x) => x.who === who && x.id === id); return o && READY.has(outfitKey(o)) ? id : ''; };
+/* outfits whose picture did not load (offline, a slow line): the everyday look for now; the choice is kept */
+const broken = new Set<string>();
+const redraw = (): void => { globalThis.dispatchEvent?.(new Event('nsbudget-helper')); };
+export function outfitFailed(who: Who, id: string): void {
+  if (!id || broken.has(who + '-' + id)) return;
+  broken.add(who + '-' + id);
+  redraw();
+}
+globalThis.addEventListener?.('online', () => { if (broken.size) { broken.clear(); redraw(); } });
+export const outfitOf = (who: Who): string => { const id = get('outfit-' + who); const o = OUTFITS.find((x) => x.who === who && x.id === id); return o && READY.has(outfitKey(o)) && !broken.has(outfitKey(o)) ? id : ''; };
 export const setOutfit = (who: Who, id: string): void => put('outfit-' + who, id);
 export const placeOf = (): string => { const id = get('place'); const p = PLACES.find((x) => x.id === id) ?? PLACES[0]!; return READY.has(placeKey(p)) ? p.id : ''; };
 export const setPlace = (id: string): void => put('place', id);
@@ -50,4 +59,6 @@ export const isEarned = (key: string, best: number, total = best): boolean => op
 export const placeUrl = (id: string): string => `./helpers/place-${id}.webp`;
 /* places that also have a gently moving clip (11 Dec 2026, owner: every still picture becomes a video): helpers/video/place-<id>.mp4 */
 export const PLACE_CLIPS = new Set<string>(['kerala', 'himalaya', 'desert', 'marinedrive', 'tea', 'ladakh', 'goa', 'kutch']);
-export const placeClip = (id: string): string => (PLACE_CLIPS.has(id) ? `./helpers/video/place-${id}.mp4` : '');
+/* raise it when a place clip is drawn again: the service worker keeps a video until its address changes */
+const PLACE_V = 1;
+export const placeClip = (id: string): string => (PLACE_CLIPS.has(id) ? `./helpers/video/place-${id}.mp4?v=${PLACE_V}` : '');

@@ -22,6 +22,8 @@ import { db, onChange } from '../core/db';
 import { addDays, goalStates, type ExtraOf } from '../core/extras';
 import { groupOf } from '../core/model';
 import { showDate, showMoney, today } from '../core/money';
+import { periodOf, periodRange } from '../core/period';
+import { billGoesOut, owedUntil } from './SafeLine';
 import { MILESTONES, type Streak } from '../core/streak';
 import { newlyOpen } from '../core/wardrobe';
 import { greeting, suggestions, TIPS, type Say } from '../core/talk';
@@ -51,7 +53,7 @@ const store = {
 const PLACES = ['', '#/'];
 const onHash = (f: () => void): (() => void) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); };
 const place = (): string => location.hash.split('?')[0]!;
-type Rec = { lang: string; interimResults: boolean; maxAlternatives: number; start(): void; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onerror: () => void; onend: () => void };
+type Rec = { lang: string; interimResults: boolean; maxAlternatives: number; start(): void; abort?(): void; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onerror: () => void; onend: () => void };
 const SR = (): (new () => Rec) | undefined => (window as unknown as { SpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition;
 
 /* news: a reminder the helper may mention (NSBudget: backups; the Companion: changes waiting for the phone) */
@@ -93,28 +95,36 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
   const currencyRef = useRef(currency);
   currencyRef.current = currency;
   const show = feel('gullu') && PLACES.includes(here);
-  const close = (): void => { setSay(null); setTell(null); };
+  /* the microphone in use, if any: closing Tell me stops it */
+  const hearing = useRef<Rec | null>(null);
+  const close = (): void => {
+    setSay(null); setTell(null);
+    const r = hearing.current;
+    if (r) { hearing.current = null; r.abort?.(); setListening(false); }
+  };
 
   /* what to say, worked out from the budget */
   useEffect(() => {
     if (!feel('gullu') && !feel('streak')) return;
     void (async () => {
       const autos = view.extras.filter((x): x is ExtraOf<'auto'> => x.kind === 'auto' && x.state === 'live');
-      const month = day.slice(0, 8) + '01';
-      const [todayCount, bills, monthEntries, entries, st, recent] = await Promise.all([
+      const month = periodRange(periodOf(day))[0];   /* the person's own month */
+      const [todayCount, bills, monthEntries, entries, st, recent, before] = await Promise.all([
         db.entries.where('[state+date]').equals(['live', day]).count(),
         listBills(addDays(day, -60), addDays(day, 3)),
         autos.some((x) => x.data.how === 'limit') ? db.entries.where('[state+date]').between(['live', month], ['live', day], true, true).toArray() : Promise.resolve([]),
         db.entries.where('state').equals('live').count(),
         loadStreak(),
         db.entries.where('[state+date]').between(['live', addDays(day, -34)], ['live', day], true, true).toArray(),
+        db.entries.where('[state+date]').between(['live', ''], ['live', day], true, false).last(),
       ]);
       if (!alive.current) return;
       setStreak(st.s);
-      if (!feel('gullu')) return;
-      const over = rulesOf(autos, monthEntries, (id) => view.byId.get(id)?.type === 'expense').filter((r) => r.over).map((r) => r.auto.data.name);
-      setOver(over.length > 0);
       setPayday(recent.some((e) => e.date === day && (e.kind === 'salary' || e.kind === 'income')));
+      setOver(rulesOf(autos, monthEntries, (id) => view.byId.get(id)?.type === 'expense').some((r) => r.over));
+      /* on another screen nothing would be seen, so nothing is marked as told */
+      if (!feel('gullu') || !show) return;
+      const over = rulesOf(autos, monthEntries, (id) => view.byId.get(id)?.type === 'expense').filter((r) => r.over).map((r) => r.auto.data.name);
       /* nothing recorded yet: point at + to show where to start */
       if (entries === 0 && place() !== '#/new') window.setTimeout(() => {
         const plus = document.querySelector('.bottom .plus, .side .new-entry, a[href="#/new"]')?.getBoundingClientRect();
@@ -133,12 +143,11 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
       /* the pot passed a quarter mark: said once for each mark */
       const quarter = Math.floor(pot * 4);
       if (quarter >= 1 && quarter > Number(localStorage.getItem('nsbudget-pot-told') ?? 0)) {
-        localStorage.setItem('nsbudget-pot-told', String(quarter));
         notices.push({ key: 'pot:' + quarter, mood: 'cheer', text: quarter >= 4 ? `My ${persona().pot} is full! Your savings goals are all reached. So proud of you!` : `My ${persona().pot} is ${quarter * 25}% full: that is your savings goals growing. Keep going!`, go: ['#/goals', 'See goals'] });
       }
       const tw = twins(recent.filter((e) => e.date === day), isExp);
       if (tw) notices.push({ key: 'twin:' + tw.b.id, mood: 'think', text: `I see ${showMoney(tw.amount, currency)}${tw.b.payee ? ' at ' + tw.b.payee : ''} twice today. Added twice by mistake?`, go: [`#/entries?from=${day}&to=${day}`, 'Check today'] });
-      const soon = dueSoon(bills, day, addDays);
+      const soon = dueSoon(bills.filter((b) => billGoesOut(view, b)), day, addDays);
       if (soon) {
         const d = Math.round((Date.parse(soon.date) - Date.parse(day)) / 864e5);
         notices.push({ key: 'soon:' + soon.repeat.id + soon.date, mood: 'think', text: `${soon.repeat.data.name} is due ${d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`}: ${showMoney(soon.amount - soon.paid, currency)}. All set for it?`, go: ['#/bills', 'Open bills'] });
@@ -163,7 +172,7 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         recurring: autos.filter((x) => ['regular', 'move', 'emi'].includes(x.data.how)).length,
         budgets: view.extras.filter((x) => x.kind === 'plan' && x.state === 'live').length,
         payday: recent.some((e) => e.date === day && (e.kind === 'salary' || e.kind === 'income')),
-        away: (() => { const before = recent.filter((e) => e.date < day).map((e) => e.date).sort().pop(); return before && !todayCount ? Math.round((Date.parse(day) - Date.parse(before)) / 864e5) : 0; })(),
+        away: before && !todayCount ? Math.round((Date.parse(day) - Date.parse(before.date)) / 864e5) : 0,
         near: rulesOf(autos, monthEntries, (id) => view.byId.get(id)?.type === 'expense').filter((r) => r.near && !r.over).map((r) => r.auto.data.name),
         daysLeft: (() => { const d0 = new Date(day + 'T00:00'); return new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate() - d0.getDate(); })(),
         weekDay: new Date(day + 'T00:00').getDay(),
@@ -188,7 +197,7 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
       const seen = [...store.get('unlocked').split('|').filter(Boolean), ...keptOld()];
       const fresh = feel('streak') ? newlyOpen(st.s.best, seen, undefined, st.s.total, today(), keptEarned()).filter((x) => !x.who || x.who === helper()) : [];
       if (fresh.length) {
-        store.set('unlocked', [...seen, ...fresh.map((x) => x.key)].slice(-60).join('|'));
+        store.set('unlocked', [...new Set([...seen, ...fresh.map((x) => x.key)])].join('|'));   /* never cut: a dropped key was announced again */
         sound('cheer');
         window.setTimeout(() => act('cheer'), 900);
         const first = fresh[0]!, more = fresh.length - 1;
@@ -208,7 +217,14 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         window.setTimeout(() => alive.current && setSay((s) => s ?? next), 1600);
       }
     })().catch(() => undefined);
-  }, [view.extras, news?.text, who]);
+  }, [view.extras, news?.text, who, show]);
+
+  /* a quarter of the pot is marked as told only once it is on the screen */
+  useEffect(() => {
+    if (!show) return;
+    const key = [say?.key, line?.key].find((k) => k?.startsWith('pot:'));
+    if (key) try { localStorage.setItem('nsbudget-pot-told', key.slice(4)); } catch { /* fine */ }
+  }, [show, say, line]);
 
   /* a hop when something is saved, and a short word about it the next time Home shows */
   const [quip, setQuip] = useState('');
@@ -239,8 +255,8 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         const big = bigOne(last, earlier, (id) => v.byId.get(id)?.type === 'expense');
         if (big) { word = `That was a big one for ${v.byId.get(big.account)?.name ?? 'it'}! Usually about ${showMoney(big.usual, currencyRef.current)}. Add a note so you remember why?`; act('surprise'); }
         /* the same spend as one earlier today: ask right away (a double tap, or the same SMS pasted twice) */
-        const tw = twins(earlier.filter((x) => x.date === last.date), (id) => v.byId.get(id)?.type === 'expense');
-        if (tw && tw.b.id === last.id) word = `Same ${showMoney(tw.amount, currencyRef.current)}${last.payee ? ' at ' + last.payee : ''} as earlier today. Added twice by mistake?`;
+        const tw = earlier.filter((x) => x.date === last.date && x.id !== last.id).map((x) => twins([x, last], (id) => v.byId.get(id)?.type === 'expense')).find((x) => !!x);
+        if (tw) word = `Same ${showMoney(tw.amount, currencyRef.current)}${last.payee ? ' at ' + last.payee : ''} as earlier today. Added twice by mistake?`;
       }
       if (last && last.kind === 'transfer' && Date.now() - parseInt(last.id.slice(0, 9), 36) < 8000 && last.lines.some((l) => l.amount > 0 && ['savings', 'investment'].includes(viewRef.current.byId.get(l.account)?.type ?? ''))) {
         const into = last.lines.find((l) => l.amount > 0)!;
@@ -397,13 +413,14 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
       if (!a) return { key: 'answer', mood: 'think', text: L('Which account? Say its name, for example "HDFC balance" or "what do I owe on my card".', 'Kaunsa account? Naam bolo, jaise "HDFC mein kitna bacha".', 'कौन सा अकाउंट? नाम बोलो, जैसे "HDFC में कितना बचा"।') };
       const n = view.worth.get(a.id)?.worth ?? view.balances.get(a.id) ?? 0;
       const owe = showMoney(Math.max(0, -n), currency), has = showMoney(n, currency);
+      if (groupOf(a.type) === 'owe' && n > 0) return { key: 'answer', mood: 'happy', text: L(`You owe nothing on ${a.name}: it is ${has} in your favour.`, `${a.name} pe kuch nahi chukana, ${has} tumhare jama hain.`, `${a.name} पर कुछ नहीं चुकाना, ${has} तुम्हारे जमा हैं।`), go: ['#/account/' + a.id, 'Open it'] };
       return { key: 'answer', mood: 'happy', text: groupOf(a.type) === 'owe' ? L(`You owe ${owe} on ${a.name}.`, `${a.name} pe ${owe} chukane hain.`, `${a.name} पर ${owe} चुकाने हैं।`)
         : L(`${a.name} has ${has}.`, `${a.name} mein ${has} hain.`, `${a.name} में ${has} हैं।`), go: ['#/account/' + a.id, 'Open it'] };
     }
     if (q.kind === 'afford') {
       /* ready to spend, minus the bills still due this month, minus what they want to spend (7 Dec 2026) */
-      const monthEnd = addDays(day.slice(0, 8) + '01', 40).slice(0, 8) + '01';
-      const due = (await listBills(day, addDays(monthEnd, -1))).filter((b) => b.status === 'open' || b.status === 'part').reduce((n, b) => n + b.amount - b.paid, 0);
+      /* the same payments "Safe to spend" holds back, to the end of the person's own month */
+      const due = (await owedUntil(view, day, periodRange(periodOf(day))[1])).reduce((n, o) => n + o.amount, 0);
       const after = view.ready - due - q.amount;
       const amt = showMoney(q.amount, currency), dueM = showMoney(due, currency);
       if (after >= 0) {
@@ -436,10 +453,11 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         `सबसे ज़्यादा ${first!.n} पर गया: ${first!.m}, कुल खर्च का ${first!.p}%।${rest.length ? ` फिर ${tail('और')}।` : ''}`), go: [`#/reports?by=dates&from=${q.period.from}&to=${q.period.to}`, 'See reports'] };
     }
     if (q.kind === 'due') {
-      const bills = (await listBills(day, addDays(day, 60))).filter((b) => (b.status === 'open' || b.status === 'part') && (!q.name || b.repeat.data.name === q.name));
+      const bills = (await listBills(addDays(day, -60), addDays(day, 60))).filter((b) => (b.status === 'open' || b.status === 'part') && (q.name ? b.repeat.data.name === q.name : billGoesOut(view, b)));
       const b = bills[0];
       if (b) {
         const n = b.repeat.data.name, d = showDate(b.date), m = showMoney(b.amount - b.paid, currency);
+        if (b.date < day) return { key: 'answer', mood: 'worry', text: L(`${n} was due on ${d} and is not marked yet: ${m}.`, `${n} ki date ${d} thi, abhi mark nahi hua: ${m}.`, `${n} की तारीख़ ${d} थी, अभी दर्ज नहीं हुआ: ${m}।`), go: ['#/bills', 'Open bills'] };
         return { key: 'answer', mood: 'happy', text: L(`${n} is due on ${d}: ${m}.`, `${n} ki date ${d} hai: ${m}.`, `${n} की तारीख़ ${d} है: ${m}।`), go: ['#/bills', 'Open bills'] };
       }
       return { key: 'answer', mood: 'think', text: q.name ? L(`${q.name} has no date due in the next 60 days.`, `${q.name} ki agle 60 din mein koi date nahi hai.`, `${q.name} की अगले 60 दिनों में कोई तारीख़ नहीं है।`)
@@ -465,9 +483,12 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
       let sum = 0;
       for (const e of await db.entries.where('[state+date]').between(['live', from], ['live', to], true, true).toArray())
         for (const l of e.lines) if (q.account ? l.account === q.account : view.byId.get(l.account)?.type === 'expense') sum += l.value;
-      const avg = Math.round(sum / 3), what = q.account ? name(q.account) : '';
+      const first = await db.entries.where('[state+date]').between(['live', ''], ['live', to], true, true).first();
+      const since = first && first.date > from ? first.date : from;
+      const months = Math.min(3, Math.max(1, (Number(to.slice(0, 4)) - Number(since.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(since.slice(5, 7)) + 1));
+      const avg = Math.round(sum / months), what = q.account ? name(q.account) : '';
       if (sum <= 0) return { key: 'answer', mood: 'think', text: L(`I have no spending${what ? ' on ' + what : ''} in the last three months to go by yet.`, `Pichhle teen mahine ka${what ? ' ' + what + ' ka' : ''} koi kharch nahi mila.`, `पिछले तीन महीनों का${what ? ' ' + what + ' का' : ''} कोई खर्च नहीं मिला।`) };
-      return { key: 'answer', mood: 'think', text: L(`You usually spend about ${showMoney(avg, currency)} a month${what ? ' on ' + what : ''} (the average of the last three months).`, `Aam taur pe${what ? ' ' + what + ' pe' : ''} mahine ka lagbhag ${showMoney(avg, currency)} kharch hota hai.`, `आम तौर पर${what ? ' ' + what + ' पर' : ''} महीने का लगभग ${showMoney(avg, currency)} खर्च होता है।`), go: ['#/reports', 'See reports'] };
+      return { key: 'answer', mood: 'think', text: L(`You usually spend about ${showMoney(avg, currency)} a month${what ? ' on ' + what : ''} (${months === 3 ? 'the average of the last three months' : months === 2 ? 'the average of the last two months' : 'going by last month'}).`, `Aam taur pe${what ? ' ' + what + ' pe' : ''} mahine ka lagbhag ${showMoney(avg, currency)} kharch hota hai.`, `आम तौर पर${what ? ' ' + what + ' पर' : ''} महीने का लगभग ${showMoney(avg, currency)} खर्च होता है।`), go: ['#/reports', 'See reports'] };
     }
     const type = q.kind === 'spent' ? 'expense' : 'income';
     const sum = (await db.entries.where('[state+date]').between(['live', q.period.from], ['live', q.period.to], true, true).toArray())
@@ -509,7 +530,7 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
     /* spending, income or a transfer: recorded right here after one tap; anything not said is chosen on the card */
     const s = readSpoken(t, { out: live.filter((a) => a.type === 'expense'), in: live.filter((a) => a.type === 'income'), money: own });
     if (s.amount) {
-      const form: Partial<Form> = { tab: s.dir === 'in' ? 'income' : s.dir === 'move' ? 'move' : 'spend', amount: plainMoney(s.amount, currency), account: s.account, payee: s.payee, to: s.to, ...(s.back && { date: addDays(today(), -1) }) };
+      const form: Partial<Form> = { tab: s.dir === 'in' ? 'income' : s.dir === 'move' ? 'move' : 'spend', amount: plainMoney(s.amount, currency), account: s.account, payee: s.payee, to: s.to, date: addDays(today(), s.back ? -1 : 0) };
       if (s.dir === 'in') form.income = s.category; else if (s.dir === 'out') form.parts = [{ account: s.category, amount: '' }];
       const entry = { kind: 'entry' as const, form, said: t };
       addLine({ who: 'helper', text: question(entry, view), act: entry, state: 'wait' });
@@ -541,6 +562,8 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
     if (/\b(qr|receive money|get paid|payment qr)\b/i.test(t) && !/\d/.test(t)) { close(); location.hash = '#/receive'; return; }
     const pay = view.extras.find((x): x is ExtraOf<'payinfo'> => x.kind === 'payinfo' && x.state === 'live');
     if (/\b(account (number|details)|ifsc|bank details|upi id)\b/i.test(t) && !/\d/.test(t) && pay) { close(); location.hash = '#/account/' + pay.data.account; return; }
+    /* something to do with accounts, or a question about the app: answered in the helper's chat, as from the Helper page */
+    if (planOf(t, view.accounts) || ((aboutApp(t) || !/\d/.test(t)) && helpAnswer(t))) { close(); void fromPage(t).catch(() => undefined); location.hash = '#/helper'; return; }
     close();
     location.hash = '#/new?say=' + encodeURIComponent(t);
   };
@@ -551,11 +574,12 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
     rec.lang = feel('hindi') ? 'hi-IN' : 'en-IN';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
-    rec.onresult = (e) => { const t = e.results[0]![0].transcript; setTell(t); submit(t); };
+    rec.onresult = (e) => { if (hearing.current !== rec) return; const t = e.results[0]![0].transcript; setTell(t); submit(t); };
     rec.onerror = () => setListening(false);
     rec.onend = () => setListening(false);
+    hearing.current = rec;
     setListening(true);
-    rec.start();
+    try { rec.start(); } catch { setListening(false); }
   };
 
   /* the chosen place (Streak page wardrobe) behind the helper on Home's band (owner, 12 Dec 2026); teal until it has loaded,
@@ -638,7 +662,7 @@ export function Buddy({ view, news = null }: { view: Overview; news?: News | nul
         onClick={() => { if (tell !== null) close(); else { setSay(null); setTell(''); } }}>{tell !== null ? <X size={18} aria-hidden="true" /> : <MessageSquareText size={18} aria-hidden="true" />}</button>
       <div className="buddy-row" ref={row}>
         <button type="button" className="buddy-button" aria-expanded={!!say || tell !== null} aria-label={say || tell !== null ? `Close ${helperName()}` : `${helperName()}: tips, questions and Tell me`} onClick={tap}
-          onPointerDown={() => { clearTimeout(held.current); held.current = window.setTimeout(() => { longPress.current = true; setSay(null); setTell(''); }, 550); }}
+          onPointerDown={() => { longPress.current = false; clearTimeout(held.current); held.current = window.setTimeout(() => { longPress.current = true; setSay(null); setTell(''); }, 550); }}
           onPointerUp={() => clearTimeout(held.current)} onPointerLeave={() => clearTimeout(held.current)} onContextMenu={(e) => e.preventDefault()}>
           <Gullu key={who + mood} mood={mood} size={104} lively video look={look} cue={cue} talking={talking} fill={pot} deco={fest?.look} hat={persona().hats && (say?.key === 'streak' || (!!streak && MILESTONES.includes(streak.current)))} />
         </button>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { apply, newId, type Command } from '../core/db';
 import { addMonths, carried, goalStates, planFor, planGroup, plannedMoves, type Carry, type ExtraOf, type Goal, type GoalState, type Plan, type PlanGroup } from '../core/extras';
 import { groupOf, RuleError, type Account } from '../core/model';
-import { plainMoney, readMoney, showDate, showMoney, today } from '../core/money';
+import { decimals, plainMoney, readMoney, showDate, showMoney, today } from '../core/money';
 import { getMonthStart, periodOf, periodRange } from '../core/period';
 import { entriesBetween, monthTotals, type Overview } from '../core/read';
 import { choices, typeName } from './entry';
@@ -177,6 +177,17 @@ export function BudgetForm({ view, id, month }: { view: Overview; id: string; mo
     back('/budgets?month=' + start);
   };
   const title = d.account === 'all' ? 'All spending' : a?.name ?? '';
+  /* from the month on the button, whatever "Starts in" shows; later changes go to Trash so they do not start it again */
+  const stop = async (): Promise<void> => {
+    const fields = { kind: 'plan' as const, data: { account: d.account, from: start, amount: 0, carry: 'no' as Carry, warn: 0 } };
+    const same = mine.find((x) => x.data.from === start);
+    const batch = newId();
+    saved(await apply(batch, [same ? { do: 'extra.edit', id: same.id, rev: same.rev, fields } : { do: 'extra.add', id: newId(), fields },
+      ...mine.filter((x) => x.data.from > start).map((x): Command => ({ do: 'extra.trash', id: x.id, rev: x.rev }))]));
+    draft.clear();
+    say('The budget was stopped.', batch);
+    back('/budgets?month=' + start);
+  };
   return (
     <>
       <h1 tabIndex={-1}>{isNew ? 'Add budget' : title}</h1>
@@ -225,7 +236,7 @@ export function BudgetForm({ view, id, month }: { view: Overview; id: string; mo
           <h2><History className="hi" aria-hidden="true" />Changes to this budget</h2>
           <ul className="plain">{mine.map((x) => <li key={x.id}>From {monthName(x.data.from)}: <strong>{x.data.amount ? showMoney(x.data.amount, currency) : 'stopped'}</strong></li>)}</ul>
           <div className="row">
-            <Ask button={`Stop from ${monthName(start)}`} question="Stop this budget from this month? Earlier months will not change." yes="Stop it" disabled={!!job.busy} act={() => void job.run('', () => write(0, 'The budget was stopped.'))} />
+            <Ask button={`Stop from ${monthName(start)}`} question="Stop this budget from this month? Earlier months will not change." yes="Stop it" disabled={!!job.busy} act={() => void job.run('', stop)} />
             <Ask button="Move all of it to Trash" danger question="Move this budget to Trash for every month, including earlier months?" yes="Move to Trash" disabled={!!job.busy} act={() => void job.run('', async () => {
               const batch = newId();
               saved(await apply(batch, mine.map((x): Command => ({ do: 'extra.trash', id: x.id, rev: x.rev }))));
@@ -271,7 +282,7 @@ export function GoalsPage({ view }: { view: Overview }) {
             <div className="goal-fill"><GoalPot fill={s.saved / d.target} />
             <p><strong>{done}%</strong>{s.saved >= d.target ? '. You have reached this goal.' : `. ${showMoney(d.target - s.saved, currency)} to go.`}{d.by && d.by < today() && s.saved < d.target ? ' The date has passed.' : ''}
               {/* how much a month gets there by the date (7 Dec 2026) */}
-              {d.by && d.by > today() && s.saved < d.target ? (() => { const months = Math.max(1, Math.round((Date.parse(d.by) - Date.parse(today())) / (864e5 * 30.44))); return <small data-goal-month> About {showMoney(Math.ceil((d.target - s.saved) / months / 100) * 100, currency)} a month gets you there by {showDate(d.by)}.</small>; })() : null}</p></div>
+              {d.by && d.by > today() && s.saved < d.target ? (() => { const months = Math.max(1, Math.round((Date.parse(d.by) - Date.parse(today())) / (864e5 * 30.44))); return <small data-goal-month> About {showMoney(Math.ceil((d.target - s.saved) / months / 10 ** decimals(currency)) * 10 ** decimals(currency), currency)} a month gets you there by {showDate(d.by)}.</small>; })() : null}</p></div>
             {s.parts.length ? <ul className="plain">{s.parts.map((p) => {
               const a = view.byId.get(p.link.account);
               const w = view.worth.get(p.link.account);

@@ -1,5 +1,6 @@
 /* Voice entry (owner 6 Dec 2026): what was said, as text from the phone's speech recognition, becomes an entry to check.
    "200 on tea cash", "spent 450 on groceries from HDFC", "got salary 52000 in bank", "1.5 lakh rent". Nothing is guessed that was not said. */
+import { toUnits } from './money';
 import { everyday, hindiRoles, langOf, toEnglish } from './hinglish';
 
 /* back: 1 when it was yesterday ("kal") */
@@ -21,7 +22,7 @@ export function amountOf(t: string): number {
   /* "1 lakh 50 thousand": add the smaller parts that follow */
   const next = new RegExp(`^\\s*(?:and\\s+)?(${value})\\s*(${unit})\\b`, 'i');
   for (let n = rest.match(next); n && size(n[2]!) < last; rest = rest.slice(n[0].length), n = rest.match(next)) total += num(n[1]!) * (last = size(n[2]!));
-  return Math.round(total * 100);
+  return toUnits(total);
 }
 
 const norm = (s: string): string => ` ${s.toLowerCase().replace(/[^a-z0-9ऀ-ൿ]+/g, ' ').trim()} `;
@@ -30,7 +31,7 @@ export function find(said: string, list: Named[]): string {
   const s = norm(said);
   const whole = list.filter((a) => s.includes(norm(a.name))).sort((a, b) => b.name.length - a.name.length)[0];
   if (whole) return whole.id;
-  const part = list.filter((a) => norm(a.name).trim().split(' ').some((w) => w.length >= 3 && s.includes(` ${w} `)));
+  const part = list.filter((a) => norm(a.name).trim().split(' ').some((w) => w.length >= 3 && !/^(and|the|for|from|with|out)$/.test(w) && s.includes(` ${w} `)));
   return part.length === 1 ? part[0]!.id : '';
 }
 
@@ -53,19 +54,20 @@ export function readSpoken(said: string, lists: { out: Named[]; in: Named[]; mon
     return { dir, amount: amountOf(e), category: pick(dir === 'in' ? lists.in : lists.out), account: pick(lists.money), payee, to: '', ...back };
   }
   const t = said.trim();
+  const back: { back?: 1 } = /\byesterday\b/i.test(t) ? { back: 1 } : {};
   /* a transfer between own accounts: "moved 5000 from HDFC to savings", "transfer 2000 to PPF" (Gullu, 6 Dec 2026) */
   if (/\b(moved?|transfer(red)?|shift(ed)?|deposit(ed)?|put)\b/i.test(t) && /\bto\b/i.test(t)) {
     const part = (w: string): string => t.match(new RegExp(`\\b${w}\\s+(.+?)(?=\\s+(?:from|to)\\b|$)`, 'i'))?.[1] ?? '';
     const from = find(part('from'), lists.money), to = find(part('to'), lists.money);
-    if (to) return { dir: 'move', amount: amountOf(t), category: '', account: from && from !== to ? from : '', payee: '', to };
+    if (to) return { dir: 'move', amount: amountOf(t), category: '', account: from && from !== to ? from : '', payee: '', to, ...back };
   }
   const dir: Spoken['dir'] = /\b(got|received|receive|income|salary|credited|earned|interest|refund|came in)\b/i.test(t) && !/\b(spent|paid|bought|gave)\b/i.test(t) ? 'in' : 'out';
   const money = find(t.replace(/\b(cash)\b/i, ' cash '), lists.money);
   /* everyday words find the usual category too: petrol -> Travel, medicine -> Health (hinglish.ts) */
   const category = find(t, dir === 'in' ? lists.in : lists.out) || find(everyday(t), dir === 'in' ? lists.in : lists.out);
   /* the shop or person: "at" or "to" first; "from" only for money coming in (for money going out it names the account) */
-  const after = (w: string): string => (t.match(new RegExp(`\\b${w}\\s+([A-Za-z][A-Za-z .&'-]{1,30}?)(?=\\s+(?:on|for|in|with|by|using|from|at|cash|card|upi)\\b|[.,]|$)`, 'i'))?.[1] ?? '').trim();
+  const after = (w: string): string => (t.match(new RegExp(`\\b${w}\\s+([A-Za-z][A-Za-z .&'-]{1,30}?)(?=\\s+(?:on|for|in|with|by|using|from|at|cash|card|upi|today|yesterday)\\b|[.,]|$)`, 'i'))?.[1] ?? '').trim();
   const payee = after('at') || after('to') || (dir === 'in' ? after('from') : '');
   const isMoneyName = payee && lists.money.some((a) => norm(a.name) === norm(payee));
-  return { dir, amount: amountOf(t), category, account: money, payee: isMoneyName ? '' : payee.replace(/\b\w/g, (c) => c.toUpperCase()), to: '' };
+  return { dir, amount: amountOf(t), category, account: money, payee: isMoneyName ? '' : payee.replace(/\b\w/g, (c) => c.toUpperCase()), to: '', ...back };
 }

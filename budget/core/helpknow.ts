@@ -31,7 +31,8 @@ const SAME: [RegExp, string][] = [
   [/\b(kaise|kaisa|kese)\b/g, ' how '],
 ];
 const STOP = new Set('a an the i me my mine we you your is are am was be do does did can could should would will to of in on for with and or it this that there how what when where which who why please tell about any some get make use using have has kya hai ka ki ke ko se mein me main mujhe set add use change open see make work need want nsbudget app karu karna kar'.split(' '));
-const stem = (w: string): string => w.replace(/(ing|ed|es|s)$/, '').slice(0, 8);
+/* one and many give the same stem: note and notes, file and files, box and boxes */
+const stem = (w: string): string => w.replace(/ies$/, 'y').replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^s])s$/, '$1').replace(/(ing|ed)$/, '').slice(0, 8);
 const words = (t: string): string[] => {
   let x = ' ' + t.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ') + ' ';
   for (const [re, to] of SAME) x = x.replace(re, to);

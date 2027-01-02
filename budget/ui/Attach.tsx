@@ -65,6 +65,9 @@ export function AttachPart({ entry, value, set }: { entry: string; value: Pendin
     else setSaved([]);
     return () => void (live = false);
   }, [entry]);
+  /* reading a photo takes a moment: the newest value and setter are used after it */
+  const latest = useRef({ value, set });
+  latest.current = { value, set };
   if (!canAttach()) return null;
   const shown = [...saved.filter((f) => !value.remove.includes(f.id)), ...value.add];
   const room = MAX_FILES - shown.length;
@@ -73,6 +76,7 @@ export function AttachPart({ entry, value, set }: { entry: string; value: Pendin
     const files = [...(list ?? [])];
     if (!files.length) return;
     if (files.length > room) {
+      if (pick.current) pick.current.value = '';   /* so the same files can be chosen again */
       setProblem(room > 0 ? `You can attach ${room} more file${room === 1 ? '' : 's'} to this entry.` : `An entry can have up to ${MAX_FILES} files.`);
       return;
     }
@@ -80,7 +84,8 @@ export function AttachPart({ entry, value, set }: { entry: string; value: Pendin
     try {
       const ready = [];
       for (const f of files) ready.push(await prepare(f));
-      set({ ...value, add: [...value.add, ...ready] });
+      const now = latest.current;
+      now.set({ ...now.value, add: [...now.value.add, ...ready] });
     } catch (e) {
       setProblem(e instanceof FileError ? e.message : 'The file could not be read. Try again.');
     } finally {

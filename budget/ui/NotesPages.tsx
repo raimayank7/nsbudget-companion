@@ -1,7 +1,7 @@
 /* Notes' own screens (the list and one note), loaded only when one is opened (23 Dec 2026). Cards and links stay in Notes.tsx. */
 import { useState } from 'react';
 import { CheckSquare, NotebookPen, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide-react';
-import { apply, newId } from '../core/db';
+import { apply, db, newId } from '../core/db';
 import { NOTE_COLOURS, NOTE_MAX, type Note, type NoteColour, type NoteItem } from '../core/extras';
 import { groupOf, RuleError } from '../core/model';
 import { today } from '../core/money';
@@ -54,7 +54,8 @@ export function NoteForm({ view, id, ask }: { view: Overview; id: string; ask: U
 
 function TheNote({ view, item, ask }: { view: Overview; item: NoteX | null; ask: URLSearchParams }) {
   const d0 = item?.data;
-  const draft = useDraft<Draft>(item ? 'note ' + item.id : 'new note', () => ({
+  /* a new note started on an account or entry keeps its own typing */
+  const draft = useDraft<Draft>(item ? 'note ' + item.id : `new note ${ask.get('account') ?? ask.get('entry') ?? ''}${ask.get('list') ? ' list' : ''}`, () => ({
     title: d0?.title ?? '', body: d0?.body ?? '', items: d0?.items ?? (ask.get('list') ? [{ t: '', done: false }] : []), colour: d0?.colour ?? 'none',
     pinned: d0?.pinned ?? false, account: d0?.account ?? (view.byId.has(ask.get('account') ?? '') ? ask.get('account')! : ''),
     entry: d0?.entry ?? (/^[a-z0-9-]{1,40}$/.test(ask.get('entry') ?? '') ? ask.get('entry')! : ''), remind: d0?.remind ?? '',
@@ -123,7 +124,15 @@ function TheNote({ view, item, ask }: { view: Overview; item: NoteX | null; ask:
           <button type="button" disabled={!!job.busy} onClick={() => { draft.clear(); leave(); }}>Cancel</button></div>
       </form>
       {item ? <div className="after">
-        <button type="button" disabled={!!job.busy} onClick={() => void job.run('', async () => { await saveNote(item, { pinned: !item.data.pinned }, item.data.pinned ? 'Unpinned.' : 'Pinned to Home.'); draft.clear(); })}>
+        <button type="button" disabled={!!job.busy} onClick={() => void job.run('', async () => {
+          await saveNote(item, { pinned: !item.data.pinned }, item.data.pinned ? 'Unpinned.' : 'Pinned to Home.');
+          const now = await db.extras.get(item.id);
+          if (now?.kind !== 'note') return;
+          /* only the pin and the version change: unsaved typing stays */
+          const next = { pinned: now.data.pinned, rev: d.rev === item.rev ? now.rev : d.rev };
+          if (draft.changed) draft.set(next);
+          else draft.clear({ ...d, ...next });
+        })}>
           {item.data.pinned ? <><PinOff size={18} aria-hidden="true" /> Unpin</> : <><Pin size={18} aria-hidden="true" /> Pin to Home</>}</button>
         <button type="button" className="danger" disabled={!!job.busy} onClick={() => void job.run('', async () => {
           const batch = newId();

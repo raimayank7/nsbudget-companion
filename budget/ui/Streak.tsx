@@ -3,7 +3,6 @@
 import { Award, BookOpen, ChevronLeft, ChevronRight, CalendarCheck, CalendarRange, Crown, Flame, Footprints, Gem, Goal, Heart, Hourglass, Lock, MapPin, Medal, NotebookPen, PiggyBank, Shirt, Sparkles, Sun, Target, Trophy, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { db } from '../core/db';
-import { addDays } from '../core/extras';
 import { showDate, today } from '../core/money';
 import { badgesOf, monthsTracked, REST_DAYS, streakOf, type Streak } from '../core/streak';
 import { useData } from './kit';
@@ -117,14 +116,14 @@ function ComingSoon({ who }: { who: 'gullu' | 'nidhi' }) {
 }
 
 /* The days with entries the person made (not the ones NSBudget added by itself), and the days NSBudget was opened on this
-   device (owner 11 Dec 2026), for the last two years. Full months still need entries. */
+   device (owner 11 Dec 2026). All of them, so nothing earned is taken away later. Full months still need entries. */
 export async function loadStreak(): Promise<{ s: Streak; months: number; cheered: string[]; entries: number }> {
   const now = today();
   const dates: string[] = [];
-  for (const e of await db.entries.where('[state+date]').between(['live', addDays(now, -730)], ['live', now], true, true).toArray()) if (!e.tags.includes('auto') && e.kind !== 'opening') dates.push(e.date);
+  for (const e of await db.entries.where('[state+date]').between(['live', ''], ['live', now], true, true).toArray()) if (!e.tags.includes('auto') && e.kind !== 'opening') dates.push(e.date);
   let cheered: string[] = [];
   try { cheered = (localStorage.getItem('nsbudget-cheered') ?? '').split('|').filter(Boolean); } catch { /* none */ }
-  const since = addDays(now, -730), used = [...dates, ...openDays().filter((x) => x >= since && x <= now)];
+  const used = [...dates, ...openDays().filter((x) => x <= now)];
   return { s: streakOf(used, now), months: monthsTracked(dates, now), cheered, entries: dates.length };
 }
 

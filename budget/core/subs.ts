@@ -40,7 +40,9 @@ export function findSubs(past: Past[], isExpense: (id: string) => boolean, isMon
     groups.set(key, list);
   }
   const out: Sub[] = [];
-  for (const [key, all] of groups) {
+  /* one shop can hold two subscriptions: after each run is taken out, what is left is looked at again */
+  const queue: [string, One[], boolean][] = [...groups].map(([k, l]) => [k, l, false]);
+  for (const [key, all, second] of queue) {
     all.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
     const last = all[all.length - 1]!;
     /* the run that ends with the latest charge: going back while the amount stays close to the latest (a price rise is allowed once) */
@@ -51,8 +53,10 @@ export function findSubs(past: Past[], isExpense: (id: string) => boolean, isMon
       if (x.date === ref.date) continue;
       if (near(x.amount, ref.amount, 0.12)) run.unshift(x);
       else if (rises === 0 && x.amount < ref.amount && x.amount >= ref.amount * 0.6) { rises++; run.unshift(x); }
-      else break;
+      /* a charge of another repeating amount is stepped over; a one-off ends the run */
+      else if (all.filter((y) => near(y.amount, x.amount, 0.12)).length < 2) break;
     }
+    if (all.length > run.length) queue.push([key, all.filter((x) => !run.includes(x)), true]);
     if (run.length < 2) continue;
     const gaps = run.slice(1).map((x, i) => days(run[i]!.date, x.date));
     const counts = new Map<Every, number>();
@@ -68,7 +72,7 @@ export function findSubs(past: Past[], isExpense: (id: string) => boolean, isMon
     if (tracked.some((t) => (name && t.name && nameKey(t.name) === nameKey(name)) || (t.category === last.category && near(t.amount, last.amount, 0.15)))) continue;
     const prev = run.length > 1 ? run[run.length - 2]!.amount : last.amount;
     out.push({
-      key, name, category: last.category, account: last.account, every, amount: last.amount, prev, times: run.length,
+      key: second ? `${key}:${last.amount}` : key, name, category: last.category, account: last.account, every, amount: last.amount, prev, times: run.length,
       first: run[0]!.date, last: last.date, next: next(last.date, every), lastId: last.id, perYear: last.amount * GAP[every][2],
     });
   }

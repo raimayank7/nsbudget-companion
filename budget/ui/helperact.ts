@@ -4,7 +4,7 @@
 import { apply, newId, type Command } from '../core/db';
 import type { Plan } from '../core/helperdo';
 import { groupOf, RuleError, type Account, type AccountFields } from '../core/model';
-import { readMoney, showMoney, today } from '../core/money';
+import { readMoney, showDate, showMoney, today } from '../core/money';
 import type { Overview } from '../core/read';
 import { openingBalance } from '../core/rules';
 import { build, emptyForm, typeName, type Form } from './entry';
@@ -25,10 +25,12 @@ export function question(a: Act, view: Overview): string {
     case 'trash': return `Move "${a.name}" to Trash? You can bring it back from Trash, or tap Undo.`;
     case 'entry': {
       const f = a.form, n = f.amount ? readMoney(f.amount, c) : null, amt = n ? showMoney(n, c) : f.amount ?? '';
-      if (f.tab === 'move') return `Record a transfer of ${amt}${f.account ? ` from ${name(f.account)}` : ''}${f.to ? ` to ${name(f.to)}` : ''}?`;
-      if (f.tab === 'income') return `Record ${amt} received${f.income ? ` as ${name(f.income)}` : ''}${f.account ? ` into ${name(f.account)}` : ''}?`;
+      /* the day is said when it is not today: a card can be tapped days later */
+      const on = f.date && f.date !== today() ? ` on ${showDate(f.date)}` : '';
+      if (f.tab === 'move') return `Record a transfer of ${amt}${f.account ? ` from ${name(f.account)}` : ''}${f.to ? ` to ${name(f.to)}` : ''}${on}?`;
+      if (f.tab === 'income') return `Record ${amt} received${f.income ? ` as ${name(f.income)}` : ''}${f.account ? ` into ${name(f.account)}` : ''}${on}?`;
       const cat = f.parts?.[0]?.account;
-      return `Record ${amt} spent${cat ? ` on ${name(cat)}` : ''}${f.account ? ` from ${name(f.account)}` : ''}${f.payee ? ` at ${f.payee}` : ''}?`;
+      return `Record ${amt} spent${cat ? ` on ${name(cat)}` : ''}${f.account ? ` from ${name(f.account)}` : ''}${f.payee ? ` at ${f.payee}` : ''}${on}?`;
     }
   }
 }
@@ -73,8 +75,11 @@ export async function run(a: Act, view: Overview): Promise<{ text: string; batch
     return { text: `Done. "${acc.name}" is in Trash. Tap Undo if that was a mistake.`, batch, go: ['#/trash', 'Open Trash'] };
   }
   const f: Form = { ...emptyForm(), ...a.form, parts: a.form.parts ?? [{ account: '', amount: '' }] };
+  /* a payment into a loan: the card cannot split off interest, so it is saved as "I do not know yet" (Needs details) */
+  const unsplit = f.tab === 'move' && view.byId.get(f.to)?.type === 'loan' && !f.cost.trim() && !f.costUnknown;
+  if (unsplit) f.costUnknown = true;
   const fields = build(f, view.byId, currency);
   const id = newId();
   saved(await apply(batch, [{ do: 'entry.add', id, fields }]));
-  return { text: 'Done. The entry is saved.', batch, go: ['#/entry/' + id, 'Open the entry'] };
+  return { text: unsplit ? 'Done. The entry is saved. Open it to add the interest and fees when you know them.' : 'Done. The entry is saved.', batch, go: ['#/entry/' + id, 'Open the entry'] };
 }

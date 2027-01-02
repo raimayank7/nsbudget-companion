@@ -122,7 +122,7 @@ function WhatIfPart({ view }: { view: Overview }) {
   const g = goals.find((x) => x.goal.id === goal);
   const need = g ? g.goal.data.target - g.saved : readMoney(own, currency) ?? 0;
   const w = usual ? whatIf(usual, readMoney(cut, currency, true) ?? 0, readMoney(more, currency, true) ?? 0, need) : null;
-  const when = (m: number | null): string => (m === null ? 'not at this pace' : m === 0 ? 'already there' : `in about ${m} month${m === 1 ? '' : 's'} (${showDate(addMonths(today(), m))})`);
+  const when = (m: number | null): string => (m === null ? 'not at this pace' : m === 0 ? 'already there' : m > 1200 ? 'in more than 100 years' :`in about ${m} month${m === 1 ? '' : 's'} (${showDate(addMonths(today(), m))})`);
   return (
     <section aria-labelledby="h-whatif" data-whatif>
       <div className="head"><h2 id="h-whatif"><Lightbulb className="hi" aria-hidden="true" />What if</h2></div>

@@ -8,10 +8,12 @@ const G = {};
 
 function num(v) {
   if (typeof v === 'number') return isFinite(v) ? v : 0;
-  var s = String(v == null ? '' : v).trim(), neg = /^\(.*\)$/.test(s) || /^-/.test(s) || /(?<![a-z])dr\.?$/i.test(s);
+  var s = String(v == null ? '' : v).trim();
+  /* the minus can stand after the currency or trail the figure; '500/-' only means 'five hundred' */
+  var t = s.replace(/^(₹|rs\.?|inr)\s*/i, ''), neg = /^\(.*\)$/.test(t) || /^[-−]/.test(t) || /\d\s*[-−]$/.test(t) || /(?<![a-z])dr\.?\)?$/i.test(t);
   s = s.replace(/rs\./gi, '').replace(/[^0-9.]/g, '');
   var n = parseFloat(s);
-  return isFinite(n) ? (neg && !/(?<![a-z])cr\.?$/i.test(String(v).trim()) ? -n : n) : 0;
+  return isFinite(n) ? (neg && !/(?<![a-z])cr\.?\)?$/i.test(String(v).trim()) ? -n : n) : 0;
 }
 function r2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
 function key(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
@@ -28,8 +30,9 @@ function ok(y, m, d) {
 }
 /* '05/04/2026', '05-04-26', '05.04.2026', '5 Apr 2026', '05-Apr-26', '2026-04-05', an Excel day number, or a Date */
 function date(v) {
-  if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate());
-  if (typeof v === 'number' && v > 20000 && v < 80000) { var x = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5); return x.toISOString().slice(0, 10); }
+  /* the spreadsheet reader builds its dates as UTC wall time: read them the same way in every time zone */
+  if (v instanceof Date && !isNaN(v)) return v.getUTCFullYear() + '-' + pad(v.getUTCMonth() + 1) + '-' + pad(v.getUTCDate());
+  if (typeof v === 'number' && v > 20000 && v < 80000) { var x = new Date(Date.UTC(1899, 11, 30) + Math.floor(v + 1e-7) * 864e5); return x.toISOString().slice(0, 10); }
   var s = String(v == null ? '' : v).trim(), m;
   if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return ok(+m[1], +m[2], +m[3]);
   if ((m = s.match(/^(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{2,4})\b/))) return ok(+m[3], +m[2], +m[1]);
@@ -41,7 +44,7 @@ function days(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.par
 
 /* which column is which, from the header row of the statement */
 var HEAD = [
-  ['type', /^(dr\s*\/\s*cr|cr\s*\/\s*dr|type|txn type|dr cr|d\/c|c\/d)$/i],
+  ['type', /^(dr\s*\/\s*cr|cr\s*\/\s*dr|type|txn type|dr cr|d\/c|c\/d|debit\s*\/\s*credit|credit\s*\/\s*debit)$/i],
   ['date', /^(txn|tran|transaction|trans|posting|post|value|book)?\.?\s*(date|dt)\b/i],
   ['desc', /narration|description|particulars|details|remarks|transaction details/i],
   ['ref', /(chq|cheque|check)|ref|utr|instrument/i],
@@ -67,6 +70,8 @@ function findHeader(rows) {
       }
     });
     delete map._v;
+    /* a 'Debit/Credit' column with no Amount column beside it holds the money itself, not the kind */
+    if (map.type != null && map.amt == null && /^(debit|credit)/i.test(cells[map.type])) { if (map.dr == null) map.dr = map.type; delete map.type; }
     if (map.date != null && (map.dr != null || map.cr != null || map.amt != null)) return { row: r, map: map };
   }
   return null;
@@ -98,7 +103,7 @@ function statement(rows, map, from) {
   rows = (rows || []).filter(function (r) { return r && r.some(function (c) { return String(c == null ? '' : c).trim(); }); });
   var h = map ? { row: from == null ? -1 : from, map: map } : findHeader(rows) || guess(rows);
   if (!h) return { map: null, lines: [] };
-  var M = h.map, lines = [];
+  var M = h.map, lines = [], numbered = [];
   function cell(r, k) { return M[k] == null ? '' : r[M[k]]; }
   for (var i = h.row + 1; i < rows.length; i++) {
     var r = rows[i], d = date(cell(r, 'date'));
@@ -110,12 +115,16 @@ function statement(rows, map, from) {
       if (/(?<![a-z])cr\b|credit|deposit/i.test(tp)) cr = Math.abs(a); else if (/(?<![a-z])dr\b|debit|withdraw/i.test(tp)) dr = Math.abs(a); else if (a < 0) dr = -a; else cr = a;
     }
     if (!dr && !cr) continue;
+    if (typeof cell(r, 'date') === 'number') numbered[lines.length] = true;
     var bal = M.bal == null || cell(r, 'bal') === '' || cell(r, 'bal') == null ? null : num(cell(r, 'bal'));
     lines.push({ i: lines.length, date: d, desc: String(cell(r, 'desc') || '').replace(/\s+/g, ' ').trim(), ref: String(cell(r, 'ref') || '').trim(), dr: r2(dr), cr: r2(cr), bal: bal == null ? null : r2(bal) });
   }
   /* dates far from the rest (more than two years from the middle one) are totals or balances read as Excel day numbers */
   if (lines.length > 3) { var ds = lines.map(function (l) { return l.date; }).sort(), mid = ds[ds.length >> 1];
-    lines = lines.filter(function (l) { return Math.abs(days(mid, l.date)) <= 730; }); lines.forEach(function (l, j) { l.i = j; }); }
+    /* only the few that were plain numbers: a long statement with written dates keeps every year */
+    var far = lines.map(function (l, j) { return !!numbered[j] && Math.abs(days(mid, l.date)) > 730; });
+    if (far.filter(Boolean).length <= 3) lines = lines.filter(function (l, j) { return !far[j]; });
+    lines.forEach(function (l, j) { l.i = j; }); }
   return { map: M, header: h.row, guessed: !!h.guessed, lines: lines };
 }
 /* CSV text -> rows (quotes, commas, semicolons or tabs) */
@@ -163,7 +172,7 @@ function pdfLines(items) {
   return L.sort(function (a, b) { return b.y - a.y; });
 }
 var HEADW = /^(sl|s\.?\s?no|tran|txn|date|value|transaction|posting|narration|particulars|description|details|remarks|chq|cheque|ref|withdra|debit|deposit|credit|balance|amount|dr|cr)/i;
-var DSTART = /^\d{1,2}[\/\-. ]([A-Za-z]{3}|\d{1,2})([\/\-. ]|$)/, MONEY = /\d[\d,]*\.\d{2}\b/;
+var DSTART = /^(\d{1,2}[\/\-. ]([A-Za-z]{3}|january|february|march|april|june|july|august|september|sept|october|november|december|\d{1,2})([\/\-. ]|$)|\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2})/i, MONEY = /\d[\d,]*\.\d{2}\b/;
 function lineText(ls) { return ls.map(function (l) { return l.items.map(function (i) { return i.s; }).join(' | '); }).join(' | ').toLowerCase(); }
 function looksHead(ls) {
   var t = lineText(ls), n = 0; ls.forEach(function (l) { l.items.forEach(function (i) { if (HEADW.test(i.s)) n++; }); });
@@ -245,9 +254,9 @@ function pdfGrid(pages) {
    narration. Read line by line instead: a line starting with a date and ending in amounts is a record, the last amount is
    the balance, and the rise or fall of the balance says whether the other amount came in or went out. Lines without a date
    and without amounts just under a record continue its narration. */
-var LDATE = /^(\d{1,2}[\/\-. ](?:[A-Za-z]{3,9}|\d{1,2})[\/\-. ]\d{2,4})\s*(.*)$/, AMT = /^\(?-?[\d,]+\.\d{2}\)?(\s*(cr|dr)\.?)?$/i;
+var LDATE = /^(\d{1,2}[\/\-. ](?:[A-Za-z]{3,9}|\d{1,2})[\/\-. ]\d{2,4}|\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2})\s*(.*)$/, AMT = /^\(?-?[\d,]+\.\d{2}\)?(\s*(cr|dr)\.?)?$/i;
 function pdfLinesMode(pages) {
-  var out = [['Date', 'Details', 'Withdrawal', 'Deposit', 'Balance']], prev = null, cur = null, lastY = null, lastP = null;
+  var out = [['Date', 'Details', 'Withdrawal', 'Deposit', 'Balance']], prev = null, cur = null, lastY = null, lastP = null, recs = [];
   function sval(t) { var v = num(t); return /dr\.?$/i.test(t) ? -Math.abs(v) : v; }
   (pages || []).forEach(function (ls, p) {
     ls.forEach(function (l) {
@@ -257,16 +266,27 @@ function pdfLinesMode(pages) {
       if (m && amts.length) {
         var desc = words.join(' ').replace(LDATE, '$2').trim(), bal = sval(amts[amts.length - 1]);
         if (amts.length === 1) { prev = bal; cur = null; return; }   /* opening balance: only a balance on the line */
-        var amt = Math.abs(num(amts[amts.length - 2])), dr = '', cr = '';
-        if (prev != null && Math.abs(prev - amt - bal) < 0.02) dr = amts[amts.length - 2];
-        else if (prev != null && Math.abs(prev + amt - bal) < 0.02) cr = amts[amts.length - 2];
-        else if (amts.length >= 3) { dr = num(amts[0]) ? amts[0] : ''; cr = num(amts[1]) ? amts[1] : ''; }
-        else if (prev == null && /\b(cr|credit|deposit|by)\b/i.test(desc)) cr = amts[0]; else dr = amts[0];
-        cur = [m[1], desc, dr, cr, amts[amts.length - 1]]; out.push(cur); prev = bal; lastY = l.y; lastP = p; return;
+        cur = [m[1], desc, '', '', amts[amts.length - 1]]; out.push(cur);
+        recs.push({ row: cur, amts: amts, bal: bal, before: prev, desc: desc });
+        prev = bal; lastY = l.y; lastP = p; return;
       }
       if (cur && !amts.length && !m && p === lastP && lastY - l.y <= Math.max(16, l.h * 2) && !/^-{5,}|^page\b|balance|total/i.test(words.join(' '))) { cur[1] = (cur[1] + ' ' + words.join(' ')).trim(); lastY = l.y; return; }
       cur = null;
     });
+  });
+  /* The statement may list the oldest line first or the newest: the order in which more balances follow says which, and so
+     which balance came before each line. */
+  function follows(r, older) { var a = Math.abs(num(r.amts[r.amts.length - 2])); return older != null && (Math.abs(older - a - r.bal) < 0.02 || Math.abs(older + a - r.bal) < 0.02); }
+  var fwd = 0, rev = 0;
+  recs.forEach(function (r, i) { if (follows(r, r.before)) fwd++; if (follows(r, recs[i + 1] ? recs[i + 1].bal : null)) rev++; });
+  recs.forEach(function (r, i) {
+    var older = rev > fwd ? (recs[i + 1] ? recs[i + 1].bal : null) : r.before, amts = r.amts;
+    var amt = Math.abs(num(amts[amts.length - 2])), dr = '', cr = '';
+    if (older != null && Math.abs(older - amt - r.bal) < 0.02) dr = amts[amts.length - 2];
+    else if (older != null && Math.abs(older + amt - r.bal) < 0.02) cr = amts[amts.length - 2];
+    else if (amts.length >= 3) { dr = num(amts[0]) ? amts[0] : ''; cr = num(amts[1]) ? amts[1] : ''; }
+    else if (older == null && /\b(cr|credit|deposit|by)\b/i.test(r.desc)) cr = amts[0]; else dr = amts[0];
+    r.row[2] = dr; r.row[3] = cr;
   });
   return out;
 }

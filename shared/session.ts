@@ -131,12 +131,12 @@ export class Session {
     this.finish(why, 150);
   }
 
-  private finish(why: SessionEnd['why'], wait = 0): void {
+  private finish(why: SessionEnd['why'], wait = 0, said?: string): void {
     if (this.step === 'ended') return;
     this.step = 'ended';
     this.timers.forEach(clearInterval);
     setTimeout(() => this.link.close(), wait);
-    this.on.end({ why, text: why === 'proof' && this.once ? 'The scanned code did not match the other device, so nothing was sent. Start again on both devices.' : ENDS[why] });
+    this.on.end({ why, text: said ?? (why === 'proof' && this.once ? 'The scanned code did not match the other device, so nothing was sent. Start again on both devices.' : ENDS[why]) });
   }
 
   private beat(): void {
@@ -265,7 +265,14 @@ export class Session {
     const secret = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     raw.fill(0);
     this.trustMade = pairId;
-    await this.on.newTrust({ pairId, secret, peerFingerprint: this.role === 'host' ? this.fp.companion : this.fp.host });
+    try {
+      await this.on.newTrust({ pairId, secret, peerFingerprint: this.role === 'host' ? this.fp.companion : this.fp.host });
+    } catch {
+      /* this device's own failure (its storage): do not blame what the other one sent */
+      this.send({ t: 'bye', why: 'closed' });
+      this.finish('closed', 150, 'This device could not save the other one as trusted, so the connection was closed. Check its free storage, then connect again.');
+      return;
+    }
     this.send({ t: 'trusted', pairId });
     this.finishTrust();
   }

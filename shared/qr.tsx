@@ -23,6 +23,7 @@ export function CopyText({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
   const id = useId();
+  useEffect(() => setDone(''), [text]);
   const copy = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(text);

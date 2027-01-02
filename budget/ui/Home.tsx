@@ -50,7 +50,10 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
   const soon = (dates ?? []).filter((b) => b.date >= day).slice(0, 3);
   const budgets = useData(() => loadBudgets(view, now), [view, now]);
   const near = budgets ? [...(budgets.all ? [budgets.all] : []), ...budgets.spend].filter((b) => b.left < 0 || b.warn).sort((a, b) => a.left - b.left).slice(0, 4) : [];
-  const goals = loadGoals(view).filter((g) => g.saved < g.goal.data.target).slice(0, 3);
+  const allGoals = loadGoals(view);
+  const goals = allGoals.filter((g) => g.saved < g.goal.data.target).slice(0, 3);
+  /* reached goals leave the list, but are cheered once */
+  const reached = allGoals.filter((g) => g.saved >= g.goal.data.target).map((g) => 'goal:' + g.goal.id);
   const m = other?.month === month ? other : null;
   const top = m ? m.accounts.filter((a) => a.type === 'expense').map((a) => ({ a, n: m.inMonth.get(a.id) ?? 0 })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n) : [];
   const left = m ? m.income - m.spending : 0;
@@ -72,12 +75,11 @@ export default function Home({ view, hide, useNews }: { view: Overview; hide: (o
                   <progress className={r.left < 0 ? 'bad' : 'warn'} max={1} value={r.total > 0 ? Math.max(0, Math.min(1, r.used / r.total)) : 1} aria-hidden="true" /></li>)}</ul>
               </section>
             ) : null,
-    goals: goals.length ? (
+    goals: <><Cheers keys={reached} />{goals.length ? (
               <section aria-labelledby="h-goals"><div className="head"><h2 id="h-goals"><Target className="hi" aria-hidden="true" />Goals</h2><a href="#/goals">See all</a></div>
-                <Cheers keys={goals.filter((g) => g.saved >= g.goal.data.target).map((g) => 'goal:' + g.goal.id)} />
                 <ul className="bars">{goals.map((g) => <li key={g.goal.id}><a href={'#/goal/' + g.goal.id}><span>{g.goal.data.name}</span><span>{Math.floor((g.saved / g.goal.data.target) * 100)}%</span></a><progress max={1} value={g.saved / g.goal.data.target} aria-hidden="true" /></li>)}</ul>
               </section>
-            ) : null,
+            ) : null}</>,
     month: (
           <section aria-labelledby="h-month" className="turns" ref={swipe}>
             <MonthBar month={month} set={setMonth} id="h-month" />

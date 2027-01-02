@@ -5,7 +5,7 @@ import { PlainError } from '../core/model';
 import { useState } from 'react';
 import { dueOf } from '../core/auto';
 import { apply, db, newId } from '../core/db';
-import type { ExtraOf } from '../core/extras';
+import { addMonths, type ExtraOf } from '../core/extras';
 import type { Account, Entry } from '../core/model';
 import { readMoney, showDate, showMoney, today } from '../core/money';
 import { challengeOf, fyOf, taxSaved, tripSpent, tripTag } from '../core/plans';
@@ -29,15 +29,17 @@ export function PlanCards({ view }: { view: Overview }) {
     /* only what is needed: the accounts of automatic items and challenges (whole history, for balances), and the dates of the trips */
     const ids = [...new Set([...autos, ...challenges].flatMap((x) => [x.data.account, x.data.into ?? ''].filter(Boolean)))];
     const byAcc = ids.length ? await db.entries.where('accounts').anyOf(ids).distinct().toArray() : [];
-    const from = trips.reduce((m, x) => (x.data.start < m ? x.data.start : m), now);
-    const byDate = trips.length ? await db.entries.where('[state+date]').between(['live', from], ['live', now], true, true).toArray() : [];
+    /* from a year before the first trip, so bookings paid early count, as on the Planning page */
+    const from = addMonths(trips.reduce((m, x) => (x.data.start < m ? x.data.start : m), now), -12);
+    const byDate = trips.length ? await db.entries.where('[state+date]').between(['live', from], ['live', '9999-12-31'], true, true).toArray() : [];
     const seen = new Set<string>();
     const entries: Entry[] = [...byAcc, ...byDate].filter((e) => !seen.has(e.id) && !!seen.add(e.id));
     const end = monthEnd(now);
     /* forecast: bills still to pay or come in this month, and automatic items due before the month ends */
-    const bills = (await listBills(now, end)).filter((b) => b.status === 'open' || b.status === 'part');
+    /* from the 1st, so a bill of this month that is late still counts */
+    const bills = (await listBills(now.slice(0, 8) + '01', end)).filter((b) => b.status === 'open' || b.status === 'part');
     let change = 0;
-    const isReady = (id: string): boolean => { const a = view.byId.get(id); return !!a && READY.includes(a.type) && !a.locked; };
+    const isReady = (id: string): boolean => { const a = view.byId.get(id); return !!a && READY.includes(a.type) && !a.locked && !a.apart; };
     for (const b of bills) {
       const total = b.repeat.data.entry.lines.reduce((n, l) => n + (l.value > 0 ? l.value : 0), 0) || 1;
       change += b.repeat.data.entry.lines.filter((l) => isReady(l.account)).reduce((n, l) => n + l.value, 0) * ((b.amount - b.paid) / total);
@@ -80,14 +82,20 @@ export function PlanningPage({ view }: { view: Overview }) {
   const saving = live.filter((a) => ['savings', 'investment', 'bank'].includes(a.type));
   const fy = fyOf(today());
   const d = useData(async () => {
-    const from = items(view, 'trip').concat(items(view, 'challenge')).reduce((m, x) => (x.data.start < m ? x.data.start : m), fy.from);
+    const early = items(view, 'trip').map((x) => addMonths(x.data.start, -12)).concat(items(view, 'challenge').map((x) => x.data.start));
+    const from = early.reduce((m, x) => (x < m ? x : m), fy.from);
     return { entries: await db.entries.where('[state+date]').between(['live', from], ['live', '9999-12-31'], true, true).toArray() };
   }, [view.extras]);
   const add = (how: 'trip' | 'challenge' | 'tax'): void => void job.run('Saving…', async () => {
-    const amount = v.amount ? readMoney(v.amount, currency) ?? 0 : 0;
+    const read = how !== 'tax' && v.amount.trim() ? readMoney(v.amount, currency, true) : 0;
+    if (read === null) throw new PlainError('Type the amount as a number, or leave it empty.');
+    const amount = read;
     if (how !== 'tax' && !v.name.trim()) throw new PlainError('Type a name.');
-    if (how !== 'trip' && !v.account) throw new Error(how === 'tax' ? 'Choose the savings, investment or category.' : 'Choose the account you save into.');
+    if (how !== 'trip' && !v.account) throw new PlainError(how === 'tax' ? 'Choose the savings, investment or category.' : 'Choose the account you save into.');
     if (how === 'challenge' && !amount) throw new PlainError('Type the amount to add each week.');
+    if (how === 'trip' && v.end && v.end < v.start) throw new PlainError('The last day cannot be before the first.');
+    if (how === 'trip' && items(view, 'trip').some((x) => tripTag(x.data.name) === tripTag(v.name))) throw new PlainError('A trip with this name is already here. Add the year to the name.');
+    if (how === 'tax' && items(view, 'tax').some((x) => x.data.account === v.account)) throw new PlainError('This is already in the list.');
     const data = { name: (how === 'tax' ? view.byId.get(v.account)?.name ?? 'Tax saving' : v.name.trim()).slice(0, 80), how, account: how === 'trip' ? '' : v.account, on: true, start: how === 'tax' ? fy.from : v.start,
       ...(amount ? { amount } : {}), ...(how === 'trip' && v.end ? { end: v.end } : {}), ...(how === 'challenge' ? { months: Math.max(1, Math.min(600, parseInt(v.weeks, 10) || 52)) } : {}), ...(how === 'tax' ? { section: v.section } : {}) };
     saved(await apply(newId(), [{ do: 'extra.add', id: newId(), fields: { kind: 'auto', data } }]));
@@ -101,7 +109,9 @@ export function PlanningPage({ view }: { view: Overview }) {
   const tax = d ? taxSaved(items(view, 'tax'), d.entries, fy) : null;
   const inp = (k: keyof typeof v, label: string, type = 'text', mode?: 'decimal' | 'numeric') => <div className="field"><label htmlFor={'pl-' + k}>{label}</label><input id={'pl-' + k} name={'pl' + k} type={type} inputMode={mode} value={v[k] as string} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></div>;
   const pick = (label: string, list: Account[]) => <div className="field"><label htmlFor="pl-account">{label}</label><select id="pl-account" name="placcount" value={v.account} onChange={(e) => setV({ ...v, account: e.target.value })}><option value="">Choose…</option>{list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>;
-  const buttons = (how: 'trip' | 'challenge' | 'tax') => <div className="row"><button type="button" className="main" onClick={() => add(how)}>Save</button><button type="button" onClick={() => setForm('')}>Cancel</button></div>;
+  /* the three forms share their boxes, so each starts empty */
+  const open = (how: '' | 'trip' | 'challenge' | 'tax'): void => { setV((x) => ({ ...x, name: '', amount: '', account: '' })); setForm(how); };
+  const buttons = (how: 'trip' | 'challenge' | 'tax') => <div className="row"><button type="button" className="main" onClick={() => add(how)}>Save</button><button type="button" onClick={() => open('')}>Cancel</button></div>;
   return (
     <>
       <h1 tabIndex={-1}>Planning</h1>
@@ -109,13 +119,13 @@ export function PlanningPage({ view }: { view: Overview }) {
         <p className="help">A small budget of its own for a holiday, a wedding or a festival. Spending tagged with its name counts towards it.</p>
         <ul className="auto-list">{items(view, 'trip').map((x) => { const s = d ? tripSpent(x, d.entries, isExpense) : 0; return <li key={x.id} data-trip-row><span><strong>{x.data.name}</strong><small>{showDate(x.data.start)}{x.data.end ? ' to ' + showDate(x.data.end) : ''} · spent {showMoney(s, currency)}{x.data.amount ? ` of ${showMoney(x.data.amount, currency)}` : ''} · tag: {tripTag(x.data.name)}</small></span><button type="button" className="plain-button" onClick={() => remove(x)}>Remove</button></li>; })}</ul>
         {form === 'trip' ? <div className="auto-form">{inp('name', 'Name, for example Goa trip')}{inp('amount', 'Budget (optional)', 'text', 'decimal')}{inp('start', 'From', 'date')}{inp('end', 'To', 'date')}{buttons('trip')}</div>
-          : <button type="button" data-add-trip onClick={() => setForm('trip')}>Add a trip or event</button>}
+          : <button type="button" data-add-trip onClick={() => open('trip')}>Add a trip or event</button>}
       </section>
       <section aria-labelledby="pl-c"><h2 id="pl-c"><Trophy className="hi" aria-hidden="true" />Savings challenges</h2>
         <p className="help">Save a little more each week. With ₹100, week 1 is ₹100, week 2 ₹200, and so on; 52 weeks add up to ₹1,37,800.</p>
         <ul className="auto-list">{items(view, 'challenge').map((x) => { const c = d ? challengeOf(x, d.entries, today()) : null; return <li key={x.id}><span><strong>{x.data.name}</strong><small>{showMoney(x.data.amount ?? 0, currency)} more each week · {view.byId.get(x.data.account)?.name}{c ? ` · week ${c.week}: should be ${showMoney(c.should, currency)}, saved ${showMoney(Math.max(0, c.saved), currency)}` : ''}</small></span><button type="button" className="plain-button" onClick={() => remove(x)}>Remove</button></li>; })}</ul>
         {form === 'challenge' ? <div className="auto-form">{inp('name', 'Name, for example 52-week challenge')}{inp('amount', 'More each week', 'text', 'decimal')}{inp('weeks', 'Weeks', 'text', 'numeric')}{pick('Saved into', saving)}{inp('start', 'Starts on', 'date')}{buttons('challenge')}</div>
-          : <button type="button" data-add-challenge onClick={() => setForm('challenge')}>Start a savings challenge</button>}
+          : <button type="button" data-add-challenge onClick={() => open('challenge')}>Start a savings challenge</button>}
       </section>
       <section aria-labelledby="pl-x"><h2 id="pl-x"><Receipt className="hi" aria-hidden="true" />Tax saving this year ({fy.name})</h2>
         <p className="help">Only for the old tax regime: the new tax regime does not allow these deductions. Choose the savings and categories that count; NSBudget adds up what went into them since 1 April. Section numbers are those of the Income-tax Act, 2025, which applies from 1 April 2026. Check the details with your tax filer.</p>
@@ -124,7 +134,7 @@ export function PlanningPage({ view }: { view: Overview }) {
         <ul className="auto-list">{items(view, 'tax').map((x) => <li key={x.id}><span><strong>{view.byId.get(x.data.account)?.name}</strong><small>{x.data.section === '80c' ? 'Section 123 (80C)' : 'Section 126 (80D)'} · {showMoney(tax?.by.get(x.data.account) ?? 0, currency)} this year</small></span><button type="button" className="plain-button" onClick={() => remove(x)}>Remove</button></li>)}</ul>
         {form === 'tax' ? <div className="auto-form">{pick('Savings, investment or category', live.filter((a) => ['savings', 'investment', 'expense'].includes(a.type)))}
           <div className="field"><label htmlFor="pl-section">Counts for</label><select id="pl-section" name="plsection" value={v.section} onChange={(e) => setV({ ...v, section: e.target.value as '80c' | '80d' })}><option value="80c">Section 123, earlier 80C</option><option value="80d">Section 126, earlier 80D (health insurance)</option></select></div>{buttons('tax')}</div>
-          : <div className="row"><button type="button" data-add-tax onClick={() => setForm('tax')}>Choose what counts</button><a className="button" href="#/taxyear" data-taxyear-link>Tax year summary</a></div>}
+          : <div className="row"><button type="button" data-add-tax onClick={() => open('tax')}>Choose what counts</button><a className="button" href="#/taxyear" data-taxyear-link>Tax year summary</a></div>}
       </section>
       <KeepParts view={view} />
       <Busy text={job.busy} /><Problem text={job.problem} />

@@ -11,7 +11,7 @@ import { listEntries, type Overview } from '../core/read';
 import { Amount, back, Busy, Choose, Field, Money, Problem, saved, say, swap, Text, Tick, useData, useDraft, useJob, When } from './kit';
 import {
   daysBetween, daysIn, Empty, incomeLink, live, mileage, monthName, monthOf, Off, pocketBalance, pocketDue, POCKET_NOTE, rentDue, serviceDue, spendLink, staffDue,
-  staffMonth, warrantyLeft,
+  staffMonth, warrantyLeft, working,
 } from './toolsHome';
 
 type Mine = ExtraOf<'shagun' | 'warranty' | 'staff' | 'tenant' | 'vehicle' | 'pocket'>;
@@ -34,7 +34,9 @@ async function trash(item: { id: string; rev: string }, text: string, to: string
   const batch = newId();
   saved(await apply(batch, [{ do: 'extra.trash', id: item.id, rev: item.rev }]));
   say(text, batch);
-  back(to);
+  /* already on the list: stay. From an edit screen, back would show the item just removed. */
+  if (location.hash === '#' + to) return;
+  if (location.hash.includes('edit=1')) swap(to); else back(to);
 }
 function NotFound({ to, name }: { to: string; name: string }) {
   return <><h1 tabIndex={-1}>Not found</h1><p>It may be in Trash.</p><a className="button" href={'#' + to}>Open {name}</a></>;
@@ -56,7 +58,9 @@ export function ShagunPage({ view }: { view: Overview }) {
   const [find, setFind] = useState('');
   const [d, setD] = useState({ person: '', side: 'gave' as Shagun['side'], amount: '', gift: '', occasion: '', date: today(), spend: true });
   const job = useJob();
-  const people = [...new Set(all.map((x) => x.data.person))].sort((a, b) => a.localeCompare(b));
+  /* "Ravi" and "ravi" are one person */
+  const same = (a: string): string => a.trim().toLowerCase();
+  const people = [...new Map(all.map((x) => [same(x.data.person), x.data.person])).values()].sort((a, b) => a.localeCompare(b));
   const save = (): void => void job.run('Saving…', async () => {
     if (!d.person.trim()) throw new RuleError('Type who gave it or who it was for.');
     const amount = d.amount.trim() ? need(readMoney(d.amount, currency), 'Type the amount as a number, or leave it empty for a gift.') : 0;
@@ -90,7 +94,7 @@ export function ShagunPage({ view }: { view: Overview }) {
       {people.length ? <>
         <label className="search-box"><Search size={18} aria-hidden="true" /><span className="sr">Find a person</span><input type="search" name="findshagun" placeholder="Find a person" value={find} onChange={(e) => setFind(e.target.value)} autoComplete="off" /></label>
         <ul className="tool-list" data-shagun-people={shown.length}>{shown.map((p) => {
-          const mine = all.filter((x) => x.data.person === p);
+          const mine = all.filter((x) => same(x.data.person) === same(p));
           const gave = mine.filter((x) => x.data.side === 'gave').reduce((t, x) => t + x.data.amount, 0);
           const got = mine.filter((x) => x.data.side === 'got').reduce((t, x) => t + x.data.amount, 0);
           const lastGot = mine.find((x) => x.data.side === 'got');
@@ -159,7 +163,7 @@ function WarrantyForm({ view, item }: { view: Overview; item: ExtraOf<'warranty'
   });
   const n = w ? warrantyLeft(w) : null;
   /* the purchase entry, linked by choosing it here (the bill photo can be attached to that entry); the entry form is not changed */
-  const near = useData(() => (d.bought ? listEntries(40, '', '', view.byId, { from: addDays(d.bought, -30), to: addDays(d.bought, 30), kinds: ['expense'] }) : Promise.resolve(null)), [d.bought]);
+  const near = useData(() => (d.bought ? listEntries(500, '', '', view.byId,{ from: addDays(d.bought, -30), to: addDays(d.bought, 30), kinds: ['expense'] }) : Promise.resolve(null)), [d.bought]);
   const picks = near?.entries ?? [];
   const label = (e: (typeof picks)[number]): string => `${showDate(e.date)} · ${e.payee || e.note || e.accounts.map((a) => view.byId.get(a)?.name).filter(Boolean).slice(0, 1).join('') || 'Spending'} · ${showMoney(sizeOf(e), currency)}`;
   return (
@@ -206,8 +210,8 @@ export function StaffListPage({ view }: { view: Overview }) {
       <div className="head-row"><h1 tabIndex={-1}>House help</h1><a className="button main" href="#/staff/new" data-new-staff><Plus size={18} aria-hidden="true" /> Add</a></div>
       <Off view={view} id="staff" name="House help" />
       {list.length ? <ul className="tool-list">{list.map((x) => {
-        const m = staffMonth(x.data, month);
-        const due = staffDue(x.data);
+        const m = staffMonth(x.data, month, currency);
+        const due = staffDue(x.data, today(), currency);
         return <li key={x.id}><a className="tool-row" href={'#/staff/' + x.id} data-staff={x.data.name}>
           <span className="badge c4"><UserRound size={22} aria-hidden="true" /></span>
           <span className="text"><strong>{x.data.name}</strong><small>{x.data.role ? x.data.role + ' · ' : ''}{plural(m.leaves, 'leave')} this month{m.advances ? ' · advance ' + showMoney(m.advances, currency) : ''}</small>
@@ -232,13 +236,18 @@ function StaffMonth({ view, item, month }: { view: Overview; item: ExtraOf<'staf
   const day = today();
   const job = useJob();
   const [adv, setAdv] = useState({ amount: '', note: '', spend: true });
-  const m = staffMonth(s, month);
+  const m = staffMonth(s, month, currency);
+  const on = working(s, month);
   const first = new Date(month + '-01T00:00:00').getDay();
   const go = (n: number): string => `#/staff/${item.id}?month=${addMonths(month + '-01', n).slice(0, 7)}`;
   const toggle = (d: string): void => void job.run('', () => edit(item, { leaves: s.leaves.includes(d) ? s.leaves.filter((x) => x !== d) : [...s.leaves, d].sort().slice(-1500) }, s.leaves.includes(d) ? `${showDate(d)}: came to work.` : `${showDate(d)}: on leave.`));
   const giveAdvance = (): void => void job.run('Saving…', async () => {
     const amt = need(readMoney(adv.amount, currency), 'Type the advance amount.');
-    await edit(item, { advances: [...s.advances, { d: day, amt, note: adv.note.trim() }].slice(-500) }, `Advance of ${showMoney(amt, currency)} saved. It is taken off this month's pay.`);
+    /* if this month is already paid, the advance counts for the next month that is not */
+    let m = monthOf(day);
+    while (s.paid.some((p) => p.m === m)) m = addMonths(m + '-01', 1).slice(0, 7);
+    const when = m === monthOf(day) ? day : `${m}-01`;
+    await edit(item, { advances: [...s.advances, { d: when, amt, note: adv.note.trim() }].slice(-500) }, `Advance of ${showMoney(amt, currency)} saved. It is taken off ${when === day ? "this month's pay" : `the pay for ${monthName(m)}`}.`);
     setAdv({ ...adv, amount: '', note: '' });
     if (adv.spend) location.hash = spendLink(amt, `advance to ${s.name}`, currency);
   });
@@ -251,7 +260,7 @@ function StaffMonth({ view, item, month }: { view: Overview; item: ExtraOf<'staf
       <p className="crumb"><a href="#/staff">House help</a></p>
       <div className="head-row"><h1 tabIndex={-1}>{s.name}</h1><a className="button" href={`#/staff/${item.id}?edit=1`}><Pencil size={18} aria-hidden="true" /> Change</a></div>
       <p className="soft">{s.role ? s.role + ', ' : ''}{showMoney(s.pay, currency)} a month, paid on day {s.payDay}. {s.offs ? `${plural(s.offs, 'day')} off allowed in a month.` : 'No days off allowed in the pay.'}</p>
-      <div className="month-nav"><a className="button icon" href={go(-1)} aria-label="Earlier month"><ChevronLeft size={20} aria-hidden="true" /></a><h2>{monthName(month)}</h2>
+      <div className="month-nav"><a className="button icon" href={go(-1)} aria-label="Earlier month" aria-disabled={month <= monthOf(s.start)} onClick={(e) => { if (month <= monthOf(s.start)) e.preventDefault(); }}><ChevronLeft size={20} aria-hidden="true" /></a><h2>{monthName(month)}</h2>
         <a className="button icon" href={go(1)} aria-label="Next month" aria-disabled={month >= monthOf(day)} onClick={(e) => { if (month >= monthOf(day)) e.preventDefault(); }}><ChevronRight size={20} aria-hidden="true" /></a></div>
       <p className="soft">Tap a day to mark a leave. Tap it again if they came.</p>
       <div className="reg-grid" role="grid" aria-label={`Leaves in ${monthName(month)}`}>
@@ -265,17 +274,18 @@ function StaffMonth({ view, item, month }: { view: Overview; item: ExtraOf<'staf
             onClick={() => toggle(d)} aria-label={`${showDate(d)}: ${future ? 'not yet' : off ? 'on leave' : 'came'}`}><span className="n">{i + 1}</span><span className="q">{future ? '' : off ? 'L' : ''}</span></button>;
         })}
       </div>
-      <section className="reg-bill" aria-labelledby="staff-h" data-staff-owed={m.owed}>
+      {!on && m.paid === null ? <p className="soft">Not working in {monthName(month)}.</p> : <section className="reg-bill" aria-labelledby="staff-h" data-staff-owed={m.owed}>
         <h2 id="staff-h">Salary for {monthName(month)}</h2>
         <dl className="between-list"><div><dt>Monthly pay</dt><dd>{showMoney(s.pay, currency)}</dd></div>
           <div><dt>Leaves</dt><dd>{m.leaves}{m.extra ? ` (${m.extra} more than allowed)` : ''}</dd></div>
           {m.cut ? <div><dt>Less for extra leaves</dt><dd>−{showMoney(m.cut, currency)}</dd></div> : null}
           {m.advances ? <div><dt>Less advances</dt><dd>−{showMoney(m.advances, currency)}</dd></div> : null}
+          {m.carried ? <div><dt>Less advances from earlier months</dt><dd>−{showMoney(m.carried, currency)}</dd></div> : null}
           <div><dt>To pay</dt><dd><Amount n={m.owed} currency={currency} /></dd></div></dl>
         {m.paid !== null ? <p className="good" data-staff-paid><Check size={18} aria-hidden="true" /> Paid {showMoney(m.paid, currency)}. <button type="button" className="link" onClick={() => void job.run('', () => edit(item, { paid: s.paid.filter((p) => p.m !== month) }, 'Marked as not paid.'))}>Undo</button></p>
           : <div className="row"><button type="button" className="main" data-staff-pay onClick={() => pay(true)} disabled={!m.owed}>Pay salary: add as spending</button><button type="button" onClick={() => pay(false)}>Already paid</button></div>}
         <p className="soft">The cut for extra leaves is the monthly pay divided by the days in the month, rounded to the rupee. Change it by hand when you pay if you agreed something else.</p>
-      </section>
+      </section>}
       {month === monthOf(day) ? <form className="tool-add" onSubmit={(e) => { e.preventDefault(); giveAdvance(); }}>
         <h2>Give an advance</h2>
         <div className="grid"><Money label="Amount" name="staffadv" currency={currency} value={adv.amount} set={(amount) => setAdv({ ...adv, amount })} />
@@ -376,7 +386,8 @@ function TenantMonths({ view, item }: { view: Overview; item: ExtraOf<'tenant'> 
   const day = today();
   const due = rentDue(t, day);
   const months: string[] = [];
-  for (let m = monthOf(day), i = 0; i < 12 && m >= monthOf(t.start); i++, m = addMonths(m + '-01', -1).slice(0, 7)) if (!t.end || monthOf(t.end) >= m) months.push(m);
+  /* the last 12 months, and any older month still due */
+  for (let m = monthOf(day), i = 0; i < 24 && m >= monthOf(t.start); i++, m = addMonths(m + '-01', -1).slice(0, 7)) if ((!t.end || monthOf(t.end) >= m) && (i < 12 || due.includes(m))) months.push(m);
   const received = (m: string, open: boolean): void => void job.run('', async () => {
     await edit(item, { paid: [...t.paid.filter((p) => p.m !== m), { m, amt: t.rent, d: day }].slice(-240) }, open ? '' : `Rent for ${monthName(m)} marked as received.`);
     if (open) location.hash = incomeLink(t.rent, `rent from ${t.name}`, currency);
@@ -502,7 +513,7 @@ function VehicleLogs({ view, item }: { view: Overview; item: ExtraOf<'vehicle'> 
     if (d.litres.trim() && !isQty(d.litres.trim())) throw new RuleError('Type the litres as a number, such as 30 or 12.5.');
     const amt = d.amount.trim() ? need(readMoney(d.amount, currency, true), 'Type the amount as a number, or leave it empty.') : 0;
     if (!amt && !km) throw new RuleError('Type the km reading or the amount.');
-    const log: VehicleLog = { d: d.date || today(), what: d.what, km, litres: d.what === 'fuel' ? d.litres.trim() : '', amt, note: d.note.trim() };
+    const log: VehicleLog = { d: d.date || today(), what: d.what, km, litres: d.what === 'fuel' ? d.litres.trim() : '', amt, note: d.what === 'fuel' ? '' : d.note.trim() };
     await edit(item, { logs: [...v.logs, log].sort((a, b) => a.d.localeCompare(b.d)).slice(-2000) }, `${WHAT_NAMES[d.what]} saved.`);
     setD({ ...d, km: '', litres: '', amount: '', note: '' });
     if (amt && d.spend) location.hash = spendLink(amt, `${d.what === 'fuel' ? 'fuel' : d.what === 'service' ? 'service' : (log.note || 'vehicle')} for ${v.name}`, currency);
@@ -606,6 +617,14 @@ export function PocketPage({ view, id, ask }: { view: Overview; id: string; ask:
   return <PocketMoves view={view} item={item} />;
 }
 
+/* Only 2000 lines are kept. The oldest are added into one line, so the balance stays the same. */
+export function trimMoves(moves: Pocket['moves']): Pocket['moves'] {
+  if (moves.length <= 2000) return moves;
+  const old = moves.slice(0, moves.length - 1999), rest = moves.slice(-1999);
+  const sum = old.reduce((t, m) => t + m.amt, 0);
+  return sum ? [{ d: old[old.length - 1]!.d, amt: sum, note: 'Earlier' }, ...rest] : rest;
+}
+
 function PocketMoves({ view, item }: { view: Overview; item: ExtraOf<'pocket'> }) {
   const p = item.data;
   const { currency } = view.settings;
@@ -613,7 +632,7 @@ function PocketMoves({ view, item }: { view: Overview; item: ExtraOf<'pocket'> }
   const [d, setD] = useState({ dir: 'spent' as 'spent' | 'got', amount: '', note: '' });
   const balance = pocketBalance(p);
   const due = pocketDue(p);
-  const move = (amt: number, note: string, text: string): Promise<void> => edit(item, { moves: [...p.moves, { d: today(), amt, note }].slice(-2000) }, text);
+  const move = (amt: number, note: string, text: string): Promise<void> => edit(item, { moves: trimMoves([...p.moves, { d: today(), amt, note }]) }, text);
   const save = (): void => void job.run('Saving…', async () => {
     const amt = need(readMoney(d.amount, currency), 'Type the amount.');
     if (d.dir === 'spent' && amt > balance) throw new RuleError(`${p.name} has only ${showMoney(balance, currency)}.`);

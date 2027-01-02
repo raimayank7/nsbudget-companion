@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { Baby, Banknote, CalendarClock, Car, ChevronRight, Flame, Gauge, Handshake, Heart, House, Milk, PartyPopper, Pill, Plus, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { addDays, addMonths, type Committee, type Cylinder, type ExtraOf, type ExtraKind, type FunctionPlan, type Lent, type Medicine, type Meter, type Pocket, type Register, type Staff, type Tenant, type Vehicle, type Warranty, type Wish, type Policy } from '../core/extras';
-import { plainMoney, showDate, showMoney, today } from '../core/money';
+import { decimals, plainMoney, showDate, showMoney, today } from '../core/money';
 import type { Overview } from '../core/read';
 import { toolOn } from './optional';
 
@@ -59,23 +59,37 @@ export const wishReady = (w: Wish, day = today()): boolean => w.state === 'waiti
 export const warrantyLeft = (w: Warranty, day = today()): number | null => (w.until ? daysBetween(day, w.until) : null);
 
 /* ---- House help ---- */
-export function staffMonth(s: Staff, month: string): { leaves: number; extra: number; cut: number; advances: number; owed: number; paid: number | null } {
+const monthAdvances = (s: Staff, month: string): number => s.advances.filter((a) => monthOf(a.d) === month).reduce((t, a) => t + a.amt, 0);
+const leaveCut = (s: Staff, month: string, currency: string): { leaves: number; extra: number; cut: number } => {
   const leaves = s.leaves.filter((d) => monthOf(d) === month).length;
   const extra = Math.max(0, leaves - s.offs);
-  /* whole rupees (hundredths are paise), as people pay */
-  const cut = Math.round((s.pay * extra) / daysIn(month) / 100) * 100;
-  const advances = s.advances.filter((a) => monthOf(a.d) === month).reduce((t, a) => t + a.amt, 0);
+  /* whole rupees (or whole units of the currency), as people pay */
+  const unit = 10 ** decimals(currency);
+  return { leaves, extra, cut: Math.round((s.pay * extra) / daysIn(month) / unit) * unit };
+};
+/* carried is the part of earlier advances that was more than that month's pay. It is taken off here. */
+export function staffMonth(s: Staff, month: string, currency = 'INR'): { leaves: number; extra: number; cut: number; advances: number; carried: number; owed: number; paid: number | null } {
+  const { leaves, extra, cut } = leaveCut(s, month, currency);
+  const advances = monthAdvances(s, month);
+  let carried = 0;
+  const first = s.advances.reduce((m, a) => (monthOf(a.d) < m ? monthOf(a.d) : m), month);
+  for (let m = first; m < month; m = addMonths(m + '-01', 1).slice(0, 7)) {
+    carried = Math.max(0, carried + monthAdvances(s, m) - (working(s, m) ? s.pay - leaveCut(s, m, currency).cut : 0));
+  }
   const paid = s.paid.find((p) => p.m === month)?.amt ?? null;
-  return { leaves, extra, cut, advances, owed: Math.max(0, s.pay - cut - advances), paid };
+  return { leaves, extra, cut, advances, carried, owed: Math.max(0, s.pay - cut - advances - carried), paid };
 }
 const payDate = (month: string, payDay: number): string => `${month}-${String(Math.min(payDay, daysIn(month))).padStart(2, '0')}`;
-const working = (s: Staff, month: string): boolean => monthOf(s.start) <= month && (!s.left || monthOf(s.left) >= month);
-/* The salary is due from its pay day until it is marked paid. The newest unpaid month is shown. */
-export function staffDue(s: Staff, day = today()): { month: string; owed: number } | null {
+export const working = (s: Staff, month: string): boolean => monthOf(s.start) <= month && (!s.left || monthOf(s.left) >= month);
+/* The salary is due from its pay day until it is marked paid. The newest unpaid month is shown.
+   If the pay day came before the first working day, that month is due at its end. */
+export function staffDue(s: Staff, day = today(), currency = 'INR'): { month: string; owed: number } | null {
   const now = monthOf(day);
   for (const m of [now, prevMonth(now)]) {
-    if (!working(s, m) || s.paid.some((p) => p.m === m) || payDate(m, s.payDay) > day) continue;
-    return { month: m, owed: staffMonth(s, m).owed };
+    const on = payDate(m, s.payDay) < s.start ? payDate(m, 31) : payDate(m, s.payDay);
+    if (!working(s, m) || s.paid.some((p) => p.m === m) || on > day) continue;
+    const { owed } = staffMonth(s, m, currency);
+    if (owed > 0) return { month: m, owed };
   }
   return null;
 }
@@ -87,7 +101,8 @@ export function rentDue(t: Tenant, day = today()): string[] {
   let m = monthOf(day);
   for (let i = 0; i < 24 && m >= monthOf(t.start); i++, m = prevMonth(m)) {
     if (t.end && monthOf(t.end) < m) continue;
-    if (payDate(m, t.dueDay) > day || t.paid.some((p) => p.m === m)) continue;
+    /* nothing before the tenancy starts, or for a rent day after the tenant left */
+    if (payDate(m, t.dueDay) > day || day < t.start || (t.end && payDate(m, t.dueDay) > t.end && monthOf(t.start) !== m) || t.paid.some((p) => p.m === m)) continue;
     out.unshift(m);
   }
   return out;
@@ -97,22 +112,32 @@ export function rentDue(t: Tenant, day = today()): string[] {
 const byKm = (v: Vehicle) => [...v.logs].sort((a, b) => a.km - b.km || a.d.localeCompare(b.d));
 /* km per litre from full fuel fills: distance from the first fill to the last, over the fuel put in after the first. */
 export function mileage(v: Vehicle): number | null {
-  const fills = byKm(v).filter((l) => l.what === 'fuel' && l.litres && l.km > 0);
+  const fuel = v.logs.filter((l) => l.what === 'fuel');
+  let fills = byKm(v).filter((l) => l.what === 'fuel' && l.litres && l.km > 0);
+  /* a fill with no litres leaves the fuel unknown, so the count starts again after it */
+  type Log = Vehicle['logs'][number];
+  const after = (x: Log, f: Log): boolean => (x.km ? x.km > f.km : x.d > f.d);
+  const end = fills[fills.length - 1];
+  const gaps = end ? fuel.filter((x) => !x.litres && !after(x, end)) : [];
+  fills = fills.filter((f) => !gaps.some((g) => after(g, f)));
   if (fills.length < 2) return null;
-  const km = fills[fills.length - 1]!.km - fills[0]!.km;
-  const litres = fills.slice(1).reduce((t, l) => t + Number(l.litres), 0);
+  const first = fills[0]!, last = fills[fills.length - 1]!;
+  const km = last.km - first.km;
+  /* fills written without a km reading still count, by date */
+  const litres = fills.slice(1).reduce((t, l) => t + Number(l.litres), 0)
+    + fuel.filter((l) => !l.km && l.litres && l.d > first.d && l.d <= last.d).reduce((t, l) => t + Number(l.litres), 0);
   return km > 0 && litres > 0 ? Math.round((km / litres) * 10) / 10 : null;
 }
 export function serviceDue(v: Vehicle, day = today()): { km: number | null; days: number | null } | null {
   if (!v.logs.length || (!v.serviceKm && !v.serviceMonths)) return null;
-  const sorted = byKm(v);
-  const services = sorted.filter((l) => l.what === 'service');
-  const base = services.length ? services[services.length - 1]! : [...v.logs].sort((a, b) => a.d.localeCompare(b.d))[0]!;
-  const lastKm = sorted[sorted.length - 1]!.km;
-  return {
-    km: v.serviceKm && base.km ? base.km + v.serviceKm - lastKm : null,
-    days: v.serviceMonths ? daysBetween(day, addMonths(base.d, v.serviceMonths)) : null,
-  };
+  const byDay = [...v.logs].sort((a, b) => a.d.localeCompare(b.d) || a.km - b.km);
+  const services = byDay.filter((l) => l.what === 'service');
+  /* the latest service by date; one written without km cannot give a km reminder */
+  const base = services.length ? services[services.length - 1]! : byDay[0]!;
+  const lastKm = v.logs.reduce((m, l) => Math.max(m, l.km), 0);
+  const km = v.serviceKm && base.km ? base.km + v.serviceKm - lastKm : null;
+  const days = v.serviceMonths ? daysBetween(day, addMonths(base.d, v.serviceMonths)) : null;
+  return km === null && days === null ? null : { km, days };
 }
 const serviceSoon = (v: Vehicle, day = today()): boolean => {
   const s = serviceDue(v, day);
@@ -183,6 +208,8 @@ export function meterHigh(m: Meter): number | null {
   if (u.length < 3) return null;
   const last = u[u.length - 1]!, before = u.slice(-7, -1);
   const avg = before.reduce((t, x) => t + x.perDay, 0) / before.length;
+  /* only about the latest reading: after a new meter the last period is an old one */
+  if (m.readings.some((r) => r.d > last.to)) return null;
   return avg > 0 && last.perDay > avg * 1.25 ? Math.round((last.perDay / avg - 1) * 100) : null;
 }
 /* Reading day: on or after the reading day this month, with no reading since. */
@@ -199,15 +226,17 @@ export const lentLeft = (l: Lent, day = today()): number | null => (!l.back && l
 /* ---- Function planner ---- */
 export function eventTotals(e: FunctionPlan): { cost: number; paid: number; left: number } {
   const cost = e.vendors.reduce((t, v) => t + v.cost, 0), paid = e.vendors.reduce((t, v) => t + v.paid, 0);
-  return { cost, paid, left: Math.max(0, cost - paid) };
+  /* vendor by vendor, so extra paid to one does not hide what another is owed */
+  return { cost, paid, left: e.vendors.reduce((t, v) => t + Math.max(0, v.cost - v.paid), 0) };
 }
 /* Vendors with money left to pay and a due date within a week (or past). */
 export const eventDue = (e: FunctionPlan, day = today()) => e.vendors.filter((v) => v.cost > v.paid && v.due && daysBetween(day, v.due) <= 7);
 
 /* ---- Medicine refills ---- */
 /* Tablets left today, counting perDay from the day they were counted. */
-export const medicineLeft = (m: Medicine, day = today()): number => Math.max(0, m.left - Number(m.perDay) * Math.max(0, daysBetween(m.counted, day)));
-export const medicineDays = (m: Medicine, day = today()): number => Math.floor(medicineLeft(m, day) / Number(m.perDay));
+/* counted in thousandths, so a dose such as 0.1 does not lose a tablet or a day */
+export const medicineLeft = (m: Medicine, day = today()): number => Math.max(0, m.left * 1000 - milli(m.perDay) * Math.max(0, daysBetween(m.counted, day))) / 1000;
+export const medicineDays = (m: Medicine, day = today()): number => Math.floor(Math.round(medicineLeft(m, day) * 1000) / milli(m.perDay));
 
 /* ================= Home ================= */
 function Row({ href, data, badge, icon, title, small }: { href: string; data: string; badge: string; icon: ReactNode; title: string; small: string }) {
@@ -234,7 +263,7 @@ export function ToolsCard({ view }: { view: Overview }) {
     rows.push(<Row key={x.id} href="#/wishlist" data="data-home-wish" badge="c3" icon={<Heart size={20} aria-hidden="true" />} title={`Still want ${x.data.name}?`} small={`${showMoney(x.data.price, currency)} · time to decide`} />);
   }
   if (on('staff')) for (const x of live(view, 'staff')) {
-    const due = staffDue(x.data, day);
+    const due = staffDue(x.data, day, currency);
     if (due) rows.push(<Row key={x.id} href={`#/staff/${x.id}?month=${due.month}`} data="data-home-staff" badge="c4" icon={<UserRound size={20} aria-hidden="true" />}
       title={`Pay ${x.data.name}: ${showMoney(due.owed, currency)}`} small={`Salary for ${monthName(due.month)}`} />);
   }
@@ -258,7 +287,7 @@ export function ToolsCard({ view }: { view: Overview }) {
   if (on('committee')) for (const x of live(view, 'committee')) {
     if (committeeMyTurn(x.data, day)) rows.push(<Row key={x.id + 't'} href={'#/committee/' + x.id} data="data-home-committee-turn" badge="c3" icon={<Users size={20} aria-hidden="true" />}
       title={`Your turn for the ${x.data.name} pot`} small={showMoney(committeePot(x.data), currency)} />);
-    else if (committeeDue(x.data, day)) rows.push(<Row key={x.id} href={'#/committee/' + x.id} data="data-home-committee" badge="c3" icon={<Users size={20} aria-hidden="true" />}
+    if (committeeDue(x.data, day)) rows.push(<Row key={x.id} href={'#/committee/' + x.id} data="data-home-committee" badge="c3" icon={<Users size={20} aria-hidden="true" />}
       title={`${x.data.name}: pay this month's share`} small={showMoney(x.data.share, currency)} />);
   }
   if (on('gas')) for (const x of live(view, 'cylinder').filter((c) => cylinderBookNow(c.data, day))) {
@@ -308,7 +337,7 @@ export function toolNotices(view: Overview): { key: string; text: string; go: [s
     if (due) { out.push({ key: 'regbill:' + x.id + due.month, text: `The ${x.data.name.toLowerCase()} bill for ${monthName(due.month).split(' ')[0]} is ready: ${showMoney(due.amount, currency)}.`, go: [`#/register/${x.id}?month=${due.month}`, 'See the bill'] }); break; }
   }
   if (on('staff')) for (const x of live(view, 'staff')) {
-    const due = staffDue(x.data, day);
+    const due = staffDue(x.data, day, currency);
     if (due) { out.push({ key: 'staff:' + x.id + due.month, text: `${x.data.name}'s salary for ${monthName(due.month).split(' ')[0]} is due: ${showMoney(due.owed, currency)}.`, go: [`#/staff/${x.id}?month=${due.month}`, 'Open'] }); break; }
   }
   if (on('rent')) for (const x of live(view, 'tenant')) {
@@ -316,7 +345,7 @@ export function toolNotices(view: Overview): { key: string; text: string; go: [s
     if (due.length) { out.push({ key: 'rent:' + x.id + due[due.length - 1], text: `Rent from ${x.data.name} for ${monthName(due[due.length - 1]!).split(' ')[0]} is not marked as received yet.`, go: ['#/rent/' + x.id, 'Open'] }); break; }
   }
   if (on('warranty')) {
-    const w = live(view, 'warranty').map((x) => ({ x, n: warrantyLeft(x.data, day) })).filter((y) => y.n !== null && y.n >= 0 && y.n <= 7)[0];
+    const w = live(view, 'warranty').map((x) => ({ x, n: warrantyLeft(x.data, day) })).filter((y) => y.n !== null && y.n >= 0 && y.n <= 7).sort((a, b) => a.n! - b.n!)[0];
     if (w) out.push({ key: 'warranty:' + w.x.id, text: `The warranty on ${w.x.data.name} ends ${w.n === 0 ? 'today' : `in ${plural(w.n!, 'day')}`}. Any problem with it? Get it checked while it is free.`, go: ['#/warranty/' + w.x.id, 'Open'] });
   }
   if (on('vehicle')) {

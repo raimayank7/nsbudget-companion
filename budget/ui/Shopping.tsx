@@ -3,7 +3,7 @@
 import { Check, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getDevice, setDevice } from '../core/db';
-import { readMoney, showMoney } from '../core/money';
+import { plainMoney, readMoney, showMoney } from '../core/money';
 import type { Overview } from '../core/read';
 import { Amount, Money, say, Text } from './kit';
 
@@ -39,7 +39,7 @@ export function ShoppingPage({ view }: { view: Overview }) {
   const got = items.filter((x) => x.got);
   const total = items.reduce((n, x) => n + x.price, 0);
   const gotTotal = got.reduce((n, x) => n + x.price, 0);
-  const spendLink = `#/new?say=${encodeURIComponent(`spent ${(gotTotal / 100).toFixed(2)} on groceries`)}`;
+  const spendLink = `#/new?say=${encodeURIComponent(`spent ${plainMoney(gotTotal, currency)} on groceries`)}`;
   return (
     <div className="shopping-page">
       <h1 tabIndex={-1}>Shopping list</h1>
@@ -57,7 +57,7 @@ export function ShoppingPage({ view }: { view: Overview }) {
           </li>))}</ul>
         <dl className="flow"><div><dt>Whole list</dt><dd><Amount n={total} currency={currency} /></dd></div><div className="in"><dt><Check size={16} aria-hidden="true" /> Bought</dt><dd data-shop-got={gotTotal}><Amount n={gotTotal} currency={currency} /></dd></div></dl>
         <div className="row">
-          {got.length ? <a className="button main" data-shop-spend href={spendLink} onClick={() => keep(items.filter((x) => !x.got))}><ShoppingCart size={18} aria-hidden="true" /> Add bought items as a spend ({showMoney(gotTotal, currency)})</a> : null}
+          {gotTotal ? <a className="button main" data-shop-spend href={spendLink} onClick={() => keep(items.filter((x) => !x.got))}><ShoppingCart size={18} aria-hidden="true" /> Add bought items as a spend ({showMoney(gotTotal, currency)})</a> : null}
           {got.length ? <button type="button" onClick={() => keep(items.filter((x) => !x.got))}>Clear bought items</button> : null}
         </div>
         <p className="help">The spend opens filled in: check the amount (prices here are rough), the category and the account, then save. Bought items leave the list. The list is kept on this device only.</p>

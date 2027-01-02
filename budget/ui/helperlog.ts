@@ -15,8 +15,11 @@ export function readLog(): Line[] {
 export function addLine(l: Omit<Line, 'at'>): void {
   const list = readLog();
   const last = list.at(-1);
-  if (last && last.who === l.who && last.text === l.text) return;
-  cache = [...list, { ...l, at: new Date().toISOString() }].slice(-60);
+  /* said twice in a row only if it also leads to the same place: two saved cards say the same words but open different entries */
+  if (last && last.who === l.who && last.text === l.text && last.go?.[0] === l.go?.[0] && !l.act) return;
+  /* every line has its own time: a card is found by it, and the screen keeps each line by it */
+  const at = new Date(Math.max(Date.now(), last ? Date.parse(last.at) + 1 : 0)).toISOString();
+  cache = [...list, { ...l, at }].slice(-60);
   try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* storage full: the chat is not kept */ }
   subs.forEach((f) => f());
 }

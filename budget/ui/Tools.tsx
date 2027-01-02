@@ -24,7 +24,9 @@ async function trash(item: { id: string; rev: string }, text: string, to: string
   const batch = newId();
   saved(await apply(batch, [{ do: 'extra.trash', id: item.id, rev: item.rev }]));
   say(text, batch);
-  back(to);
+  /* already on the list: stay. From an edit screen, back would show the item just removed. */
+  if (location.hash === '#' + to) return;
+  if (location.hash.includes('edit=1')) swap(to); else back(to);
 }
 
 /* ================= Daily register ================= */
@@ -57,14 +59,17 @@ export function RegisterPage({ view, id, ask }: { view: Overview; id: string; as
   const item = live(view, 'register').find((x) => x.id === id);
   if (!item) return <><h1 tabIndex={-1}>Not found</h1><p>It may be in Trash.</p><a className="button" href="#/register">Open Daily register</a></>;
   if (ask.get('edit')) return <RegisterForm view={view} item={item} />;
-  return <RegisterMonth view={view} item={item} month={ask.get('month') ?? monthOf(today())} />;
+  const month = ask.get('month') ?? monthOf(today());
+  return <RegisterMonth key={item.id + month} view={view} item={item} month={month} />;
 }
 
 function RegisterMonth({ view, item, month }: { view: Overview; item: Reg; month: string }) {
   const r = item.data;
   const { currency } = view.settings;
   const day = today();
-  const [pick, setPick] = useState(month === monthOf(day) ? day : `${month}-01`);
+  const [pick, setPick] = useState(month === monthOf(day) ? day : month === monthOf(r.start) ? r.start : `${month}-01`);
+  /* a day before counting starts, or still to come, cannot be changed */
+  const closed = pick < r.start || pick > day;
   const [other, setOther] = useState('');
   const job = useJob();
   const bill = monthBill(r, month);
@@ -80,7 +85,8 @@ function RegisterMonth({ view, item, month }: { view: Overview; item: Reg; month
     await edit(item, { marks: marks.slice(-1500) }, text);
   });
   const go = (n: number): string => `#/register/${item.id}?month=${addMonths(month + '-01', n).slice(0, 7)}`;
-  const choices: [string, string][] = [['0', 'Did not come'], ...['0.5', '1', '1.5', '2', '3'].filter((q) => q !== r.qty).map((q): [string, string] => [q, `${q} ${r.unit}`])];
+  const plainQty = r.days.includes(String(new Date(pick + 'T00:00:00').getDay())) ? r.qty : '0';
+  const choices: [string, string][] = [['0', 'Did not come'], ...[...new Set(['0.5', '1', '1.5', '2', '3', r.qty])].filter((q) => milli(q) !== milli(plainQty)).map((q): [string, string] => [q, `${q} ${r.unit}`])];
   const picked = qtyOn(r, pick);
   return (
     <div className="tool-page register">
@@ -105,11 +111,11 @@ function RegisterMonth({ view, item, month }: { view: Overview; item: Reg; month
       </div>
       <section className="reg-pick" aria-label="Change the chosen day" data-pick={pick}>
         <p><strong>{showDate(pick)}</strong>: {picked ? `${showQty(picked)} ${r.unit}` : 'not delivered'}{r.marks.some((x) => x.d === pick) ? ' (changed)' : ''}</p>
-        <div className="row tight wrap">{choices.map(([q, label]) => <button key={q} type="button" disabled={!!job.busy} data-set-qty={q} onClick={() => setDay(q, `${showDate(pick)}: ${label}.`)}>{label}</button>)}
-          {r.marks.some((x) => x.d === pick) ? <button type="button" disabled={!!job.busy} data-set-usual onClick={() => setDay(null, `${showDate(pick)}: back to usual.`)}>Usual ({r.qty})</button> : null}</div>
+        <div className="row tight wrap">{choices.map(([q, label]) => <button key={q} type="button" disabled={!!job.busy || closed} data-set-qty={q} onClick={() => setDay(q, `${showDate(pick)}: ${label}.`)}>{label}</button>)}
+          {r.marks.some((x) => x.d === pick) ? <button type="button" disabled={!!job.busy} data-set-usual onClick={() => setDay(null, `${showDate(pick)}: back to usual.`)}>Usual ({plainQty})</button> : null}</div>
         <form className="row tight" onSubmit={(e) => { e.preventDefault(); if (!isQty(other.trim())) { job.setProblem(`Type a number such as 2 or 0.75.`); return; } setDay(other.trim(), `${showDate(pick)}: ${other.trim()} ${r.unit}.`); setOther(''); }}>
           <input name="otherqty" inputMode="decimal" aria-label={`Other quantity in ${r.unit}`} placeholder="Other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={8} />
-          <button type="submit" disabled={!!job.busy}>Set</button></form>
+          <button type="submit" disabled={!!job.busy || closed}>Set</button></form>
         <Problem text={job.problem} />
       </section>
       <section className="reg-bill" aria-labelledby="reg-bill-h" data-bill={bill.amount}>
@@ -117,6 +123,8 @@ function RegisterMonth({ view, item, month }: { view: Overview; item: Reg; month
         <dl className="between-list"><div><dt>Days</dt><dd>{bill.days}</dd></div><div><dt>Total</dt><dd>{showQty(bill.qty)} {r.unit}</dd></div>
           <div><dt>Amount</dt><dd><Amount n={bill.amount} currency={currency} /></dd></div></dl>
         {paid ? <p className="good" data-paid><Check size={18} aria-hidden="true" /> Marked as paid. <button type="button" className="link" onClick={() => void job.run('', () => edit(item, { paid: r.paid.filter((m) => m !== month) }, 'Marked as not paid.'))}>Undo</button></p>
+          : !bill.amount ? null
+          : month === monthOf(day) && Number(day.slice(8)) < last ? <p className="soft">The bill is ready to pay on the last day of the month.</p>
           : <div className="row"><a className="button main" href={spendLink(bill.amount, r.name, currency)} data-reg-pay onClick={() => void edit(item, { paid: [...r.paid, month].slice(-240) }, '')}>Add as spending and mark paid</a>
             <button type="button" onClick={() => void job.run('', () => edit(item, { paid: [...r.paid, month].slice(-240) }, 'Marked as paid.'))}>Already paid</button></div>}
         {usual && !bill.amount && month === monthOf(day) ? <p className="soft">Nothing counted yet this month.</p> : null}
@@ -221,7 +229,7 @@ export function CashCounterPage({ view }: { view: Overview }) {
         <dl className="between-list"><div><dt>{a?.name} in NSBudget</dt><dd><Amount n={book} currency={currency} /></dd></div>
           <div><dt>Counted</dt><dd>{showMoney(total, 'INR')}</dd></div>
           <div data-cash-diff={diff}><dt>{diff === 0 ? 'They match' : diff > 0 ? 'More in hand' : 'Less in hand'}</dt><dd>{diff ? showMoney(Math.abs(diff), 'INR') : <Check size={18} aria-label="Matches" />}</dd></div></dl>
-        {diff && total ? <p className="soft">Missed an entry? Add it. Or set the cash balance to what you counted: <a href={`#/account/${a?.id}/edit`}>change {a?.name}'s balance</a>.</p> : null}
+        {diff && total ? <p className="soft">Missed an entry? Add it. If not, <a href={`#/account/${a?.id}/edit`}>change {a?.name}'s opening balance</a>: {diff > 0 ? 'add' : 'take away'} {showMoney(Math.abs(diff), 'INR')}.</p> : null}
       </section> : null}
       <div className="row"><button type="button" disabled={!total} onClick={() => void navigator.clipboard?.writeText(text).then(() => say('Count copied.'))}>Copy the count</button>
         <button type="button" disabled={!total} onClick={() => setCount({})}>Clear</button></div>
@@ -240,7 +248,7 @@ export function PoliciesPage({ view }: { view: Overview }) {
   const { currency } = view.settings;
   const list = live(view, 'policy').sort((a, b) => (a.data.due || '9999').localeCompare(b.data.due || '9999'));
   const day = today();
-  const year = list.reduce((t, x) => t + yearly(x.data), 0);
+  const year = list.reduce((t, x) => t + (x.data.end && x.data.end < day ? 0 : yearly(x.data)), 0);
   return (
     <div className="tool-page">
       <div className="head-row"><h1 tabIndex={-1}>Insurance</h1><a className="button main" href="#/policy/new" data-new-policy><Plus size={18} aria-hidden="true" /> Add a policy</a></div>
@@ -293,7 +301,8 @@ function PolicyForm({ view, item }: { view: Overview; item: Pol | null }) {
   const paid = (): void => void job.run('', async () => {
     if (!item) return;
     const next = item.data.every === 'once' ? '' : addMonths(item.data.due || today(), EVERY_MONTHS[item.data.every]);
-    await edit(item, { due: item.data.end && next > item.data.end ? '' : next }, next ? `Next premium on ${showDate(next)}.` : 'Premium paid.');
+    const due = item.data.end && next > item.data.end ? '' : next;
+    await edit(item, { due }, due ? `Next premium on ${showDate(due)}.` : 'Premium paid.');
     draft.clear();
     location.hash = spendLink(item.data.premium, item.data.name + ' premium', currency);
   });

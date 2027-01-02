@@ -3,7 +3,7 @@ import { EmptyPicture } from './Friendly';
 import { PartnerTip } from './Offers';
 import { CalendarClock, CalendarDays, CalendarPlus, ChevronDown, CircleAlert, Download, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { apply, newId } from '../core/db';
+import { apply, newId, type Command } from '../core/db';
 import { addDays, datesOf, sizeOf, type BillDate, type ExtraOf, type Repeat } from '../core/extras';
 import { RuleError } from '../core/model';
 import { showDate, showMoney, today } from '../core/money';
@@ -36,6 +36,12 @@ export function whenText(date: string, now: string): string {
   return days > 1 && days <= 14 ? `In ${days} days` : showDate(date);
 }
 
+/* The mark for one bill date. A date whose entries went to Trash shows as open but still has its old mark, which is changed. */
+function markBill(b: BillDate, what: 'settled' | 'skipped' | 'paid'): Command {
+  const fields = { kind: 'due' as const, data: { repeat: b.repeat.id, date: b.date, what } };
+  return b.mark ? { do: 'extra.edit', id: b.mark.id, rev: b.mark.rev, fields } : { do: 'extra.add', id: newId(), fields };
+}
+
 /* One bill date, with everything that can be done with it. */
 export function BillRow({ b, view, level = 3, open = true }: { b: BillDate; view: Overview; level?: 3 | 4; open?: boolean }) {
   const { currency } = view.settings;
@@ -44,7 +50,7 @@ export function BillRow({ b, view, level = 3, open = true }: { b: BillDate; view
   const late = b.date < now && (b.status === 'open' || b.status === 'part');
   const H = `h${level}` as const;
   const mark = (what: 'settled' | 'skipped' | 'paid', text: string): void => void job.run('', async () => {
-    saved(await apply(newId(), [{ do: 'extra.add', id: newId(), fields: { kind: 'due', data: { repeat: b.repeat.id, date: b.date, what } } }]));
+    saved(await apply(newId(), [markBill(b, what)]));
     say(text);
   });
   const closed = b.status === 'paid' || b.status === 'settled' || b.status === 'skipped';
@@ -90,6 +96,7 @@ export function BillsPage({ view }: { view: Overview }) {
   const first = bills.reduce((d, b) => (b.data.start < d ? b.data.start : d), now);
   const dates = useData(() => listBills(first, addDays(now, AHEAD)), [first, now]);
   const [limit, setLimit] = useState(10);
+  const [ahead, setAhead] = useState(40);
   const job = useJob();
   const open = (dates ?? []).filter((b) => b.status === 'open' || b.status === 'part');
   const late = open.filter((b) => b.date < now);
@@ -106,7 +113,7 @@ export function BillsPage({ view }: { view: Overview }) {
           <ul className="bills" data-late={late.length}>{late.slice(0, limit).map((b, i) => <BillRow key={b.repeat.id + b.date} b={b} view={view} open={i === 0} />)}</ul>
           <div className="row">{late.length > limit ? <button type="button" onClick={() => setLimit(limit + 10)}>Show more</button> : null}
             {late.length > 3 ? <span className="edits"><Ask button="Mark all of these as already added" question={`Mark ${count(late.length, 'date')} as already added? No entries will be made.`} yes="Mark all" disabled={!!job.busy} act={() => void job.run('Saving…', async () => {
-              saved(await apply(newId(), late.map((b) => ({ do: 'extra.add', id: newId(), fields: { kind: 'due', data: { repeat: b.repeat.id, date: b.date, what: b.status === 'part' ? 'paid' : 'settled' } } }))));
+              saved(await apply(newId(), late.map((b) => markBill(b, b.status === 'part' ? 'paid' : 'settled'))));
               say('All marked.');
             })} /></span> : null}</div>
           <Busy text={job.busy} /><Problem text={job.problem} />
@@ -114,7 +121,8 @@ export function BillsPage({ view }: { view: Overview }) {
       ) : null}
       {bills.length ? (
         <section className="bare" aria-labelledby="l2"><h2 id="l2"><CalendarClock className="hi" aria-hidden="true" />Next {AHEAD} days</h2>
-          {next.length ? <ul className="bills" data-next={next.length}>{next.slice(0, 40).map((b, i) => <BillRow key={b.repeat.id + b.date} b={b} view={view} open={!late.length && i === 0} />)}</ul> : <p className="empty">Nothing due.</p>}
+          {next.length ? <ul className="bills" data-next={next.length}>{next.slice(0, ahead).map((b, i) => <BillRow key={b.repeat.id + b.date} b={b} view={view} open={!late.length && i === 0} />)}</ul> : <p className="empty">Nothing due.</p>}
+          {next.length > ahead ? <button type="button" onClick={() => setAhead(ahead + 40)}>Show more ({(next.length - ahead).toLocaleString('en-IN')} more)</button> : null}
         </section>
       ) : null}
 
@@ -176,7 +184,8 @@ function TheForm({ view, item, to }: { view: Overview; item: ExtraOf<'repeat'> |
   const save = (): void => void job.run('Saving…', async () => {
     if (!d.name.trim()) throw new RuleError('Type a name.');
     const step = /^\d{1,2}$/.test(d.step.trim()) ? Number(d.step) : 0;
-    if (!step || step > 60) throw new RuleError('Type how often it repeats, from 1 to 60.');
+    /* "Only when I need it" has no step box */
+    if (d.every !== 'none' && (!step || step > 60)) throw new RuleError('Type how often it repeats, from 1 to 60.');
     if (!d.start) throw new RuleError('Choose the first date.');
     if (d.end && d.end < d.start) throw new RuleError('The last date is before the first date.');
     const entry = d.any ? buildAny(withPart(d.any, { date: d.start, due: '' }), view.byId, currency) : { ...item!.data.entry, date: d.start };

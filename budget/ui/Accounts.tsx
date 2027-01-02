@@ -49,8 +49,9 @@ export function AccountsPage({ view, categories, open = '' }: { view: Overview; 
       {categories ? <p className="lead">Amounts are for this month.</p> : null}
       <div className={open ? '' : 'masonry'}>{sections.map((s) => {
         const all = choices(ours, (a) => s.types.includes(a.type), '').concat(hidden ? ours.filter((a) => a.hidden && s.types.includes(a.type)) : []);
-        if (!all.length) return null;
         const total = ours.filter((a) => s.types.includes(a.type) && !a.apart).reduce((n, a) => n + size(a), 0);
+        /* a section with only hidden accounts still shows its total */
+        if (!all.length && !total) return null;
         return (
           <section key={s.name} className="list" aria-label={s.name}>
             <h2><span>{s.name}</span><Amount n={total} currency={currency} /></h2>
@@ -205,7 +206,10 @@ const PICKS: { group: string; items: Pick[] }[] = [
     { type: 'lent', name: 'Money you lent', sub: 'One for each person', icon: HandCoins, colour: 'c5' },
     { type: 'waiting', name: 'Money due to you', sub: 'Such as a deposit to get back', icon: Hourglass, colour: 'c1' }] },
 ];
-const A_OR_AN = (t: AccountType): string => { if (t === 'savings') return 'savings'; const n = (PICKS.flatMap((g) => g.items).find((x) => x.type === t)?.name ?? typeName(t)).toLowerCase(); return (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n; };
+/* the words after "Add " for each type */
+const A_OR_AN: Partial<Record<AccountType, string>> = { bank: 'a bank account', cash: 'cash', wallet: 'a wallet or prepaid card', savings: 'savings', investment: 'an investment',
+  thing: 'something you own', card: 'a credit card or pay later', loan: 'a loan', borrowed: 'borrowed money or an unpaid bill', advance: 'an advance you received',
+  lent: 'money you lent', waiting: 'money due to you' };
 
 function AddChooser() {
   return (
@@ -255,7 +259,9 @@ function KindPicks({ kind, text, pick }: { kind: Kind; text: string; pick: (name
   const names = [...(kind.post ? ['Post office'] : []), ...(kind.names ?? [])];
   if (!names.length) return null;
   const typed = text.trim().toLowerCase();
-  const found = typed && !kind.whole ? names.filter((n) => n.toLowerCase().includes(typed) || typed.includes(n.toLowerCase())) : names;
+  /* a name inside the typed words counts only as a whole word: "LIC" is not in "policy" */
+  const spaced = (t: string): string => ` ${t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const found = typed && !kind.whole ? names.filter((n) => n.toLowerCase().includes(typed) || spaced(typed).includes(spaced(n))) : names;
   const list = found.length ? found : names;
   const label = kind.picksLabel ?? (kind.names?.length ? 'Or tap one:' : 'Or at a post office:');
   return (
@@ -354,7 +360,7 @@ function TheForm({ view, account, opening, used, type, kind }: { view: Overview;
 
   return (
     <>
-      <h1 tabIndex={-1}>{account ? `Change ${what}` : kind ? `Add ${kind.title}` : money ? `Add ${A_OR_AN(f.type)}` : `Add ${what}`}</h1>
+      <h1 tabIndex={-1}>{account ? `Change ${what}` : kind ? `Add ${kind.title}` : money ? `Add ${A_OR_AN[f.type] ?? what}` : `Add ${what}`}</h1>
       {!account && money ? <p className="crumb">{hasKinds(type) ? <a href={'#/add-account?type=' + type}>‹ Other kinds of {type === 'savings' ? 'savings' : 'investment'}</a>
         : <a href="#/add-account">Something else? Choose again</a>}</p> : null}
       {draft.changed && !job.busy ? <p className="soft">Not saved yet. What you typed is kept while the app is open.</p> : null}
@@ -365,9 +371,10 @@ function TheForm({ view, account, opening, used, type, kind }: { view: Overview;
       }}>
         <Text label="Name" name="name" placeholder={kind?.hint ?? NAME_HINT[f.type] ?? ''} value={f.name} set={(name) => set({ name })} />
         {kind && !kind.banks ? <KindPicks kind={kind} text={f.name} pick={(n) => set({ name: pickedName(kind, n, f.name) })} />
-          : kind?.banks && !brandOf(f.name) && !/post office/i.test(f.name) ? <><Brands text={f.name} pick={(x) => set({ name: pickedName(kind, x.name, f.name) })} />
+          /* what was typed only searched for the bank, so it is not kept after the picked name */
+          : kind?.banks && !brandOf(f.name) && !/post office/i.test(f.name) ? <><Brands text={f.name} pick={(x) => set({ name: pickedName(kind, x.name, '') })} />
             <KindPicks kind={{ ...kind, names: [] }} text={f.name} pick={(n) => set({ name: pickedName(kind, n, f.name) })} /></>
-          : !kind && ['bank', 'wallet', 'savings', 'investment', 'card', 'loan'].includes(f.type) && !brandOf(f.name) ? <Brands text={f.name} pick={(x) => set({ name: x.name + (f.name.trim() && !x.name.toLowerCase().startsWith(f.name.trim().toLowerCase()) ? ' ' + f.name.trim() : '') })} /> : null}
+          : !kind && ['bank', 'wallet', 'savings', 'investment', 'card', 'loan'].includes(f.type) && !brandOf(f.name) ? <Brands text={f.name} pick={(x) => set({ name: x.name })} /> : null}
         {money ? <div className="big-money"><Money label={amountLabel(f.type, d.from)} name="opening" currency={currency} value={d.opening} set={(x) => draft.set({ opening: x })}
           help={kind?.valueHelp ?? 'Leave it empty if it is 0. Add only entries after this, so the balance matches.'} /></div> : null}
         {kind ? <p className="help kind-tip" data-kind-tip>{kind.tip}</p> : null}
