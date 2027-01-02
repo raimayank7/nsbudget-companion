@@ -38,7 +38,7 @@ export function suggestions(d: { hour: number; first: boolean; todayCount: numbe
   out.push(...(d.notices ?? []));
   if (d.over.length) out.push({ key: 'over:' + d.over.join(), mood: 'worry', text: `${d.over[0]} is over its limit this month. Maybe go easy on it for a few days?`, go: ['#/planning', 'See the rule'] });
   if (d.near?.length && !d.over.length) out.push({ key: 'near:' + d.near.join(), mood: 'think', text: `${d.near[0]} has used most of its limit for this month. Want to see what is left?`, go: ['#/planning', 'See limits'] });
-  if (d.payday && d.first) out.push({ key: 'payday', mood: 'cheer', text: `Payday! Shall we put some into savings first, before it gets spent?`, ask: [['#/new?tab=move', 'Move to savings'], ['', 'Later']] });
+  if (d.payday && d.first) out.push({ key: 'payday', mood: 'cheer', text: `Payday! Put some into savings first?`, ask: [['#/new?tab=move', 'Move to savings'], ['', 'Later']] });
   if (d.away && d.away >= 3 && d.entries && d.first) out.push({ key: 'away', mood: 'wave', text: `Welcome back${d.name ? ', ' + d.name : ''}! It has been ${d.away} days. Anything spent in between? Add it with the date it happened.`, ask: [['#/new', 'Add it'], ['', 'Nothing']] });
   if (d.daysLeft !== undefined && d.daysLeft <= 2 && d.entries >= 10) out.push({ key: 'monthend', mood: 'think', text: d.daysLeft === 0 ? 'Last day of the month! Want to see how it went?' : `${d.daysLeft === 1 ? 'One day' : `${d.daysLeft} days`} left this month. Want a quick look at how it went?`, go: ['#/summary', 'Month summary'] });
   if (d.weekDay === 0 && d.week && d.first) out.push({ key: 'week', mood: 'happy', text: `Sunday check-in: you spent ${d.week} in the last 7 days. Want to see where it went?`, go: ['#/reports', 'See the week'] });

@@ -124,9 +124,8 @@ function RegisterMonth({ view, item, month }: { view: Overview; item: Reg; month
           <div><dt>Amount</dt><dd><Amount n={bill.amount} currency={currency} /></dd></div></dl>
         {paid ? <p className="good" data-paid><Check size={18} aria-hidden="true" /> Marked as paid. <button type="button" className="link" onClick={() => void job.run('', () => edit(item, { paid: r.paid.filter((m) => m !== month) }, 'Marked as not paid.'))}>Undo</button></p>
           : !bill.amount ? null
-          : month === monthOf(day) && Number(day.slice(8)) < last ? <p className="soft">The bill is ready to pay on the last day of the month.</p>
-          : <div className="row"><a className="button main" href={spendLink(bill.amount, r.name, currency)} data-reg-pay onClick={() => void edit(item, { paid: [...r.paid, month].slice(-240) }, '')}>Add as spending and mark paid</a>
-            <button type="button" onClick={() => void job.run('', () => edit(item, { paid: [...r.paid, month].slice(-240) }, 'Marked as paid.'))}>Already paid</button></div>}
+          : <>{month === monthOf(day) && Number(day.slice(8)) < last ? <p className="soft">The month is not over. Days after today are not billed once you mark it paid.</p> : null}<div className="row"><a className="button main" href={spendLink(bill.amount, r.name, currency)} data-reg-pay onClick={() => void edit(item, { paid: [...r.paid, month].slice(-240) }, '')}>Add as spending and mark paid</a>
+            <button type="button" onClick={() => void job.run('', () => edit(item, { paid: [...r.paid, month].slice(-240) }, 'Marked as paid.'))}>Already paid</button></div></>}
         {usual && !bill.amount && month === monthOf(day) ? <p className="soft">Nothing counted yet this month.</p> : null}
       </section>
     </div>
