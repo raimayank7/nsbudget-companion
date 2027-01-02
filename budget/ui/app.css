@@ -1807,6 +1807,9 @@ section.more-group{margin:0 0 14px;padding:0;border:0;border-radius:0;background
 [data-theme=dark] .more-grid{border-color:var(--thin)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .more-grid{border-color:var(--thin)}}
 .more-grid li{margin:0;padding:0;border:0}.more-grid a{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:78px;height:100%;padding:7px 2px 6px;border-radius:13px;color:var(--ink);text-decoration:none;text-align:center;font-size:.8rem;line-height:1.25;font-weight:500}
 .more-grid a>span:last-child{max-width:100%;overflow-wrap:break-word}.more-grid .badge{width:42px;height:42px}.more-grid a:active{background:var(--ac-soft)}.more-grid a:active .badge{transform:scale(.92)}
-@media(min-width:960px){.more-grid{max-width:760px}.more-top{max-width:760px}}
+/* tablets: groups two by two; computers: three in a row (owner 2 Jan 2027: one wide box per line left half the screen empty). The two cards below stand side by side. */
+@media(min-width:700px){.more-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;align-items:stretch}section.more-group{display:flex;flex-direction:column}.more-grid{flex:1}
+.more-offers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:6px}.more-offers>*{margin:0;max-width:none;width:auto;min-width:0}.more-offers>:only-child{grid-column:1/-1}}
+@media(min-width:1180px){.more-groups,.more-offers{grid-template-columns:repeat(3,minmax(0,1fr))}.more-offers>:first-child:not(:only-child){grid-column:span 2}}
 @media(max-width:359px){.more-grid a{font-size:.72rem}}
 body:has(.page.on-more) .bottom a.plus{display:none}

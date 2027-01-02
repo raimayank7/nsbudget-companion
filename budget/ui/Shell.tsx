@@ -170,8 +170,8 @@ function MorePage({ items, offers, view, canTurn }: { items: Item[]; offers?: bo
     <>
       <div className="more-top"><h1 tabIndex={-1}>More</h1>{settings ? <a className="button more-set" href="#/settings" data-more-settings><settings.Icon size={18} aria-hidden="true" />Settings</a> : null}</div>
       {offline.update ? <button type="button" className="news update-row" data-update-more onClick={useUpdate}><RefreshCw size={20} aria-hidden="true" /><span>A new version is ready. Tap to update.</span></button> : null}
-      {groups.map(([title, list]) => <MoreBox key={title} title={title} list={list} />)}
-      {offers ? <><FromUs /><SponsorCard spot={0} /></> : null}
+      <div className="more-groups">{groups.map(([title, list]) => <MoreBox key={title} title={title} list={list} />)}</div>
+      {offers ? <div className="more-offers"><FromUs /><SponsorCard spot={0} /></div> : null}
     </>
   );
 }
