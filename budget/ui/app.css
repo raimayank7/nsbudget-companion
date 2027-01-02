@@ -1649,15 +1649,15 @@ html[data-still] .switch::before,html[data-still] .switch::after{transition:none
 .note-row{display:flex;align-items:center;gap:8px}.note-row input[type=text]{flex:1;min-width:0}
 .note-row:has(input[type=checkbox]:checked) input[type=text]{text-decoration:line-through;color:var(--soft)}
 .swatches{display:flex;flex-wrap:wrap;gap:8px}
-.swatch{position:relative;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px 4px 6px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600;font-size:.9rem}
-.swatch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-.swatch::before{content:"";width:24px;height:24px;border-radius:50%;background:var(--sw,var(--card));border:1px solid var(--line)}
-.swatch.c-yellow{--sw:#fff1b0}.swatch.c-green{--sw:#bfe8cf}.swatch.c-blue{--sw:#c4dcf8}.swatch.c-pink{--sw:#f8c6da}.swatch.c-purple{--sw:#dccbf5}
-.swatch:has(input:checked){border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}.swatch:has(input:focus-visible){outline:3px solid var(--ac);outline-offset:2px}
+.swatches .swatch{position:relative;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px 4px 6px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600;font-size:.9rem}
+.swatches .swatch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.swatches .swatch::before{content:"";width:24px;height:24px;border-radius:50%;background:var(--sw,var(--card));border:1px solid var(--line)}
+.swatches .swatch.c-yellow{--sw:#fff1b0}.swatches .swatch.c-green{--sw:#bfe8cf}.swatches .swatch.c-blue{--sw:#c4dcf8}.swatches .swatch.c-pink{--sw:#f8c6da}.swatches .swatch.c-purple{--sw:#dccbf5}
+.swatches .swatch:has(input:checked){border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}.swatches .swatch:has(input:focus-visible){outline:3px solid var(--ac);outline-offset:2px}
 .linked-notes{display:grid;gap:10px;margin:10px 0}
 .linked-notes>.button{justify-self:start}
 h2 .tag.due{margin:0 0 0 8px;font-size:.76rem}
-.swatch{flex:none;width:auto;max-width:none}.swatch span{white-space:nowrap}
+.swatches .swatch{flex:none;width:auto;max-width:none}.swatches .swatch span{white-space:nowrap}
 /* Tell me in the steady card: the close button sits beside the heading, so the box gets the card's full width */
 .buddy.docked .tell{padding-right:13px}.buddy.docked .tell label{padding-right:36px}
 .buddy.docked .tell .tell-row{gap:4px}.buddy.docked .tell .tell-row .icon{min-width:40px}
