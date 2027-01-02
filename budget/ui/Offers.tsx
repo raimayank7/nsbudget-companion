@@ -9,23 +9,23 @@
    - Links open separately with rel="sponsored noopener noreferrer", so the other site is not told where the click came from.
    - Only offers that fit a money app: no loans, lending, credit cards or betting (LenDenClub and the credit card are left out).
    - Settings › Show offers turns 2 and 4 off (on unless turned off); 1 and 3 are our own and stay.
-   The sponsors are the same ones the other sites use (share.groupchaton.com/promos.json, copied here 7 Dec 2026):
-   update this list and the pictures in public/app/offers together. */
-import { BadgeCheck, ExternalLink, Gift, Heart, Megaphone, X } from 'lucide-react';
-import { useState } from 'react';
+   The sponsors come from the list all our sites use (share.groupchaton.com/promos.json), brought in by scripts/sync_offers.py
+   (owner 2 Jan 2027). An offer opens on its own screen inside NSBudget (OfferPage: benefits, fees, conditions, steps); only the last
+   button there opens the company's website or app. */
+import { BadgeCheck, CheckCircle2, ChevronRight, CircleAlert, ExternalLink, Gift, Heart, Megaphone, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useRoute } from './kit';
+import LIST from '../data/offers.json';
 import { feel, setFeel } from './motion';
 
-type Offer = { id: string; href: string; img: string; title: string; line: string; cta: string; small?: string };
-const PIC = (f: string): string => './offers/' + f;
+type Kind = 'upi' | 'bank' | 'airtel';
+type Offer = { kind?: Kind; w?: number; h?: number; id: string; href: string; img?: string; title: string; line: string; cta: string; small?: string };
+const PIC = (o: Offer): string => './offers/' + (o.img ?? o.id + '.webp');
 const REL = 'sponsored noopener noreferrer';
 
-export const SPONSORS: Offer[] = [
-  { id: 'phonepe', href: 'https://phon.pe/5dxexdks', img: 'phonepe.webp', title: 'Pay anyone with UPI', line: 'Link your bank, set your UPI PIN and pay anyone, any shop, any bill.', cta: 'Get PhonePe', small: 'Free · Android and iPhone' },
-  { id: 'gpay', href: 'https://gpay.app.goo.gl/invite-5v1kt', img: 'gpay.webp', title: 'Get ₹21 on your first payment', line: 'New to Google Pay, or not used it in the last 90 days? Join with this link and get ₹21 on your first payment.', cta: 'Get Google Pay', small: 'Free · Android and iPhone · T&C apply' },
-  { id: 'airtel-wifi', href: 'https://u.airtel.in/u72FEp', img: 'airtel-wifi.webp', title: 'Save ₹300 on Airtel Wi-Fi', line: 'Installation within hours, speeds up to 1 Gbps, unlimited data and OTT apps.', cta: 'Get Airtel Wi-Fi', small: 'Referral offer · T&C apply' },
-  { id: 'airtel-postpaid', href: 'https://u.airtel.in/53NfuL', img: 'airtel-postpaid.webp', title: '₹300 off Airtel Postpaid', line: 'No daily data limit, Amazon Prime and more, and your SIM delivered home.', cta: 'Get Airtel Postpaid', small: 'Referral offer · T&C apply' },
-  { id: 'airtel-black', href: 'https://u.airtel.in/RgAEc6', img: 'airtel-black.webp', title: '₹300 off Airtel Black', line: 'One bill for mobile, Wi-Fi and DTH, with 24x7 priority support.', cta: 'Get Airtel Black', small: 'Referral offer · T&C apply' },
-];
+/* Made by scripts/sync_offers.py from the sponsor list all our sites share; it runs by itself every day. Never edit the file by hand. */
+export const SPONSORS = LIST as Offer[];
+const GROUPS: [Kind, string][] = [['upi', 'Pay by UPI'], ['bank', 'Savings accounts'], ['airtel', 'Mobile and Wi-Fi']];
 
 export const OWN: Offer[] = [
   { id: 'nsbiz', href: 'https://app.niveshsahayak.in/', img: 'nsbiz.webp', title: 'NSBiz for your shop or business', line: 'Free billing, GST, stock and accounts. Works offline, no sign-up.', cta: 'Open NSBiz' },
@@ -91,20 +91,20 @@ export function SponsorCard({ spot }: { spot: number }) {
       <div className="offer-head"><span className="offer-label">Sponsored</span>
         <button type="button" className="plain-button offer-hide" data-hide-offers aria-expanded={asking} onClick={() => setAsking(true)}><X size={14} aria-hidden="true" /> Hide offers</button></div>
       {asking ? <HideAsk hide={hide} keep={() => setAsking(false)} /> : null}
-      <img src={PIC(o.img)} alt="" loading="lazy" />
+      <img src={PIC(o)} alt="" loading="lazy" width={o.w} height={o.h} />
       <p><strong>{o.title}</strong></p>
       <p>{o.line}</p>
-      <a className="button" href={o.href} target="_blank" rel={REL}>{o.cta} <ExternalLink size={16} aria-hidden="true" /><span className="sr"> (opens another website)</span></a>
+      <a className="button" href={'#/offers/' + o.id} data-offer-more={o.id}>See the offer <ChevronRight size={16} aria-hidden="true" /><span className="sr">: {o.title}</span></a>
       <p className="offer-small">{o.small ? o.small + ' · ' : ''}NSBudget may earn from this link. Nothing about you or your budget is shared.</p>
     </aside>
   );
 }
 
 /* 4. A partner tip, only where it fits */
-export function PartnerTip({ ids }: { ids: string[] }) {
+export function PartnerTip({ kind }: { kind: Kind }) {
   const [on, hide, asking, setAsking] = useOffers();
   if (!on) return null;
-  const list = SPONSORS.filter((o) => ids.includes(o.id));
+  const list = SPONSORS.filter((o) => o.kind === kind);
   if (!list.length) return null;
   const o = sponsorFor('tip', list);
   return (
@@ -114,7 +114,7 @@ export function PartnerTip({ ids }: { ids: string[] }) {
         <span className="offer-label">Partner tip</span>
         <button type="button" className="plain-button offer-hide" data-hide-offers aria-expanded={asking} onClick={() => setAsking(true)}>Hide offers</button>
       </div>
-      <p className="pt-text">{o.title}. <a href={o.href} target="_blank" rel={REL}>{o.cta}<ExternalLink size={14} aria-hidden="true" /><span className="sr"> (opens another website)</span></a></p>
+      <p className="pt-text">{o.title}. <a href={'#/offers/' + o.id} data-offer-more={o.id}>See the offer<ChevronRight size={14} aria-hidden="true" /></a></p>
       <p className="offer-small">NSBudget may earn from this link. Nothing about you or your budget is shared.</p>
       {asking ? <HideAsk hide={hide} keep={() => setAsking(false)} /> : null}
     </div>
@@ -128,7 +128,7 @@ export function FromUs() {
       <h2 id="from-us"><BadgeCheck className="hi" aria-hidden="true" />From Nivesh Sahayak</h2>
       <ul className="rows menu">{OWN.map((o) => (
         <li key={o.id}><a className="item" href={o.href} target="_blank" rel="noopener noreferrer" data-own={o.id}>
-          <img className="own-pic" src={PIC(o.img)} alt="" width="40" height="40" loading="lazy" />
+          <img className="own-pic" src={PIC(o)} alt="" width="40" height="40" loading="lazy" />
           <span className="text"><strong>{o.title}</strong><small>{o.line}</small></span><ExternalLink size={18} aria-hidden="true" className="go" /><span className="sr"> (opens another website)</span></a></li>))}
         <li><a className="item" href={SUPPORT} target="_blank" rel="noopener noreferrer" data-support>
           <span className="badge c6"><Heart size={20} aria-hidden="true" /></span>
@@ -142,7 +142,54 @@ export function FromUs() {
    partner offer and our own products on one page under More › Offers. The person opens it on purpose, so it shows the offers even
    when Settings › Show offers is off (it only says so). Same rules as everywhere: pictures inside the app, links that tell the other
    site nothing, chosen for nobody. */
+type Details = { what: string[]; who: string[]; get: string[]; fees: string[]; apply: string[]; steps: string[]; check: string[]; faq: string[][]; by: string; code: string; risk: string; checked: string };
+
+/* One offer, with everything worth knowing before signing up (owner 2 Jan 2027: "Build it inside"). Its words come from our own page
+   about it and are part of the app, so reading it asks no website for anything. */
+function OfferPage({ o }: { o: Offer }) {
+  const [all, setAll] = useState<Record<string, Details> | null>(null);
+  useEffect(() => { void import('../data/offerinfo.json').then((m) => setAll(m.default as Record<string, Details>)); }, []);
+  const d = all?.[o.id];
+  const company = d?.by.split(' · ')[0] ?? '';
+  const List = ({ title, items, kind }: { title: string; items: string[]; kind?: 'get' | 'check' | 'steps' }) => {
+    if (!items.length) return null;
+    const rows = items.map((x) => <li key={x}>{kind === 'get' ? <CheckCircle2 size={18} aria-hidden="true" /> : kind === 'check' ? <CircleAlert size={18} aria-hidden="true" /> : null}<span>{x}</span></li>);
+    return <section><h2>{title}</h2>{kind === 'steps' ? <ol className="of-list steps">{rows}</ol> : <ul className={'of-list ' + (kind ?? 'dots')}>{rows}</ul>}</section>;
+  };
+  const go = <a className="button main" href={o.href} target="_blank" rel={REL} data-offer-go>{o.cta} <ExternalLink size={16} aria-hidden="true" /><span className="sr"> (opens another website)</span></a>;
+  return (
+    <div className="offer-page" data-offer-page={o.id}>
+      <p className="crumb"><a href="#/offers">Offers</a></p>
+      <section className="of-top">
+        <img src={PIC(o)} alt="" width={o.w} height={o.h} />
+        <div><span className="offer-label">Sponsored</span>
+          <h1 tabIndex={-1}>{o.title}</h1>
+          {d ? <p className="soft">{d.by}</p> : null}
+          <p>{o.line}</p>
+          {d?.code ? <p>Referral code: <code>{d.code}</code></p> : null}
+          {d?.risk ? <p className="notice">{d.risk}</p> : null}
+          {go}
+          <p className="offer-small">{o.small ? o.small + ' · ' : ''}NSBudget may earn if you sign up, at no cost to you. This is not financial advice.</p></div>
+      </section>
+      {d ? <>
+        <section><h2>What it is</h2>{d.what.map((x) => <p key={x}>{x}</p>)}{d.who.length ? <p><strong>Who it suits:</strong> {d.who.join(' ')}</p> : null}</section>
+        <List title="What you get" items={d.get} kind="get" />
+        <List title="Fees and charges" items={d.fees} />
+        <List title="Points to check before you sign up" items={d.check} kind="check" />
+        <List title="Who can apply" items={d.apply} />
+        <List title="How to apply" items={d.steps} kind="steps" />
+        {d.faq.length ? <section><h2>Questions</h2>{d.faq.map(([q, a]) => <details key={q} className="of-faq"><summary>{q}</summary><p>{a}</p></details>)}</section> : null}
+        <section><h2>Ready?</h2><p>The next button leaves NSBudget and opens the website or app where you sign up with {company}{o.href.includes('banksathi.com') ? ', through our partner BankSathi, which may ask for your mobile number' : ''}. Nothing about you or your budget is sent with it.</p>{go}
+          <p className="offer-small">These facts were checked on {d.checked}. Offers, rates and charges change often: what the company shows on the day you apply is what counts.</p></section>
+      </> : all ? null : <p className="soft" role="status">Opening…</p>}
+    </div>
+  );
+}
+
 export function OfferWall() {
+  const asked = useRoute().id;
+  const one = SPONSORS.find((o) => o.id === asked);
+  if (one) return <OfferPage key={one.id} o={one} />;
   const off = !feel('offers');
   return (
     <div className="offer-wall">
@@ -150,19 +197,20 @@ export function OfferWall() {
       <p className="lead">Offers from our partners, in one place. They help keep NSBudget free for everyone. Nothing about you or your budget is used to show them, and nothing is shared when you open one.</p>
       {off ? <p className="offer-small" data-offers-off>You have hidden offers elsewhere in NSBudget (Settings › Movement and touch › Show offers). This page shows them because you opened it.</p> : null}
       <h2 id="ow-p"><Gift className="hi" aria-hidden="true" />Partner offers</h2>
-      <ul className="ow-list" aria-labelledby="ow-p">{SPONSORS.map((o) => (
+      {GROUPS.filter(([kind]) => SPONSORS.some((o) => o.kind === kind)).map(([kind, name]) => <div key={kind} data-wall-group={kind}><h3 id={'ow-' + kind}>{name}</h3>
+      <ul className="ow-list" aria-labelledby={'ow-' + kind}>{SPONSORS.filter((o) => o.kind === kind).map((o) => (
         <li key={o.id} className="offer" data-wall={o.id}>
           <div className="offer-head"><span className="offer-label">Sponsored</span></div>
-          <img src={PIC(o.img)} alt="" loading="lazy" />
+          <img src={PIC(o)} alt="" loading="lazy" width={o.w} height={o.h} />
           <p><strong>{o.title}</strong></p>
           <p>{o.line}</p>
-          <a className="button" href={o.href} target="_blank" rel={REL}>{o.cta} <ExternalLink size={16} aria-hidden="true" /><span className="sr"> (opens another website)</span></a>
+          <a className="button" href={'#/offers/' + o.id} data-offer-more={o.id}>See the offer <ChevronRight size={16} aria-hidden="true" /><span className="sr">: {o.title}</span></a>
           <p className="offer-small">{o.small ? o.small + ' · ' : ''}NSBudget may earn from this link.</p>
-        </li>))}</ul>
+        </li>))}</ul></div>)}
       <h2 id="ow-u"><BadgeCheck className="hi" aria-hidden="true" />From Nivesh Sahayak</h2>
       <ul className="ow-list" aria-labelledby="ow-u">{OWN.map((o) => (
         <li key={o.id} className="offer ow-own" data-wall={o.id}>
-          <div className="ow-row"><img className="own-pic" src={PIC(o.img)} alt="" width="48" height="48" loading="lazy" />
+          <div className="ow-row"><img className="own-pic" src={PIC(o)} alt="" width="48" height="48" loading="lazy" />
             <div><p><strong>{o.title}</strong></p><p>{o.line}</p></div></div>
           <a className="button" href={o.href} target="_blank" rel="noopener noreferrer">{o.cta} <ExternalLink size={16} aria-hidden="true" /><span className="sr"> (opens another website)</span></a>
         </li>))}</ul>

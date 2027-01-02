@@ -147,12 +147,12 @@ export function ReceivePage({ view }: { view: Overview }) {
     return (<><h1 tabIndex={-1}>Receive money</h1>
       <p className="lead">Add your UPI ID to a bank or wallet account first: open the account, then Payment details. Then this page shows a QR anyone can scan to pay you.</p>
       <a className="button main" href="#/accounts">Open accounts</a>
-      <PartnerTip ids={['phonepe', 'gpay']} /></>);
+      <PartnerTip kind="upi" /></>);
   }
   return (<><h1 tabIndex={-1}>Receive money</h1>
     <p className="lead">The person paying scans this QR with any UPI app (GPay, PhonePe, Paytm, BHIM or a bank app). Made on this phone; nothing is sent anywhere.</p>
     <ReceiveBox view={view} only={new URLSearchParams(location.hash.split('?')[1] ?? '').get('account') ?? ''} pick />
-    <PartnerTip ids={['phonepe', 'gpay']} /></>);
+    <PartnerTip kind="upi" /></>);
 }
 
 /* The QR with an optional amount and note; on the account page (only that account) or the Receive money page (pick one). */

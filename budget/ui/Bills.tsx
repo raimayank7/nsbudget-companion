@@ -144,7 +144,7 @@ export function BillsPage({ view }: { view: Overview }) {
         </section>
       ) : null}
       <p><a className="button" href="#/calendar"><CalendarDays size={18} aria-hidden="true" /> Open calendar</a></p>
-      <PartnerTip ids={['airtel-wifi', 'airtel-postpaid', 'airtel-black']} />
+      <PartnerTip kind="airtel" />
     </>
   );
 }

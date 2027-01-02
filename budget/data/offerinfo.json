@@ -1,0 +1,699 @@
+{
+ "phonepe": {
+  "what": [
+   "One of India's largest UPI apps. You link your bank account to your mobile number, set a UPI PIN, and pay people, shops and bills."
+  ],
+  "who": [
+   "Anyone with an Indian bank account who wants to pay by UPI."
+  ],
+  "get": [
+   "Pay anyone by UPI",
+   "Link several bank accounts and UPI IDs"
+  ],
+  "fees": [
+   "PhonePe does not charge for creating an account",
+   "Your bank may charge a small fee on some UPI transactions; PhonePe may change fees"
+  ],
+  "apply": [
+   "Your own bank or payment account linked to your active mobile number",
+   "NRIs can register with an NRE/NRO account and keep KYC updated"
+  ],
+  "steps": [
+   "Install PhonePe",
+   "Create an account with your mobile number",
+   "Link your bank account (an SMS may be sent to verify)",
+   "Set a 4 to 6 digit UPI PIN",
+   "Start paying"
+  ],
+  "check": [
+   "Never share your UPI PIN; you never need it to receive money",
+   "PhonePe also sells loans, insurance and investments; you do not need them",
+   "Fees can change, PhonePe's terms say"
+  ],
+  "faq": [
+   [
+    "Does PhonePe charge me?",
+    "No fee to create an account; your bank may charge on some transactions."
+   ],
+   [
+    "Which banks power PhonePe UPI?",
+    "Yes Bank, Axis Bank and ICICI Bank."
+   ],
+   [
+    "Can NRIs use it?",
+    "Yes, with an NRE/NRO account linked to their mobile number."
+   ]
+  ],
+  "by": "PhonePe Limited (formerly PhonePe Private Limited), Bengaluru · NPCI-approved TPAP; PSP banks Yes Bank, Axis Bank and ICICI Bank",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "gpay": {
+  "what": [
+   "Google Pay is a UPI app. If a friend invites you and you are new to Google Pay, you get cashback after your first successful payment within 28 days of joining."
+  ],
+  "who": [
+   "People who have never used Google Pay before."
+  ],
+  "get": [
+   "You get ₹21 cashback and your friend gets ₹101 after your first payment within 28 days",
+   "Extra ₹5 to ₹50 cashback on eligible payments in the bonus quests"
+  ],
+  "fees": [
+   "Google Pay does not charge for UPI payments from a bank account"
+  ],
+  "apply": [
+   "New to Google Pay: no Google Pay account before, no referral code used and no reward earned before",
+   "Indian bank account linked to your mobile number"
+  ],
+  "steps": [
+   "Open the invite link and install Google Pay",
+   "Sign up with your mobile number",
+   "Link your bank account and set your UPI PIN",
+   "Make your first eligible payment within 28 days",
+   "Wait a few days for the cashback to appear"
+  ],
+  "check": [
+   "Only for first-time users; the 90-day inactive rule is not on Google's page",
+   "The payment must be eligible: to a Google Pay user, a bill, a merchant UPI ID, or a bank transfer",
+   "If the reward is missing after 7 business days, contact support",
+   "Never share your UPI PIN"
+  ],
+  "faq": [
+   [
+    "How much do I get?",
+    "₹21 cashback after your first eligible payment within 28 days."
+   ],
+   [
+    "Can I get it if I used Google Pay before?",
+    "Google's page says the friend must be new to Google Pay."
+   ],
+   [
+    "How long does it take?",
+    "A few days; contact support after 7 business days."
+   ]
+  ],
+  "by": "Google India Digital Services Private Limited (Google Pay India) · NPCI-approved TPAP",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "airtel-wifi": {
+  "what": [
+   "A home fibre broadband connection with unlimited data and a Wi-Fi router. Some plans also include TV channels and a bundle of OTT app subscriptions. You pay a monthly rental, or pay several months in advance."
+  ],
+  "who": [
+   "Homes and small offices in areas where Airtel fibre is available that want unlimited home internet, and families who would use the bundled OTT apps."
+  ],
+  "get": [
+   "Plans seen on airtel.in on 28 Dec 2026 (prices before GST, may differ by area): 40 Mbps ₹499/month and ₹699/month (with ₹350 worth of TV channels); 100 Mbps ₹799, ₹899 (with TV), ₹999 and ₹1,199 (with TV); 300 Mbps ₹1,599 (with TV); 1,024 Mbps (1 Gbps) ₹3,999 (with TV).",
+   "Unlimited data on all the plans listed.",
+   "OTT benefits on plans; Airtel's pages mention '20+ OTT platforms' and '22+ OTTs' on different pages, and some app subscriptions are trials (for example Google One for 3 months on some plans).",
+   "Router is provided at no extra cost but stays Airtel's property and is taken back on disconnection.",
+   "Free router and installation on advance-rental plans; the qualifying length differs by plan (the ₹799 page says 6- and 12-month advance plans)."
+  ],
+  "fees": [
+   "Monthly rental as above, plus 18% GST.",
+   "Broadband FAQ: ₹1,500 advance for hardware and installation on a new connection, adjusted against monthly bills (the same FAQ also says 'no installation cost', so check at booking). Prepaid monthly plans need ₹1,500 for installation and hardware.",
+   "Free installation and router only on the advance-rental plans named on each plan page."
+  ],
+  "apply": [
+   "Service must be available at your address and PIN code (Airtel checks this before booking).",
+   "Two documents: proof of identity and proof of address (Aadhaar, Voter ID, PAN, passport, driving licence, ration card with photo; address proof can also be an electricity or telephone bill, rent agreement, vehicle RC or passbook)."
+  ],
+  "steps": [
+   "Open the Airtel Wi-Fi page or the referral link and pick a plan.",
+   "Confirm your address and allow location so Airtel can check availability.",
+   "Enter your mobile number; an Airtel agent calls to confirm.",
+   "An engineer visit is booked (the page showed the next morning as the default slot); you can change the slot when the engineer calls.",
+   "Keep identity and address proof ready for the installation visit.",
+   "After activation, the referral coupon appears in the Airtel Thanks app under rewards and coupons."
+  ],
+  "check": [
+   "Check whether your plan needs the ₹1,500 advance or is free to install; this depends on monthly vs advance-rental plans.",
+   "OTT apps differ by plan; some are trials that start charging or end after a few months. Ask which apps your exact plan includes.",
+   "Prices shown are before 18% GST.",
+   "The router is Airtel's property; it must be returned when you disconnect.",
+   "The ₹300 is a coupon on a later bill, not cash, and is valid 13 months."
+  ],
+  "faq": [
+   [
+    "How fast is installation?",
+    "Airtel's broadband FAQ says new connections are activated within 48 hours. We could not find an official promise of installation in 4 hours."
+   ],
+   [
+    "Is data really unlimited?",
+    "The plans listed on airtel.in say Unlimited Data. The ₹799 plan page mentions no fair usage limit."
+   ],
+   [
+    "Do I get 1 Gbps?",
+    "Only on the ₹3,999 per month plan (1,024 Mbps). Most plans are 40 to 300 Mbps."
+   ],
+   [
+    "What documents are needed?",
+    "One proof of identity and one proof of address, such as Aadhaar, Voter ID, passport or an electricity bill."
+   ]
+  ],
+  "by": "Bharti Airtel Limited · Telecom service provider licensed by DoT, regulated by TRAI",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "airtel-postpaid": {
+  "what": [
+   "A mobile connection where you use first and pay a monthly bill. Plans include a monthly data quota, unlimited calls and some OTT subscriptions. Family plans let you add more SIMs on one bill. You can get a new SIM or move your prepaid or other-network number to it."
+  ],
+  "who": [
+   "People who prefer one monthly bill, want OTT apps included, or want to put family members on one plan."
+  ],
+  "get": [
+   "Unlimited 5G data where available is advertised, but each plan has a monthly data quota (the terms say, for example, the ₹349 plan has 25 GB with rollover up to 200 GB and data stops when used up). Use above 300 GB a month can be treated as commercial use.",
+   "Amazon Prime free for 6 months, once, on the higher plans named in the terms (749+ in the terms page); it then auto-renews at ₹1,499 a year unless you cancel.",
+   "JioHotstar for 12 months on the same higher plans; Netflix Basic or Standard only on the top plans.",
+   "Free SIM home delivery; Airtel says the SIM is delivered and activated within 24 hours."
+  ],
+  "fees": [
+   "Monthly rental plus GST; entry plan reported at ₹449 in 2026 (we could not load the official plan table for a circle).",
+   "Retail activations: one-time ₹300 upfront, refunded as ₹100 a bill over three bills after the first bill is paid.",
+   "Online prepaid-to-postpaid security deposit in some PIN codes: from ₹299 to ₹1,099 depending on plan, refunded within 60 days of permanent disconnection.",
+   "Bill is due 3 days after the bill date; non-payment stops service for the whole family group."
+  ],
+  "apply": [
+   "Indian mobile number for OTP; address for SIM delivery.",
+   "Airtel says upgrading from Airtel prepaid needs no documents ('No documentation needed' on the upgrade page); a new SIM goes through KYC at delivery.",
+   "Online prepaid-to-postpaid upgrades may need a security deposit in some PIN codes, which can be waived based on past recharges and creditworthiness."
+  ],
+  "steps": [
+   "Open the referral link or airtel.in Postpaid page and choose 'Prepaid to Postpaid' or a new connection.",
+   "Enter the mobile number and name, then the OTP.",
+   "Enter your address and PIN code for free SIM delivery (new SIM).",
+   "Confirm the request.",
+   "The SIM is delivered and activated (Airtel says within 24 hours); claim OTT apps in the Airtel Thanks app.",
+   "The ₹300 referral coupon is used on a later bill in the Thanks app."
+  ],
+  "check": [
+   "'No daily data limit' is true, but plans have a monthly quota; check the GB per month of your plan.",
+   "Amazon Prime is free for 6 months only once and then auto-renews at ₹1,499 a year; turn it off if you do not want it.",
+   "OTT benefits stop if you downgrade, port out or go back to prepaid.",
+   "A security deposit may be asked in some PIN codes.",
+   "Missing a bill can bar every number in the family plan."
+  ],
+  "faq": [
+   [
+    "Which plan has Amazon Prime?",
+    "Airtel's terms give 6 months of Amazon Prime, once, on its higher plans (749 and above in the terms). Check the plan page for your circle."
+   ],
+   [
+    "Is there a daily data limit?",
+    "No daily limit, but each plan has a monthly data amount."
+   ],
+   [
+    "Is the SIM delivery free?",
+    "Yes, Airtel says free home delivery and activation within 24 hours."
+   ],
+   [
+    "Is there a deposit?",
+    "Only in some PIN codes for online upgrades, ₹299 to ₹1,099 depending on plan, refundable after disconnection."
+   ]
+  ],
+  "by": "Bharti Airtel Limited · Telecom service provider licensed by DoT, regulated by TRAI",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "airtel-black": {
+  "what": [
+   "A bundle that puts two or more Airtel services (Postpaid mobile, Xstream Fiber broadband, DTH) on one bill with one customer care line. You can take a fixed plan or build your own, and get ₹100 off for each extra service."
+  ],
+  "who": [
+   "Households that already use, or want, more than one Airtel service and would like one bill and faster customer care."
+  ],
+  "get": [
+   "One bill and one call centre.",
+   "On plans of ₹699 and above: priority resolution at call centres and stores, connection to a relationship team within 60 seconds after choosing the advisor option (may take longer at busy times), and free service visits for DTH and Fiber.",
+   "Custom bundles: ₹100 off when you combine two services and ₹100 more for each extra line, up to ₹900 a month (Airtel calls this a limited-time offer it can withdraw).",
+   "Fixed plans at ₹399, 599, 699, 899, 1,199, 1,599 and 3,999 a month (before tax)."
+  ],
+  "fees": [
+   "Black advance payment ₹3,300 for plans with at least one Broadband and one DTH, non-refundable once services are fully activated (FAQ); the terms page mentions ₹2,500 advance and ₹14,000 for the ₹3,999 plan.",
+   "Xstream Fiber activation ₹1,500 (including GST) if not covered by advance pay.",
+   "Security deposit ₹1,000 in some towns, refundable after dues are cleared and equipment returned.",
+   "Leaving the bundle can mean paying for equipment and any waived activation fee (if within 3 months)."
+  ],
+  "apply": [
+   "At least 2 services of different types.",
+   "Only Airtel Postpaid mobile connections count; prepaid numbers must be upgraded to postpaid first.",
+   "Custom plans: each Fiber or Postpaid connection needs a minimum rental of ₹399, DTH ₹260 (before tax)."
+  ],
+  "steps": [
+   "Open the referral link, the Airtel Thanks app, airtel.in, an Airtel store or an authorised representative.",
+   "Choose a fixed Black plan or build a custom bundle of your services.",
+   "Upgrade any prepaid number to postpaid if you want to include it.",
+   "Pay the advance or activation charges shown for your plan.",
+   "Installation of Fiber/DTH is booked; after activation pay one bill in the Thanks app.",
+   "Use the ₹300 referral coupon on a later bill."
+  ],
+  "check": [
+   "Priority support applies only on plans of ₹699 and above; the 'dedicated' team is a group of advisors, not one person.",
+   "Advance payments (₹2,500 to ₹3,300, ₹14,000 on the top plan) are non-refundable once activated.",
+   "Not paying one bill can bar every service in the bundle.",
+   "Leaving early can cost equipment charges and the waived activation fee.",
+   "We did not find '24x7 support' on Airtel's Black pages."
+  ],
+  "faq": [
+   [
+    "What can I combine?",
+    "Airtel Postpaid, Xstream Fiber broadband and DTH: up to 6 postpaid parent numbers, 2 broadband and 2 DTH connections."
+   ],
+   [
+    "How much is the discount?",
+    "₹100 off for each service added after the first, up to ₹900 a month."
+   ],
+   [
+    "Do I get a personal relationship manager?",
+    "No. Airtel says calls go to a team of trained advisors, on plans of ₹699 and above."
+   ],
+   [
+    "Can prepaid users join?",
+    "Only after upgrading the number to Airtel Postpaid."
+   ]
+  ],
+  "by": "Bharti Airtel Limited · Telecom service provider licensed by DoT, regulated by TRAI",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "airtel-payments-bank": {
+  "what": [
+   "A savings account with a payments bank, opened digitally or at Airtel banking points, usable through the Airtel Thanks app with UPI and a debit card. Airtel calls it a 'safe second account' for daily payments. As a payments bank it cannot give loans and the end-of-day balance is capped by RBI."
+  ],
+  "who": [
+   "People who want a separate account for daily UPI and small payments, kept apart from their main bank account, and who will keep a modest balance."
+  ],
+  "get": [
+   "No minimum balance needs to be kept.",
+   "Interest from 1 Sep 2025: 1.5% a year up to ₹1 lakh, 6.5% a year on balance above ₹1 lakh (Airtel's charges page).",
+   "Optional sweep: with consent, balance above the limit can be moved to a sweep savings account at Suryoday Small Finance Bank.",
+   "Debit card has e-commerce offers 'up to ₹15,000', funded by Mastercard; no charge for debit card use.",
+   "Free cash deposits up to ₹25,000 and withdrawals up to ₹10,000 a month at Airtel's own points; IMPS transfers free.",
+   "Fixed deposits through IndusInd Bank from ₹500 up to ₹1,90,000.",
+   "Savings deposits are covered by DICGC deposit insurance within its limits (wallets are not)."
+  ],
+  "fees": [
+   "Account Facilitation Charge ₹199 (including GST) when the account is opened, except some account types.",
+   "Account Maintenance Charge ₹99 + 18% GST per quarter from May 2026 (₹49 + GST if you got a government DBT credit in the last 6 months).",
+   "SMS: first 100 free, then ₹0.35 + GST each (from 1 Jun 2026).",
+   "Cash deposit above ₹25,000 a month 0.5%, above ₹50,000 0.75%; cash withdrawal above ₹10,000 a month 0.65%.",
+   "Physical debit card: ₹349 personalised or ₹299 instant card to issue, annual charge ₹349 (from 2026), replacement ₹299 to ₹349; virtual card free to issue, ₹50 + GST a year."
+  ],
+  "apply": [
+   "Age 18 or above (platform terms).",
+   "KYC is mandatory; account opened digitally or through authorised agents.",
+   "Aadhaar OTP 'limited KYC' accounts have lower limits (balance up to ₹94,500, ₹10,000 per transaction).",
+   "PAN affects limits: without PAN, money added per month is limited to ₹10,000."
+  ],
+  "steps": [
+   "Download the Airtel Thanks app or visit an Airtel Payments Bank banking point.",
+   "Start account opening and complete KYC (full KYC gives higher limits than Aadhaar OTP KYC).",
+   "Pay the ₹199 account facilitation charge if it applies.",
+   "Set a PIN and start using UPI; order a physical or virtual debit card if you want one (charges apply).",
+   "Add PAN to raise the limits; opt in to the Suryoday sweep account if you want balance above the cap handled."
+  ],
+  "check": [
+   "'Zero balance' means no minimum balance, but there is a ₹199 opening charge and about ₹117 a quarter (₹99 + GST) account maintenance charge, so a small idle account costs money.",
+   "'7% interest' is outdated: the official rate from 1 Sep 2025 is 1.5% up to ₹1 lakh and 6.5% above ₹1 lakh. The bank's page does not say whether 6.5% applies only to the part above ₹1 lakh.",
+   "RBI caps a payments bank account at ₹2,00,000 end-of-day balance; Airtel sets ₹1,92,000 (₹1,97,000 with a sweep account), so the higher rate applies to at most about ₹92,000 to ₹97,000.",
+   "A payments bank cannot lend: no loans or credit cards from this account.",
+   "The debit card itself costs ₹299 to ₹349 plus a yearly charge; the brand offers are run by Mastercard and change.",
+   "Submitting the BankSathi form shares your phone number with a lead company."
+  ],
+  "faq": [
+   [
+    "Can I get 7% interest?",
+    "Not now. Airtel's charges page shows 1.5% up to ₹1 lakh and 6.5% above ₹1 lakh from 1 Sep 2025, and the balance cannot go above about ₹1,92,000."
+   ],
+   [
+    "Is it really zero balance?",
+    "There is no minimum balance, but there is a ₹199 opening charge and an account maintenance charge of ₹99 + GST per quarter from May 2026."
+   ],
+   [
+    "How much can I keep?",
+    "RBI allows up to ₹2,00,000 end of day; Airtel's own limit is ₹1,92,000, or ₹1,97,000 with a sweep account at Suryoday Small Finance Bank."
+   ],
+   [
+    "Is my money insured?",
+    "Savings deposits are covered by DICGC deposit insurance within its limits; wallet balances are not."
+   ]
+  ],
+  "by": "Airtel Payments Bank Limited · RBI-licensed payments bank",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "kotak-811": {
+  "what": [
+   "A savings account you open on your phone with Aadhaar, PAN and a video KYC call. The basic 811 account has no minimum balance. 811 Super is a paid upgrade (₹499 a year) that gives 5% cashback on debit card shopping, up to ₹500 a month. With the optional ActivMoney sweep, money above a set limit moves into a 180-day fixed deposit to earn FD interest."
+  ],
+  "who": [
+   "Adults who want a zero-balance account opened online and are happy to bank mostly through the app. 811 Super only makes sense for people who spend a lot on a debit card (not UPI) and get at least ₹10,000 credited each month."
+  ],
+  "get": [
+   "Zero average monthly balance on the 811 Full KYC (Classic) account and on 811 Super; no charge for a low balance",
+   "Savings interest 2.50% p.a. on balances up to ₹1,000 crore (Kotak rate page)",
+   "ActivMoney (optional sweep): balance above the sweep-out limit moves at day end into a 180-day fixed deposit earning the FD rate; the 811 page says 'up to 5%* interest p.a.' with ActivMoney",
+   "NEFT, RTGS and IMPS through net or mobile banking: no charge",
+   "Free virtual debit card (first issue)",
+   "811 Super: flat 5% cashback on eligible debit card spends (shop counters, online, international), up to ₹100 per transaction and ₹500 per month, so at most ₹6,000 a year; needs one customer-initiated credit of ₹10,000 in the month and at least ₹20 of card spends"
+  ],
+  "fees": [
+   "Account opening: one-time withdrawable deposit of ₹2,000",
+   "811 Super program fee: ₹499 a year (including taxes); renews each year",
+   "Physical debit cards (issuance / yearly): Dream Different ₹399 / ₹399; Super Debit Card ₹499 / ₹499 (issuance waived when you join 811 Super; no anniversary fee for 811 Super); Platinum ₹799 / ₹799; Infinity Metal ₹3,999 with no funding or ₹1,499 with ₹81,100 funding",
+   "Card replacement: ₹299 (most cards)",
+   "ATMs: 5 free at Kotak ATMs and 3 (metro) or 5 (non-metro) at other banks for the Classic account; then ₹23 per cash withdrawal and ₹10 per non-financial transaction",
+   "Card declined for low balance: ₹25 each time",
+   "Cash at branch: 1 transaction or ₹10,000 a month free on Classic, then ₹5 per ₹1,000 (minimum ₹150)",
+   "Foreign currency spends on debit card: 3.5% mark-up",
+   "Charges are as per Kotak's schedule effective 1 July 2026; GST extra where stated"
+  ],
+  "apply": [
+   "Resident Indian, 18 years or older",
+   "Aadhaar linked to your mobile number",
+   "Valid PAN card",
+   "Smartphone with a working camera and internet for the video KYC call",
+   "A one-time ₹2,000 deposit to activate the account (you can withdraw it later)"
+  ],
+  "steps": [
+   "Open the Kotak811 app or website",
+   "Enter your mobile number, email ID and PIN code",
+   "Verify yourself with Aadhaar and PAN",
+   "Finish the video KYC call",
+   "Add the one-time ₹2,000 deposit to activate the account",
+   "Optional: turn on ActivMoney or upgrade to 811 Super inside the app"
+  ],
+  "check": [
+   "The 'up to ₹6,000 cashback' is only on 811 Super, which costs ₹499 a year; UPI, ATM, wallet loads, bill and loan payments do not earn cashback",
+   "You need one credit of ₹10,000 in each month and must claim the cashback in the app; unclaimed cashback lapses at the end of the following month",
+   "The plain savings rate is 2.50%; higher figures come from ActivMoney fixed deposits, which earn the FD rate and may earn less if broken within about 45 days",
+   "A physical debit card is not free (from ₹399 a year); the free card is virtual only",
+   "Count ATM use: beyond the free limit each withdrawal costs ₹23",
+   "Deposits are insured by DICGC up to ₹5,00,000 per depositor per bank, principal and interest together; all your accounts in the same name and capacity at one bank are added together under this one limit."
+  ],
+  "faq": [
+   [
+    "Is the 811 account really zero balance?",
+    "Yes. Kotak's July 2026 schedule shows zero average monthly balance and no charge for not keeping a balance on the Classic account and on 811 Super. You do add ₹2,000 once to activate it, which you can withdraw."
+   ],
+   [
+    "How do I get the ₹6,000 cashback?",
+    "Only with 811 Super (₹499 a year). It pays 5% on eligible debit card spends, up to ₹100 a transaction and ₹500 a month, if you receive one credit of ₹10,000 that month. ₹500 × 12 = ₹6,000 is the maximum."
+   ],
+   [
+    "What interest will I earn?",
+    "2.50% p.a. on the savings balance. With ActivMoney, money above your sweep limit moves into a 180-day FD and earns the FD rate; Kotak's 811 page says up to 5% p.a."
+   ],
+   [
+    "Is my money safe?",
+    "Kotak Mahindra Bank is an RBI-licensed bank and its deposits are insured by DICGC up to ₹5,00,000 per depositor per bank."
+   ]
+  ],
+  "by": "Kotak Mahindra Bank Limited · RBI-licensed scheduled commercial bank (private sector); deposits insured by DICGC",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "jio-payments-bank": {
+  "what": [
+   "A digital savings account opened in the JioFinance or MyJio app or at a Jio Payments Bank outlet, used mainly for UPI payments and everyday transfers. Because it is a payments bank, balances above ₹1,95,000 are moved at day end to a sweep account at its partner bank, Suryoday Small Finance Bank. Savings Pro is an optional feature that invests part of your balance in overnight debt mutual funds."
+  ],
+  "who": [
+   "People who want a simple UPI-first account in the Jio apps and keep modest balances. Not suited for large savings or anyone who needs loans or a credit card from the same bank."
+  ],
+  "get": [
+   "Interest from 16 January 2026: 0.50% p.a. on the balance up to ₹1,00,000 and 4.00% p.a. on the part above ₹1,00,000 (each slab earns its own rate)",
+   "Balances above ₹1,95,000 move to your sweep account at Suryoday Small Finance Bank, which pays its own rate",
+   "Savings Pro: surplus balance is invested in overnight debt mutual funds 'up to 6.5%* p.a.' (not guaranteed); no entry cost or exit load; redeem up to 90% or ₹50,000 of invested value, whichever is lower, at any time"
+  ],
+  "fees": [
+   "Account opening, minimum balance, debit card and ATM charges: the official schedule of service charges could not be read on 28 Dec 2026 (site did not load); check it in the app before opening"
+  ],
+  "apply": [
+   "Indian resident individual (KYC through the app or outlet)",
+   "Savings Pro: Jio Payments Bank savings account holders with full KYC"
+  ],
+  "steps": [
+   "Open the JioFinance app (or MyJio), go to the Bank tab",
+   "Choose to open a savings account and complete digital onboarding and KYC",
+   "Set up UPI in the app",
+   "Optional: in Bank > Savings, tap Upgrade to turn on Savings Pro"
+  ],
+  "check": [
+   "The everyday rate is low: 0.50% on the first ₹1,00,000; 4% applies only to the amount above ₹1 lakh",
+   "Money above ₹1,95,000 sits at a different bank (Suryoday SFB) at its rates",
+   "Savings Pro is a mutual fund investment, not a deposit: returns are not guaranteed and are not covered by DICGC",
+   "Payments banks cannot give loans or credit cards",
+   "Read the service charge schedule in the app; it could not be confirmed here",
+   "Deposits are insured by DICGC up to ₹5,00,000 per depositor per bank, principal and interest together; all your accounts in the same name and capacity at one bank are added together under this one limit."
+  ],
+  "faq": [
+   [
+    "What interest does the Jio Payments Bank savings account pay?",
+    "From 16 January 2026: 0.50% p.a. up to ₹1,00,000 and 4.00% p.a. on the balance above ₹1,00,000."
+   ],
+   [
+    "Is there a limit on how much I can keep?",
+    "Yes. As a payments bank it keeps up to about ₹1,95,000; anything above is moved at day end to your sweep account with Suryoday Small Finance Bank."
+   ],
+   [
+    "Is Savings Pro's 6.5% guaranteed?",
+    "No. Savings Pro invests in overnight debt mutual funds; the page says 'up to 6.5%*' and that market investments carry risk."
+   ],
+   [
+    "Is my money safe?",
+    "Jio Payments Bank is RBI-licensed and its deposits are insured by DICGC up to ₹5,00,000 per depositor per bank. Mutual fund units under Savings Pro are not deposits."
+   ]
+  ],
+  "by": "Jio Payments Bank Limited · RBI-licensed payments bank; deposits insured by DICGC. Payments banks cannot lend or issue credit cards and an individual's day-end balance is capped by RBI (₹2,00,000).",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "equitas": {
+  "what": [
+   "A savings account from a small finance bank that pays a higher rate on the part of your balance between ₹1 lakh and ₹5 lakh. It can be opened digitally through the bank's app."
+  ],
+  "who": [
+   "People who keep ₹1 lakh to ₹5 lakh and want a higher savings rate, and who are comfortable with a small finance bank."
+  ],
+  "get": [
+   "Interest slabs effective 5 August 2026 (official rate sheet first slab confirmed; others from a secondary site): 2.5% p.a. up to ₹1 lakh; 7% p.a. from ₹1 lakh to ₹5 lakh; 6% p.a. from ₹5 lakh to ₹10 lakh; 6.5% p.a. from ₹10 lakh to ₹25 crore",
+   "So the 7% rate applies only to the part of your balance between ₹1 lakh and ₹5 lakh, not to the first ₹1 lakh"
+  ],
+  "fees": [
+   "Minimum balance, non-maintenance charges and debit card fees: not confirmed (bank website returned errors on 28 Dec 2026)"
+  ],
+  "apply": [
+   "Resident individual with KYC documents (Aadhaar, PAN): official eligibility page could not be read on 28 Dec 2026"
+  ],
+  "steps": [
+   "Download the Equitas mobile banking app named in the offer (Equitas 2.0)",
+   "Choose to open a savings account",
+   "Verify with Aadhaar and PAN and complete KYC",
+   "Fund the account",
+   "Steps not confirmed on the bank's site (site unavailable)"
+  ],
+  "check": [
+   "'7%' is only for the slab between ₹1 lakh and ₹5 lakh; the first ₹1 lakh earns 2.5%",
+   "Equitas changed its savings slabs at least twice in 2026; rates can change again",
+   "Check the minimum balance and charges in the app before opening (not confirmed here)",
+   "Interest is taxable; above ₹5 lakh in one bank your extra money is not covered by DICGC",
+   "Deposits are insured by DICGC up to ₹5,00,000 per depositor per bank, principal and interest together; all your accounts in the same name and capacity at one bank are added together under this one limit."
+  ],
+  "faq": [
+   [
+    "Do I get 7% on my whole balance?",
+    "No. Per the 5 August 2026 slabs, the first ₹1 lakh earns 2.5% and only the amount from ₹1 lakh to ₹5 lakh earns 7%. Higher slabs earn 6% to 6.5%."
+   ],
+   [
+    "Is a small finance bank safe?",
+    "Equitas is an RBI-licensed small finance bank. DICGC insures deposits up to ₹5,00,000 per depositor per bank, and DICGC lists small finance banks among insured banks."
+   ],
+   [
+    "Are there charges for not keeping a minimum balance?",
+    "The sponsor says zero maintenance charges, but this could not be confirmed on the bank's site on 28 Dec 2026. Check the schedule of charges in the app."
+   ]
+  ],
+  "by": "Equitas Small Finance Bank Limited · RBI-licensed small finance bank; deposits insured by DICGC",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "dbs-digibank": {
+  "what": [
+   "A savings account opened online with video KYC through the digibank app. It needs a monthly average balance of ₹10,000. Transfers by RTGS, NEFT, IMPS and UPI are free, and mutual fund investing through digibank has no transaction fee."
+  ],
+  "who": [
+   "People who can keep at least ₹10,000 on average and want free transfers, no forex mark-up on the debit card, and app-based banking."
+  ],
+  "get": [
+   "Headline on DBS pages: 'DBS gives you 5% p.a.* on Savings Account' (conditions behind * not shown)",
+   "RTGS, NEFT, IMPS and UPI P2P: free",
+   "Cheque book, SMS alerts, branch cash deposit and withdrawal: free",
+   "Debit card forex mark-up: 0%",
+   "Mutual fund investments through digibank: no transaction fee",
+   "DBS ATM cash withdrawals free; other banks' ATMs: 3 metro / 5 non-metro free"
+  ],
+  "fees": [
+   "Monthly average balance: ₹10,000; if short, 6% of the shortfall, up to ₹500 a month (e.g. ₹6,000 kept = ₹240)",
+   "No balance charge while you hold an outstanding DBS loan",
+   "Debit card annual fee from the second year: ₹199 (Classic / RuPay Platinum), ₹299 (Visa Platinum), ₹399 (Signature), ₹599 (Infinite); waived if spends above ₹1 lakh, or previous month MAB above ₹50,000, or TRV above ₹2 lakh, or salary credit",
+   "Card replacement ₹200; cheque return ₹200",
+   "Other banks' ATMs beyond free limit: ₹23 per cash withdrawal, ₹10.5 per non-financial transaction; international ATM ₹125 per withdrawal",
+   "GST extra. Schedule effective 7 March 2026"
+  ],
+  "apply": [
+   "Indian resident who can complete video KYC (official eligibility text not shown on the pages read)"
+  ],
+  "steps": [
+   "Download the digibank by DBS app",
+   "Enter your details and verify with Aadhaar and PAN",
+   "Complete the video KYC call",
+   "Fund the account and keep the ₹10,000 monthly average balance",
+   "Steps summarised from DBS page headings; full steps not shown"
+  ],
+  "check": [
+   "It is not zero balance: keep ₹10,000 average or pay 6% of the shortfall, up to ₹500 a month plus GST",
+   "The 5.5% slab (secondary sources) applies only to balance between ₹5 lakh and ₹50 lakh; smaller balances earn much less",
+   "The ₹300 welcome cashback could not be found on DBS's site; ask for written terms before relying on it",
+   "Debit card annual fee applies from the second year unless you meet a waiver",
+   "Mutual funds and insurance sold in the app are not deposits and are not covered by DICGC",
+   "Deposits are insured by DICGC up to ₹5,00,000 per depositor per bank, principal and interest together; all your accounts in the same name and capacity at one bank are added together under this one limit."
+  ],
+  "faq": [
+   [
+    "Is this a zero-balance account?",
+    "No. DBS's schedule effective 7 March 2026 asks for a ₹10,000 monthly average balance, with a charge of 6% of the shortfall up to ₹500."
+   ],
+   [
+    "Where does 5.5% apply?",
+    "Secondary sources list 2.75% up to ₹2 lakh, 3.25% from ₹2 lakh to ₹5 lakh, 5.50% from ₹5 lakh to ₹50 lakh and 4% above ₹50 lakh. DBS's own page shows only '5% p.a.*'. Confirm in the app."
+   ],
+   [
+    "Are UPI and bank transfers free?",
+    "Yes. RTGS, NEFT, IMPS and UPI P2P are free as per DBS's schedule of benefits."
+   ],
+   [
+    "Is my money safe?",
+    "DBS Bank India is an RBI-licensed bank and deposits are insured by DICGC up to ₹5,00,000 per depositor per bank."
+   ]
+  ],
+  "by": "DBS Bank India Limited · RBI-licensed scheduled commercial bank (wholly owned subsidiary of DBS Bank, Singapore); deposits insured by DICGC",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "supermoney-upi": {
+  "what": [
+   "A UPI payments app from the Flipkart group. You link your bank account and pay people, shops and bills by UPI. It advertises cashback on payments to merchants."
+  ],
+  "who": [
+   "People who already pay shops by UPI and want cashback on those payments."
+  ],
+  "get": [
+   "Up to 5% cashback on merchant UPI payments, as advertised (rules and limits are set in the app)",
+   "Free to set up and to send money"
+  ],
+  "fees": [
+   "No charge to set up or to pay people, merchants or bank accounts, the site says",
+   "UPI itself is free for users paying from a bank account"
+  ],
+  "apply": [
+   "An Indian bank account linked to your mobile number",
+   "A UPI PIN for that account"
+  ],
+  "steps": [
+   "Install super.money from the Play Store or App Store",
+   "Verify your mobile number",
+   "Link your bank account",
+   "Set or enter your UPI PIN",
+   "Scan a shop's QR code or pay a UPI ID"
+  ],
+  "check": [
+   "'Up to 5%' is a ceiling; the real cashback can be much lower and depends on the merchant",
+   "Cashback may be credited in a locked state or as app rewards, as in super.money's other offers; read the in-app terms",
+   "The app also sells loans, cards and deposits; you do not need them to use UPI",
+   "Never share your UPI PIN or OTP"
+  ],
+  "faq": [
+   [
+    "Does super.money charge for UPI?",
+    "No. It says setup and sending money are free."
+   ],
+   [
+    "Which bank runs its UPI?",
+    "Yes Bank is named as the partner bank."
+   ],
+   [
+    "Is the cashback guaranteed at 5%?",
+    "No. The advertised figure is 'up to 5%' on merchant payments."
+   ]
+  ],
+  "by": "Scapic Innovations Private Limited (Bengaluru, Flipkart group) · NPCI-approved TPAP; UPI services through Yes Bank as the partner bank",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ },
+ "navi-upi": {
+  "what": [
+   "UPI payments inside the Navi app. You can pay people and shops, use UPI Lite for small payments without a PIN, link a RuPay credit card, and pay bills and recharges."
+  ],
+  "who": [
+   "People who want a UPI app with chance-based rewards and who may also use Navi's other products."
+  ],
+  "get": [
+   "'Chance to win rewards' on UPI and bill payments (amounts not fixed)",
+   "No processing fee on bill payments, recharges and EMI payments, the site says",
+   "UPI Lite: small payments in two steps without a PIN"
+  ],
+  "fees": [
+   "No processing fee on bills, recharges and EMIs",
+   "Navi Trezo (pay later credit line) charges a fee on what you spend; rate not shown on the UPI page",
+   "UPI itself is free for users paying from a bank account"
+  ],
+  "apply": [
+   "An Indian bank account and a mobile number verified by OTP"
+  ],
+  "steps": [
+   "Download the Navi app",
+   "Verify your phone number with OTP",
+   "Add your bank account",
+   "Set your UPI PIN",
+   "Scan and pay"
+  ],
+  "check": [
+   "Rewards are chance-based; the official page does not promise ₹10 or any fixed amount",
+   "The app also offers loans and the Navi Trezo pay-later line; these are credit and cost money",
+   "Check the reward terms PDF inside the app for limits and expiry",
+   "Never share your UPI PIN or OTP"
+  ],
+  "faq": [
+   [
+    "Is Navi UPI free?",
+    "Yes for normal UPI payments; Navi says there is no processing fee on bills, recharges and EMIs."
+   ],
+   [
+    "Is cashback guaranteed?",
+    "No. Navi says you get a 'chance to win rewards'."
+   ],
+   [
+    "Who runs Navi UPI?",
+    "Navi Limited, formerly Navi Technologies Limited."
+   ]
+  ],
+  "by": "Navi Limited (formerly Navi Technologies Limited) · NPCI-approved TPAP",
+  "code": "",
+  "risk": "",
+  "checked": "28 December 2026"
+ }
+}

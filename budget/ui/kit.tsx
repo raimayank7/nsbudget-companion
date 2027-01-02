@@ -344,11 +344,12 @@ export function More({ name, label = 'More options', open, children, data }: { n
   );
 }
 
-export function Tick({ label, help, on, set, name }: { label: ReactNode; help?: string; on: boolean; set: (v: boolean) => void; name?: string }) {
+/* sw: an on/off setting, drawn as a switch at the end of its row (owner 2 Jan 2027); without it, a tick box for forms and lists */
+export function Tick({ label, help, on, set, name, sw }: { label: ReactNode; help?: string; on: boolean; set: (v: boolean) => void; name?: string; sw?: boolean }) {
   const id = useId();
   return (
-    <label className="tick">
-      <input type="checkbox" name={name} checked={on} aria-describedby={help ? id : undefined} onChange={(e) => set(e.target.checked)} />
+    <label className={sw ? 'tick sw' : 'tick'}>
+      <input type="checkbox" role={sw ? 'switch' : undefined} name={name} checked={on} aria-describedby={help ? id : undefined} onChange={(e) => set(e.target.checked)} />
       <span>{label}{help ? <small id={id}>{help}</small> : null}</span>
     </label>
   );

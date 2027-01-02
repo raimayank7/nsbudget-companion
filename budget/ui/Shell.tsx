@@ -137,6 +137,8 @@ function UpdateBar({ later }: { later: () => void }) {
   );
 }
 
+const MANAGE_COLOUR: Record<string, string> = { '/categories': 'c5', '/names': 'c1', '/streak': 'c7', '/wardrobe': 'c4', '/receive': 'c6', '/offers': 'c3', '/recommend': 'c3', '/import': 'c2', '/backup': 'c1', '/companion': 'c6' };
+
 function MorePage({ items, offers, view, canTurn }: { items: Item[]; offers?: boolean; view: Overview; canTurn: boolean }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
   const mine = toolsOn(view.settings);
@@ -152,7 +154,7 @@ function MorePage({ items, offers, view, canTurn }: { items: Item[]; offers?: bo
         : canTurn ? <a className="item opt-invite" href="#/settings/tools" data-opt-invite><span className="badge c3"><Blocks size={20} aria-hidden="true" /></span><span className="text"><strong>Add optional tools</strong><small>Notes and more, when you want them</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a> : null}
       <h2>Manage</h2>
       <ul className="rows menu">{manageOf(items).map(([to, name, Icon]) => (
-        <li key={to}><a className="item" href={'#' + to}><span className={'badge ' + (to === '/backup' || to === '/companion' ? 'c1' : 'c8')}><Icon size={20} aria-hidden="true" /></span><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>))}
+        <li key={to}><a className="item" href={'#' + to}><span className={'badge ' + (MANAGE_COLOUR[to] ?? 'c8')}><Icon size={20} aria-hidden="true" /></span><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>))}
       </ul>
       {offers ? <><FromUs /><SponsorCard spot={0} /></> : null}
     </>

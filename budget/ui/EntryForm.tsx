@@ -120,7 +120,7 @@ function MainFields({ view, f, set, first, tabs, links, pad = 0 }: Parts<Form> &
           <div key={i} className={split ? 'part' : ''}>
             {split ? <Money label={`Amount ${i + 1}`} name={'amount' + i} currency={currency} value={p.amount} set={(amount) => part(i, { amount })} /> : null}
             {i === 0 && guess && view.byId.get(guess.category) ? <p className="habit-guess" data-guess={guess.category}><button type="button" className="plain-button" onClick={() => set({ parts: [{ ...f.parts[0]!, account: guess.category }], ...(guess.account && view.byId.get(guess.account) ? { account: guess.account } : {}) })}>
-              <span aria-hidden="true">{persona().guessIcon}</span> {helperName()}'s guess: <strong>{view.byId.get(guess.category)!.name}</strong>{guess.account && view.byId.get(guess.account) ? `, ${view.byId.get(guess.account)!.name}` : ''}</button></p> : null}
+              <span aria-hidden="true">{persona().guessIcon}</span> <span>{helperName()}'s guess: <strong>{view.byId.get(guess.category)!.name}</strong>{guess.account && view.byId.get(guess.account) ? `, ${view.byId.get(guess.account)!.name}` : ''}</span></button></p> : null}
             <Choose label={split ? `Category ${i + 1}` : 'Category'} name={'category' + i} value={p.account} set={(account) => part(i, { account })} options={spending(p.account)} quick={split ? undefined : usual} add={{ type: 'expense', currency }} />
             {left ? <BudgetLeft rows={[...left.spend, ...(left.all ? [left.all] : [])]} id={p.account} currency={currency} /> : null}
             {split ? <button type="button" className="link" onClick={() => {

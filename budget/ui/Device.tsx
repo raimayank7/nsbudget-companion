@@ -53,7 +53,7 @@ export function HomeParts({ view }: { view?: Overview }) {
         const name = HOME_PARTS[x.part];
         return (
           <li key={x.part} data-part={x.part}>
-            <Tick name={'part-' + x.part} label={name} on={x.on} set={(on) => save(list.map((y) => (y.part === x.part ? { ...y, on } : y)), `${name} is ${on ? 'shown' : 'hidden'}.`)} />
+            <Tick sw name={'part-' + x.part} label={name} on={x.on} set={(on) => save(list.map((y) => (y.part === x.part ? { ...y, on } : y)), `${name} is ${on ? 'shown' : 'hidden'}.`)} />
             <span className="row tight"><button type="button" className="icon" disabled={i === 0} onClick={() => move(i, -1)}><ChevronUp size={20} aria-hidden="true" /><span className="sr">Move {name} up</span></button>
               <button type="button" className="icon" disabled={i === list.length - 1} onClick={() => move(i, 1)}><ChevronDown size={20} aria-hidden="true" /><span className="sr">Move {name} down</span></button></span>
           </li>
@@ -100,13 +100,13 @@ export function DeviceChoices({ view }: { view: Overview }) {
       <section aria-labelledby="s6"><h2 id="s6"><Palette className="hi" aria-hidden="true" />Look</h2>
         <fieldset><legend>Colour theme</legend><div className="look-pick">{PALETTES.map(([id, name, c]) => <label key={id}><input type="radio" name="palette" value={id} checked={look.palette === id} onChange={() => pickLook('palette', id)} />
           <span><span className="pal" aria-hidden="true">{c.map((x) => <i key={x} style={{ background: x }} />)}</span>{name}</span></label>)}</div></fieldset>
-        <fieldset><legend>Font style</legend><div className="look-pick">{FONTS.map(([id, name, family]) => <label key={id}><input type="radio" name="font" value={id} checked={look.font === id} onChange={() => pickLook('font', id)} />
+        <fieldset><legend>Font style</legend><div className="look-pick five">{FONTS.map(([id, name, family]) => <label key={id}><input type="radio" name="font" value={id} checked={look.font === id} onChange={() => pickLook('font', id)} />
           <span><span className="font-sample" style={{ fontFamily: family }} aria-hidden="true">Aa ₹1,250</span>{name}</span></label>)}</div></fieldset>
-        <fieldset className="tabs three-tabs"><legend>Light or dark</legend>{([['device', 'Same as device'], ['light', 'Light'], ['dark', 'Dark']] as [Theme, string][]).map(([id, text]) => <label key={id}><input type="radio" name="theme" value={id} checked={theme === id} onChange={() => {
+        <fieldset className="tabs three-tabs"><legend>Light or dark</legend>{([['device', 'Match device'], ['light', 'Light'], ['dark', 'Dark']] as [Theme, string][]).map(([id, text]) => <label key={id}><input type="radio" name="theme" value={id} checked={theme === id} onChange={() => {
           setTheme(id);
           pickTheme(id);
         }} /><span>{text}</span></label>)}</fieldset>
-        <Tick name="feel-zeros" label="Show .00 after whole amounts" help="Amounts with paise always show them in full." on={feels.zeros} set={(yes) => {
+        <Tick sw name="feel-zeros" label="Show .00 after whole amounts" help="Amounts with paise always show them in full." on={feels.zeros} set={(yes) => {
           setFeel('zeros', yes);
           setFeels({ ...feels, zeros: yes });
         }} />
@@ -115,13 +115,13 @@ export function DeviceChoices({ view }: { view: Overview }) {
       <section aria-labelledby="helper-h"><h2 id="helper-h"><Smile className="hi" aria-hidden="true" />Your helper</h2>
         <HelperPick />
         <GulluName />
-        {FEELS.filter(([id]) => HELPER_FEELS.includes(id)).map(([id, text, help]) => <Tick key={id} name={'feel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
+        {FEELS.filter(([id]) => HELPER_FEELS.includes(id)).map(([id, text, help]) => <Tick sw key={id} name={'feel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
           setFeel(id, yes);
           setFeels({ ...feels, [id]: yes });
         }} />)}
       </section>
       <section aria-labelledby="s7"><h2 id="s7"><Hand className="hi" aria-hidden="true" />Movement and touch</h2>
-        {FEELS.filter(([id]) => id !== 'zeros' && !HELPER_FEELS.includes(id) && (id !== 'offers' || offersHere())).map(([id, text, help]) => <Tick key={id} name={'feel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
+        {FEELS.filter(([id]) => id !== 'zeros' && !HELPER_FEELS.includes(id) && (id !== 'offers' || offersHere())).map(([id, text, help]) => <Tick sw key={id} name={'feel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
           setFeel(id, yes);
           setFeels({ ...feels, [id]: yes });
           if (id === 'vibration') buzz(12);
@@ -162,7 +162,7 @@ export function HelperSettings() {
     <>
       <HelperPick />
       <GulluName />
-      {FEELS.filter(([id]) => HELPER_FEELS.includes(id)).map(([id, text, help]) => <Tick key={id} name={'hfeel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
+      {FEELS.filter(([id]) => HELPER_FEELS.includes(id)).map(([id, text, help]) => <Tick sw key={id} name={'hfeel-' + id} label={text} help={help} on={feels[id]} set={(yes) => {
         setFeel(id, yes);
         setFeels({ ...feels, [id]: yes });
       }} />)}
