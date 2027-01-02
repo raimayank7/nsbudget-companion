@@ -6,7 +6,7 @@ import { hooks } from '../core/hooks';
 import { VERSION } from '../version';
 import { LegalPage, LEGAL } from './Legal';
 import { MENU_KEYS, startKeyTips } from './keytips';
-import { Blocks, X, RefreshCw, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChartNoAxesColumn, ChartPie, ChevronRight, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
+import { Blocks, X, RefreshCw, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChartNoAxesColumn, ChartPie, Contact, HandCoins, House, List, Menu, Plus, Repeat, Tags, Target, WalletMinimal, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { offlineState, onOffline, useUpdate } from '../../shared/offline';
 import { today } from '../core/money';
@@ -111,14 +111,6 @@ const TOOLS: [string, string, LucideIcon, string][] = [
 /* Screens that plan money ahead sit with Budgets and Bills under Plan, not in the Manage list (owner, 12 Dec 2026). Each app
    still lists them in its own Manage items; only the ones an app has are shown. */
 const PLAN_MORE: Record<string, string> = { '/ahead': 'c6', '/recurring': 'c2', '/planning': 'c1', '/shopping': 'c5', '/summary': 'c8' };
-/* One line under each Plan item, like everyday money apps (owner, 12 Dec 2026: "not close to Tarsi"). */
-const PLAN_LINE: Record<string, string> = {
-  '/budgets': 'Set how much to spend on each category', '/bills': 'Rent, phone and other bills that come back',
-  '/goals': 'Save up for something step by step', '/calendar': 'See every entry and bill by date',
-  '/debts': 'Money you owe and money owed to you', '/ahead': 'Money coming and going in the next days',
-  '/recurring': 'Entries added for you, like salary or SIP', '/planning': 'Trips, savings challenges and tax saving',
-  '/shopping': 'Things to buy, ticked off as you shop', '/summary': 'One page about this month',
-};
 const planOf = (items: Item[]): [string, string, LucideIcon, string][] => items.filter(([to]) => PLAN_MORE[to]).map(([to, name, Icon]) => [to, name, Icon, PLAN_MORE[to]!]);
 const manageOf = (items: Item[]): Item[] => items.filter(([to]) => !PLAN_MORE[to]);
 
@@ -139,23 +131,46 @@ function UpdateBar({ later }: { later: () => void }) {
 
 const MANAGE_COLOUR: Record<string, string> = { '/categories': 'c5', '/names': 'c1', '/streak': 'c7', '/wardrobe': 'c4', '/receive': 'c6', '/offers': 'c3', '/recommend': 'c3', '/import': 'c2', '/backup': 'c1', '/companion': 'c6' };
 
+/* More (owner, 2 Jan 2027: the long list of cards looked scattered; he chose icons, one box per group, Settings at the top). */
+type Tile = { to: string; name: string; Icon: LucideIcon; colour: string; tool?: string; invite?: boolean };
+const MORE_GROUPS: [string, string[]][] = [
+  ['Plan', ['/budgets', '/goals', '/planning', '/shopping']],
+  ['Bills and money', ['/bills', '/recurring', '/debts', '/receive']],
+  ['Calendar and summary', ['/calendar', '/ahead', '/summary']],
+  ['Set up', ['/categories', '/names', '/import']],
+  ['Backup and devices', ['/backup', '/companion', '/connection', '/history', '/trash']],
+  ['Rewards and sharing', ['/streak', '/wardrobe', '/offers', '/recommend']],
+];
+const SHORT: Record<string, string> = { '/recommend': 'Recommend' };
+function MoreBox({ title, list }: { title: string; list: Tile[] }) {
+  return (
+    <section className="more-group" aria-label={title}>
+      <h2>{title}</h2>
+      <ul className="more-grid" {...(list[0]?.tool ? { 'data-my-tools': '' } : {})}>{list.map((x) => <li key={x.to}><a href={'#' + x.to} {...(x.tool ? { 'data-my-tool': x.tool } : {})} {...(x.invite ? { 'data-opt-invite': '' } : {})}><span className={'badge ' + x.colour}><x.Icon size={22} aria-hidden="true" /></span><span>{x.name}</span></a></li>)}</ul>
+    </section>
+  );
+}
+
 function MorePage({ items, offers, view, canTurn }: { items: Item[]; offers?: boolean; view: Overview; canTurn: boolean }) {
   const offline = useSyncExternalStore(onOffline, offlineState);
   const mine = toolsOn(view.settings);
+  /* What this app has (the Companion has fewer), by address; whatever no group names goes under Backup and devices. */
+  const all: Tile[] = [...TOOLS, ...items.map(([to, name, Icon]): (typeof TOOLS)[number] => [to, name, Icon, PLAN_MORE[to] ?? MANAGE_COLOUR[to] ?? 'c8'])].map(([to, name, Icon, colour]) => ({ to, name: SHORT[to] ?? name, Icon, colour }));
+  const gear = all.find((x) => x.to === '/settings'), settings = gear ? { Icon: gear.Icon } : null;
+  const named = new Set(MORE_GROUPS.flatMap(([, list]) => list));
+  const groups = MORE_GROUPS.map(([title, list]): [string, Tile[]] => {
+    const out = list.map((to) => all.find((x) => x.to === to)).filter((x): x is Tile => !!x);
+    if (title === 'Set up' && canTurn) out.push({ to: '/settings/tools', name: 'Optional tools', Icon: Blocks, colour: 'c3', invite: !mine.length });
+    if (title === 'Backup and devices') out.push(...all.filter((x) => !named.has(x.to) && x.to !== '/settings'));
+    return [title, out];
+  }).filter(([, list]) => list.length);
+  /* The optional features that are on (owner 22 Dec 2026) have their own box. */
+  if (mine.length) groups.splice(3, 0, ['My tools', mine.map((t): Tile => ({ to: t.to, name: t.name, Icon: t.Icon, colour: t.colour, tool: t.id }))]);
   return (
     <>
-      <h1 tabIndex={-1}>More</h1>
+      <div className="more-top"><h1 tabIndex={-1}>More</h1>{settings ? <a className="button more-set" href="#/settings" data-more-settings><settings.Icon size={18} aria-hidden="true" />Settings</a> : null}</div>
       {offline.update ? <button type="button" className="news update-row" data-update-more onClick={useUpdate}><RefreshCw size={20} aria-hidden="true" /><span>A new version is ready. Tap to update.</span></button> : null}
-      <h2>Plan</h2>
-      <ul className="tools plan-list">{[...TOOLS, ...planOf(items)].map(([to, name, Icon, colour]) => <li key={to}><a href={'#' + to}><span className={'badge ' + colour}><Icon size={24} aria-hidden="true" /></span><span className="text"><strong>{name}</strong>{PLAN_LINE[to] ? <small>{PLAN_LINE[to]}</small> : null}</span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>)}</ul>
-      {/* Optional features that are on (owner 22 Dec 2026); with none on, one row shows where to find them */}
-      {mine.length ? <><h2>My tools</h2>
-        <ul className="tools plan-list" data-my-tools>{mine.map((t) => <li key={t.id}><a href={'#' + t.to} data-my-tool={t.id}><span className={'badge ' + t.colour}><t.Icon size={24} aria-hidden="true" /></span><span className="text"><strong>{t.name}</strong><small>{t.line}</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>)}</ul></>
-        : canTurn ? <a className="item opt-invite" href="#/settings/tools" data-opt-invite><span className="badge c3"><Blocks size={20} aria-hidden="true" /></span><span className="text"><strong>Add optional tools</strong><small>Notes and more, when you want them</small></span><ChevronRight size={18} aria-hidden="true" className="go" /></a> : null}
-      <h2>Manage</h2>
-      <ul className="rows menu">{manageOf(items).map(([to, name, Icon]) => (
-        <li key={to}><a className="item" href={'#' + to}><span className={'badge ' + (MANAGE_COLOUR[to] ?? 'c8')}><Icon size={20} aria-hidden="true" /></span><span className="text"><strong>{name}</strong></span><ChevronRight size={18} aria-hidden="true" className="go" /></a></li>))}
-      </ul>
+      {groups.map(([title, list]) => <MoreBox key={title} title={title} list={list} />)}
       {offers ? <><FromUs /><SponsorCard spot={0} /></> : null}
     </>
   );
